@@ -1,0 +1,1 @@
+{"dependencies":{"@hatch/space-sdk":"file:./sdk-shim","drizzle-orm":"0.45.2","zod":"4.4.3"},"name":"outscoremath-site-port","private":true,"scripts":{"seed":"bun run seed.ts","start":"bun run server.ts","sync":"bash sync.sh","worker":"bun run worker.ts"},"type":"module"}

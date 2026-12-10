@@ -1,0 +1,32 @@
+# Render blueprint for the OutScoreMath site port.
+# Deploy path: Manar creates the Render account + adds a payment card
+# (her step), then this repo/folder is connected or uploaded, and the
+# service first comes up on its *.onrender.com staging address. The custom
+# domain is attached ONLY after staging passes QA and Manar signs in to
+# Porkbun for the DNS records (see README + friday-readiness-dec2.md).
+services:
+  - type: web
+    name: outscoremath-site
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter # smallest paid instance (~$7/mo) — free tier has no persistent disk and spins down
+    disk:
+      name: outscoremath-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: 8787
+      - key: DB_PATH
+        value: /data/site.db
+      - key: GMAIL_FROM
+        value: outscoremath@gmail.com
+      # Set these three in the Render dashboard after Manar approves the
+      # Google OAuth consent for outscoremath@gmail.com. Until then the
+      # mail worker sends nothing and deliveries stay queued — by design.
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
