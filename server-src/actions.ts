@@ -149,7 +149,7 @@ function band(score: number): string {
 }
 function bandDetail(score: number): string {
   if (score >= 17)
-    return "These questions were built at the hard end — if the traps mostly didn't catch them, what's left is polish, speed, and the harder concepts further down the list of 56.";
+    return "These questions were built at the hard end — if the traps mostly didn't catch them, what's left is polish, speed, and the harder concepts further down the list of 59.";
   if (score >= 13)
     return "A small number of specific concepts are costing questions. They're listed below, and every one is fixable.";
   if (score >= 8)
@@ -282,12 +282,12 @@ function membershipDrafts(name: string, email: string, phone: string, testDate?:
     {
       kind: "membership_waitlist",
       recipient: email,
-      subject: "You're on the OutScore Math Academy Practice School membership waitlist",
+      subject: "You're on the SAT Math Academy membership waitlist",
       attachSheet: 1,
       body: [
         `Hi ${first},`,
         "",
-        "You're on the waitlist for the OutScore Math Academy Practice School — the monthly membership. The membership includes long-form concept videos that explain each SAT Math concept fully, one concept at a time, in depth — not quick tricks; the full SAT question bank — real SAT questions from the last 10 years, over 2,000 questions, every one with a full step-by-step solution, not just an answer key; the complete comprehensive guide, covering every concept in depth with worked examples (not the free two-page summary — it goes into full detail on each concept); and unlimited email help — private email help for questions about any concept.",
+        "You're on the waitlist for SAT Math Academy — starting at $49, with four plan lengths to choose from when enrollment opens: 1 month for $49, 3 months for $99, 6 months for $149, or 1 year for $199. Every plan includes long-form video lectures and lessons that explain each SAT Math concept fully, one concept at a time, in depth — not quick tricks; the full SAT question bank — real SAT questions from the last 10 years, over 2,000 questions, every one with a full step-by-step solution, not just an answer key; the complete comprehensive guide, covering every concept in depth with worked examples (not the free two-page summary — it goes into full detail on each concept); and unlimited email help — private email help for questions about any concept.",
         "",
         "What happens next:",
         "• The membership waitlist hears first, by email, the moment membership enrollment opens. Joining the waitlist is free — no payment and no card, just your name and email.",
@@ -302,10 +302,10 @@ function membershipDrafts(name: string, email: string, phone: string, testDate?:
     {
       kind: "owner_notification",
       recipient: OWNER_EMAIL,
-      subject: `New Practice School membership waitlist signup — ${name}`,
+      subject: `New SAT Math Academy membership waitlist signup — ${name}`,
       attachSheet: 0,
       body: [
-        "A new signup just joined the Practice School membership waitlist on the website.",
+        "A new signup just joined the SAT Math Academy membership waitlist on the website.",
         "",
         `Name: ${name}`,
         `Email: ${email}`,
@@ -324,15 +324,15 @@ function schoolDrafts(name: string, email: string, phone: string, testDate?: str
     {
       kind: "school_waitlist",
       recipient: email,
-      subject: "You're on the OutScore Math Academy Practice School waitlist",
+      subject: "You're on the SAT Math Academy waitlist",
       attachSheet: 1,
       body: [
         `Hi ${first},`,
         "",
-        "You're on the waitlist for the OutScore Math Academy Practice School — the self-serve school where the SAT question bank, the video library by concept, and the workshop recordings all live behind one login, organized by concept.",
+        "You're on the waitlist for the SAT Math Academy — the Academy, where the SAT question bank, the lecture library by concept, and the workshop recordings all live behind one login, organized by concept.",
         "",
         "What happens next:",
-        "• The Practice School waitlist hears first, by email, the moment the school opens. Joining the waitlist is free — no payment and no card, just your name and email.",
+        "• The SAT Math Academy waitlist hears first, by email, the moment the Academy opens. Joining the waitlist is free — no payment and no card, just your name and email.",
         "• Meanwhile, everything on the site is free: start with the free SAT assessment — 22 questions built on the 59 concepts of the SAT math section — for a full comprehensive concept analysis of exactly which concepts to focus on.",
         "",
         "Your free 59-concepts sheet is attached — every concept on the SAT math section, in test order, with the main rule for each.",
@@ -344,10 +344,10 @@ function schoolDrafts(name: string, email: string, phone: string, testDate?: str
     {
       kind: "owner_notification",
       recipient: OWNER_EMAIL,
-      subject: `New Practice School waitlist signup — ${name}`,
+      subject: `New SAT Math Academy waitlist signup — ${name}`,
       attachSheet: 0,
       body: [
-        "A new signup just joined the Practice School waitlist on the website.",
+        "A new signup just joined the SAT Math Academy waitlist on the website.",
         "",
         `Name: ${name}`,
         `Email: ${email}`,
@@ -380,6 +380,86 @@ function guideDraft(name: string, email: string): DeliveryDraft {
   };
 }
 
+/* A retake progress comparison (owner ruling, Dec 11, 2026): built only
+   for PAID students — an account whose access has been upgraded past
+   "Free account" by a workshop or Academy purchase. Free assessment
+   takers never receive it. Checkout is not open yet, so the gate simply
+   never opens until paying customers exist. */
+type ProgressComparison = {
+  prevScore: number;
+  fixed: number[]; // concepts flagged last time, solid this time
+  stillOpen: number[]; // concepts flagged both times
+};
+
+function conceptList(nums: number[]): string {
+  return nums.map((n) => `Concept ${n} — ${CONCEPT_NAMES[n] ?? "?"}`).join("; ");
+}
+
+function comparisonLines(score: number, comparison: ProgressComparison): string[] {
+  const delta = score - comparison.prevScore;
+  const deltaText =
+    delta > 0
+      ? `up ${delta} from last time`
+      : delta < 0
+        ? `down ${-delta} from last time`
+        : "the same score as last time";
+  return [
+    "Your progress report — this time vs. last time:",
+    `Last time: ${comparison.prevScore} out of 22. This time: ${score} out of 22 — ${deltaText}.`,
+    comparison.fixed.length > 0
+      ? `Concepts fixed since last time: ${conceptList(comparison.fixed)}.`
+      : "Concepts fixed since last time: none of the concepts flagged last time came back solid yet — they are still on the fix list below, in the order to work them.",
+    comparison.stillOpen.length > 0
+      ? `Still open: ${conceptList(comparison.stillOpen)}.`
+      : "Still open: none — every concept flagged last time came back solid this time.",
+    "",
+  ];
+}
+
+/* OUR recommendation in every results email (owner ruling, Dec 11,
+   2026), based on the score and the time until the student's SAT test
+   date. The first recommendation is always a workshop; a test about a
+   year away points to the One Year package; a test in about 2–3 months
+   (too soon to enroll in a full 12-week workshop before it) points to
+   the SAT Math Academy. */
+function recommendationLines(first: string, score: number, testDate?: string): string[] {
+  const parsed = testDate ? new Date(testDate) : null;
+  const days =
+    parsed && !Number.isNaN(parsed.getTime())
+      ? Math.round((parsed.getTime() - Date.now()) / 86_400_000)
+      : null;
+  if (days !== null && days >= 300) {
+    return [
+      "Our recommendation: the One Year of Live Workshops.",
+      `With the SAT about a year away (${testDate}), there is time to build every concept properly. The One Year package covers every workshop we run in those 12 months — ${first} can join each one, even repeat one — and it includes the SAT Math Academy and the full guide.${
+        score < 13
+          ? ` Starting from ${score} out of 22, that runway is exactly what turns the named gaps above into mastered concepts.`
+          : ""
+      }`,
+      "",
+    ];
+  }
+  if (days !== null && days <= 100) {
+    return [
+      "Our recommendation: the SAT Math Academy.",
+      `With the SAT on ${testDate}, there is not time to enroll in a full 12-week workshop before the test. The Academy is built for exactly this: long-form video lectures for the concepts on the fix list above, and 2,000+ real SAT questions — every one with a full step-by-step solution — filtered to just those concepts, starting today.`,
+      "",
+    ];
+  }
+  if (days !== null) {
+    return [
+      "Our recommendation: the 12 Weeks of Live Workshops built for your test date.",
+      `A workshop comes first: 12 weeks of live teaching covering all 59 concepts, ending right before the ${testDate} SAT — timed so the teaching lands while there is still room to act on the fix list above.`,
+      "",
+    ];
+  }
+  return [
+    "Our recommendation: start with a live workshop.",
+    "A workshop comes first — 12 weeks of live teaching covering all 59 concepts. Tell us the test date (just reply to this email) and we will point you to the workshop built for it; if the test is about a year away, the One Year package covers every workshop in those 12 months.",
+    "",
+  ];
+}
+
 /* ONE full comprehensive concept analysis: score + band, the concepts to
    focus on in fix order (each with the diagnosis its wrong answer exposed),
    the concepts that came back solid, and the attached two-page summary of
@@ -390,6 +470,7 @@ function assessmentDrafts(
   score: number,
   fixList: FixEntry[],
   missedConcepts: number[],
+  extras?: { phone?: string; testDate?: string; comparison?: ProgressComparison | null },
 ): DeliveryDraft[] {
   const first = name.split(" ")[0] || name;
   const flagged = new Set(missedConcepts);
@@ -398,7 +479,7 @@ function assessmentDrafts(
     .filter((n) => !flagged.has(n));
   const focusLines =
     fixList.length === 0
-      ? ["None — none of the twenty traps caught you. What's left is polish, speed, and going deeper on the concepts further down the list."]
+      ? ["None — none of the traps caught you. What's left is polish, speed, and going deeper on the concepts further down the list."]
       : fixList.map((e, i) => {
           const cname = CONCEPT_NAMES[e.concept] ?? `Concept ${e.concept}`;
           const marker = e.kind === "check" ? " (same question — check this one too)" : "";
@@ -420,6 +501,7 @@ function assessmentDrafts(
         `Your free SAT assessment result: ${score} out of 22 — “${band(score)}”`,
         bandDetail(score),
         "",
+        ...(extras?.comparison ? comparisonLines(score, extras.comparison) : []),
         "This is your full comprehensive concept analysis — one complete analysis covering all 59 concepts: which concepts are solid, and exactly which concepts to focus on, in the order to fix them. We don't predict a score; we name the exact concepts and topics costing points, in order, so study time goes only to what's actually needed — no wasted time.",
         "",
         "Concepts to focus on — in fix order:",
@@ -432,6 +514,7 @@ function assessmentDrafts(
         "",
         "This was 22 questions — the hard versions. It doesn't measure everything — it finds the leaks that cost the most, first.",
         "",
+        ...recommendationLines(first, score, extras?.testDate),
         "Also attached: your free two-page summary of all 59 concepts — what each concept is and the main rule for each, like a cheat sheet to study beside. Work your fix list one concept at a time, in order, and follow along with the free daily concept videos. When workshop enrollment opens, the waitlist on the site hears first.",
         "",
         "— The OutScore Math Academy Team",
@@ -448,6 +531,8 @@ function assessmentDrafts(
         "",
         `Name: ${name}`,
         `Email: ${email}`,
+        `Phone: ${extras?.phone?.trim() ? extras.phone.trim() : "(not given)"}`,
+        `Student's test date: ${extras?.testDate?.trim() ? extras.testDate.trim() : "(not given)"}`,
         `Score: ${score} out of 22`,
         `Concepts to focus on: ${fixList.length === 0 ? "none" : fixList.map((e) => `${e.concept} (${CONCEPT_NAMES[e.concept] ?? "?"})${e.kind === "check" ? " [check]" : ""}`).join("; ")}`,
         "",
@@ -455,6 +540,87 @@ function assessmentDrafts(
       ].join("\n"),
     },
   ];
+}
+
+/* ---- Free accounts + saved carts (owner directive, Dec 11, 2026) ----
+   Passwords are never stored or returned: only a salted SHA-256 hash
+   ("salt$hexdigest") is kept, and login re-hashes the attempt with the
+   stored salt and compares. A free account's access is "Free account" —
+   it unlocks no paid content; paying (when selling opens) upgrades the
+   access on this same account. */
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function hashPassword(password: string, saltHex: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${saltHex}:${password}`),
+  );
+  return toHex(new Uint8Array(digest));
+}
+
+async function makePasswordHash(password: string): Promise<string> {
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const saltHex = toHex(salt);
+  return `${saltHex}$${await hashPassword(password, saltHex)}`;
+}
+
+async function passwordMatches(password: string, stored: string): Promise<boolean> {
+  const [saltHex, expected] = stored.split("$");
+  if (!saltHex || !expected) return false;
+  return (await hashPassword(password, saltHex)) === expected;
+}
+
+const accountShape = z.object({
+  id: z.number(),
+  name: z.string(),
+  email: z.string(),
+  access: z.string(),
+  createdAt: z.string(),
+});
+const authResponse = z.object({
+  ok: z.boolean(),
+  error: z.string().nullable(),
+  account: accountShape.nullable(),
+});
+type AccountRow = typeof schema.accounts.$inferSelect;
+function publicAccount(row: AccountRow): z.infer<typeof accountShape> {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    access: row.access,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+const cartItemShape = z.object({
+  id: z.number(),
+  packageKey: z.string(),
+  packageTitle: z.string(),
+  priceLabel: z.string(),
+  addedAt: z.string(),
+});
+const cartResponse = z.object({ items: z.array(cartItemShape) });
+type CartResponse = z.infer<typeof cartResponse>;
+async function loadCart(ctx: Ctx, accountId: number): Promise<CartResponse> {
+  const db = ctx.db<typeof schema>();
+  const rows = await db.select().from(schema.carts);
+  const items = rows
+    .filter((r) => r.accountId === accountId)
+    .sort((a, b) => a.id - b.id)
+    .map((r) => ({
+      id: r.id,
+      packageKey: r.packageKey,
+      packageTitle: r.packageTitle,
+      priceLabel: r.priceLabel,
+      addedAt: r.createdAt.toISOString(),
+    }));
+  return { items };
 }
 
 const progressResponse = z.object({
@@ -521,6 +687,9 @@ export const Actions = {
     }),
     response: z.object({ ok: z.literal(true) }),
     async handler(ctx, args): Promise<{ ok: true }> {
+      if (args.phone.replace(/\D/g, "").length < 7) {
+        throw new Error("Please add a valid phone number — at least 7 digits.");
+      }
       const db = ctx.db<typeof schema>();
       const key = args.email.toLowerCase();
       const existing = await db.select().from(schema.assessmentProgress);
@@ -587,7 +756,69 @@ export const Actions = {
     }),
     response: okResponse,
     async handler(ctx, args): Promise<z.infer<typeof okResponse>> {
+      // Every box on the assessment door is required (owner ruling,
+      // Dec 11, 2026): name, email, phone, AND SAT test date — the
+      // schema already refuses empty values; the phone must also carry
+      // enough digits to be a real number the team can call.
+      if (args.phone.replace(/\D/g, "").length < 7) {
+        throw new Error("Please add a valid phone number — at least 7 digits.");
+      }
       const db = ctx.db<typeof schema>();
+      const key = args.email.toLowerCase();
+      /* Progress comparison, PAID STUDENTS ONLY (owner ruling, Dec 11,
+         2026): look up this student's previous completed attempt BEFORE
+         storing the new one. The comparison is built only when a prior
+         attempt exists AND the account for this email carries a purchase
+         — recorded as access upgraded past "Free account" when a
+         workshop or Academy purchase lands on the account. Checkout is
+         not open yet, so until paying customers exist this gate simply
+         never opens and everyone gets the standard results email. */
+      let comparison: ProgressComparison | null = null;
+      const prevRows = await db.select().from(schema.assessmentResults);
+      const prev = prevRows
+        .filter((r) => r.email.toLowerCase() === key)
+        .sort((a, b) => b.id - a.id)[0];
+      if (prev) {
+        const accountRows = await db.select().from(schema.accounts);
+        const account = accountRows.find((r) => r.email === key);
+        const purchased =
+          !!account && account.access.trim().toLowerCase() !== "free account";
+        if (purchased) {
+          let prevMissed: number[] = [];
+          try {
+            const parsedFix: unknown = prev.fixList ? JSON.parse(prev.fixList) : null;
+            if (Array.isArray(parsedFix)) {
+              prevMissed = parsedFix
+                .map((e) =>
+                  typeof e === "object" && e !== null && "concept" in e
+                    ? Number((e as { concept: unknown }).concept)
+                    : NaN,
+                )
+                .filter((n) => Number.isFinite(n));
+            }
+          } catch {
+            prevMissed = [];
+          }
+          if (prevMissed.length === 0) {
+            try {
+              const parsedMissed: unknown = JSON.parse(prev.missedRules);
+              if (Array.isArray(parsedMissed)) {
+                prevMissed = parsedMissed.filter(
+                  (n): n is number => typeof n === "number",
+                );
+              }
+            } catch {
+              prevMissed = [];
+            }
+          }
+          const nowSet = new Set(args.missedRules);
+          comparison = {
+            prevScore: prev.score,
+            fixed: prevMissed.filter((c) => !nowSet.has(c)),
+            stillOpen: prevMissed.filter((c) => nowSet.has(c)),
+          };
+        }
+      }
       const result = await db
         .insert(schema.assessmentResults)
         .values({
@@ -611,7 +842,6 @@ export const Actions = {
         testDate: args.testDate,
       });
       // The assessment is finished — clear any saved in-progress state.
-      const key = args.email.toLowerCase();
       const progressRows = await db.select().from(schema.assessmentProgress);
       const prow = progressRows.find((r) => r.email === key);
       if (prow) {
@@ -619,7 +849,11 @@ export const Actions = {
       }
       await queueAndDispatch(
         ctx,
-        assessmentDrafts(args.name, args.email, args.score, args.fixList, args.missedRules),
+        assessmentDrafts(args.name, args.email, args.score, args.fixList, args.missedRules, {
+          phone: args.phone,
+          testDate: args.testDate,
+          comparison,
+        }),
       );
       ctx.invalidateQueries();
       return { ok: true, id: row.id };
@@ -831,12 +1065,16 @@ export const Actions = {
       assessments: z.number(),
       emailsSent: z.number(),
       emailsQueued: z.number(),
+      accounts: z.number(),
+      cartsSaved: z.number(),
     }),
     async handler(ctx) {
       const db = ctx.db<typeof schema>();
       const leadRows = await db.select().from(schema.leads);
       const resultRows = await db.select().from(schema.assessmentResults);
       const emailRows = await db.select().from(schema.emailDeliveries);
+      const accountRows = await db.select().from(schema.accounts);
+      const cartRows = await db.select().from(schema.carts);
       return {
         sheet: leadRows.filter((r) => r.kind === "sheet").length,
         waitlist: leadRows.filter((r) => r.kind === "waitlist").length,
@@ -846,6 +1084,157 @@ export const Actions = {
         assessments: resultRows.length,
         emailsSent: emailRows.filter((r) => r.status === "sent").length,
         emailsQueued: emailRows.filter((r) => r.status === "queued" || r.status === "failed").length,
+        accounts: accountRows.length,
+        cartsSaved: cartRows.length,
+      };
+    },
+  }),
+
+  createAccount: defineAction({
+    description: "Creates a free visitor account (name, email, password) from the header login icon. Stores the password only as a salted hash; a free account unlocks no paid content.",
+    request: z.object({
+      name: z.string().trim().min(1).max(120),
+      email: z.string().trim().email().max(200),
+      password: z.string().min(8).max(200),
+    }),
+    response: authResponse,
+    async handler(ctx, args): Promise<z.infer<typeof authResponse>> {
+      const db = ctx.db<typeof schema>();
+      const key = args.email.toLowerCase();
+      const existing = await db.select().from(schema.accounts);
+      if (existing.some((r) => r.email === key)) {
+        return {
+          ok: false,
+          error: "An account with this email already exists — log in instead, and your saved cart will be right there.",
+          account: null,
+        };
+      }
+      const result = await db
+        .insert(schema.accounts)
+        .values({
+          name: args.name,
+          email: key,
+          passwordHash: await makePasswordHash(args.password),
+          access: "Free account",
+        })
+        .returning();
+      const row = result[0];
+      if (!row) throw new Error("createAccount: insert returned no rows");
+      ctx.invalidateQueries();
+      return { ok: true, error: null, account: publicAccount(row) };
+    },
+  }),
+
+  logIn: defineAction({
+    description: "Logs a visitor into their free account with email and password, returning the account record (never the password or its hash).",
+    request: z.object({
+      email: z.string().trim().email().max(200),
+      password: z.string().min(1).max(200),
+    }),
+    response: authResponse,
+    async handler(ctx, args): Promise<z.infer<typeof authResponse>> {
+      const db = ctx.db<typeof schema>();
+      const key = args.email.toLowerCase();
+      const rows = await db.select().from(schema.accounts);
+      const row = rows.find((r) => r.email === key);
+      if (!row || !(await passwordMatches(args.password, row.passwordHash))) {
+        return {
+          ok: false,
+          error: "That email and password don't match an account. Check them and try again — or create a free account.",
+          account: null,
+        };
+      }
+      return { ok: true, error: null, account: publicAccount(row) };
+    },
+  }),
+
+  getCart: defineAction({
+    description: "Returns the saved cart items for an account, so a returning logged-in visitor finds the packages they added earlier.",
+    request: z.object({ accountId: z.number().int().min(1) }),
+    response: cartResponse,
+    async handler(ctx, args): Promise<CartResponse> {
+      return loadCart(ctx, args.accountId);
+    },
+  }),
+
+  addToCart: defineAction({
+    description: "Adds a package to an account's persistent saved cart (one row per package; adding the same package twice keeps one).",
+    request: z.object({
+      accountId: z.number().int().min(1),
+      packageKey: z.string().trim().min(1).max(60),
+      packageTitle: z.string().trim().min(1).max(120),
+      priceLabel: z.string().trim().min(1).max(160),
+    }),
+    response: cartResponse,
+    async handler(ctx, args): Promise<CartResponse> {
+      const db = ctx.db<typeof schema>();
+      const accountRows = await db.select().from(schema.accounts);
+      if (!accountRows.some((r) => r.id === args.accountId)) {
+        throw new Error("addToCart: no such account");
+      }
+      const rows = await db.select().from(schema.carts);
+      const already = rows.some(
+        (r) => r.accountId === args.accountId && r.packageKey === args.packageKey,
+      );
+      if (!already) {
+        await db.insert(schema.carts).values({
+          accountId: args.accountId,
+          packageKey: args.packageKey,
+          packageTitle: args.packageTitle,
+          priceLabel: args.priceLabel,
+        });
+      }
+      ctx.invalidateQueries();
+      return loadCart(ctx, args.accountId);
+    },
+  }),
+
+  removeFromCart: defineAction({
+    description: "Removes one package from an account's saved cart.",
+    request: z.object({
+      accountId: z.number().int().min(1),
+      itemId: z.number().int().min(1),
+    }),
+    response: cartResponse,
+    async handler(ctx, args): Promise<CartResponse> {
+      const db = ctx.db<typeof schema>();
+      const rows = await db.select().from(schema.carts);
+      const row = rows.find((r) => r.id === args.itemId && r.accountId === args.accountId);
+      if (row) {
+        await db.delete(schema.carts).where(eq(schema.carts.id, row.id));
+      }
+      ctx.invalidateQueries();
+      return loadCart(ctx, args.accountId);
+    },
+  }),
+
+  listAccounts: defineAction({
+    description: "Returns recent free-account rows (id, name, email, when they joined, what they have access to, and how many packages sit in their saved cart), newest first, for the owner's records and cart follow-up.",
+    request: z.object({ limit: z.number().int().min(1).max(500).optional() }),
+    response: z.object({
+      accounts: z.array(
+        accountShape.extend({
+          cartItems: z.number(),
+          cartPackages: z.array(z.string()),
+        }),
+      ),
+    }),
+    async handler(ctx, args) {
+      const db = ctx.db<typeof schema>();
+      const rows = await db.select().from(schema.accounts);
+      const cartRows = await db.select().from(schema.carts);
+      const sorted = [...rows].sort((a, b) => b.id - a.id).slice(0, args.limit ?? 200);
+      return {
+        accounts: sorted.map((r) => {
+          const mine = cartRows
+            .filter((c) => c.accountId === r.id)
+            .sort((a, b) => a.id - b.id);
+          return {
+            ...publicAccount(r),
+            cartItems: mine.length,
+            cartPackages: mine.map((c) => c.packageTitle),
+          };
+        }),
       };
     },
   }),
