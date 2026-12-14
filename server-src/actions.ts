@@ -287,7 +287,7 @@ function membershipDrafts(name: string, email: string, phone: string, testDate?:
       body: [
         `Hi ${first},`,
         "",
-        "You're on the waitlist for SAT Math Academy — $49 for 1 month, with four plan lengths to choose from when enrollment opens: 1 month for $49, 3 months for $99, 6 months for $149, or 1 year for $199. Every plan includes long-form video lectures and lessons that explain each SAT Math concept fully, one concept at a time, in depth — not quick tricks; the full SAT question bank — real SAT questions from the last 10 years, over 2,000 questions, every one with a full step-by-step solution, not just an answer key; the complete comprehensive guide, covering every concept in depth with worked examples (not the free two-page summary — it goes into full detail on each concept); and unlimited email help — private email help for questions about any concept.",
+        "You're on the waitlist for SAT Math Academy — $49 for 1 month, with four plan lengths to choose from when enrollment opens: your first month for $49, 3 months for $99, 6 months for $199, or 1 year for $299. Every plan includes long-form video lectures and lessons that explain each SAT Math concept fully, one concept at a time, in depth — not quick tricks; a growing practice bank — questions written for the SAT across all 59 concepts, starting at 112 with new questions added every month, every one with a full step-by-step solution, not just an answer key; the complete comprehensive guide, covering every concept in depth with worked examples (not the free two-page summary — it goes into full detail on each concept); and unlimited email help — private email help for questions about any concept.",
         "",
         "What happens next:",
         "• The membership waitlist hears first, by email, the moment membership enrollment opens. Joining the waitlist is free — no payment and no card, just your name and email.",
@@ -442,7 +442,7 @@ function recommendationLines(first: string, score: number, testDate?: string): s
   if (days !== null && days <= 100) {
     return [
       "Our recommendation: the SAT Math Academy.",
-      `With the SAT on ${testDate}, there is not time to enroll in a full 12-week workshop before the test. The Academy is built for exactly this: long-form video lectures for the concepts on the fix list above, and 2,000+ real SAT questions — every one with a full step-by-step solution — filtered to just those concepts, starting today.`,
+      `With the SAT on ${testDate}, there is not time to enroll in a full 12-week workshop before the test. The Academy is built for exactly this: long-form video lectures for the concepts on the fix list above, and practice questions for exactly those concepts — every one with a full step-by-step solution — filtered to just the fix list, starting today.`,
       "",
     ];
   }
