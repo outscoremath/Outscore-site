@@ -257,7 +257,8 @@
     var ul = document.createElement("ul");
     names.forEach(function (name) {
       var li = document.createElement("li");
-      if (name.toLowerCase().indexOf("700 score promise") !== -1) {
+      var lowName = name.toLowerCase();
+      if (lowName.indexOf("700 promise") !== -1 || lowName.indexOf("700 score promise") !== -1) {
         var b = document.createElement("button");
         b.type = "button";
         b.className = "ov16-promise-btn";
