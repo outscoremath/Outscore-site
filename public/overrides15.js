@@ -18,7 +18,18 @@
  *    whose heading is "Packages" only, so the standalone /guide page and
  *    its add-to-cart flow are untouched, and the Guide stays in the DOM
  *    (hidden) so existing purchase/cart wiring keeps working.
- *  - It changes no headline, price, name, button label or other content.
+ *
+ * Ruled text fixes, Dec 15, 2026 (owner):
+ *  - Remove "one payment" from the One Year Gold Mastery comparison-table
+ *    header ("$1,999 one payment or as low as $334/mo for 6 months with
+ *    Affirm" -> "$1,999 or as low as $334/mo for 6 months with Affirm").
+ *    An earlier override removed it only in the card layout.
+ *  - Remove the $199/$299 one-time prepay mentions from the SAT Math
+ *    Academy explained card body (and any waitlist/upgrade text that
+ *    repeats them). The Academy is two subscriptions only: $49/month
+ *    and $99 every 3 months. Those two wordings are left untouched.
+ *  - Apart from the two ruled text fixes above, it changes no headline,
+ *    price, name, button label or other content.
  */
 (function () {
   "use strict";
@@ -50,7 +61,79 @@
     return null;
   }
 
+  // Ruled text fixes: clean one text node at a time, so a sentence split
+  // across nodes is still caught by the fallbacks below.
+  function cleanText(t) {
+    var out = t;
+    if (out.indexOf("one payment") !== -1) {
+      out = out.replace(/ ?one payment ?/g, " ");
+      out = out.replace(/  +/g, " ");
+      if (out.trim() === "") out = "";
+    }
+    if (out.indexOf("$199") !== -1 || out.indexOf("$299") !== -1) {
+      // Academy card body: "Pick the length that fits the test date —
+      // $49/month as a subscription that renews monthly until you cancel,
+      // or prepay one-time (no subscription): 3 months $99, 6 months
+      // $199, or 1 year $299." -> subscriptions only.
+      out = out.replace(
+        /, or prepay one-time \(no subscription\): 3 months \$99, 6 months \$199, or 1 year \$299\./,
+        ", or $99 every 3 months."
+      );
+      // Waitlist/upgrade wording: "You can go month to month at
+      // $49/month or $99 every 3 months, or you can prepay: $199 for
+      // 4 months or $299 for 6 months." -> subscriptions only.
+      out = out.replace(
+        /, or you can prepay: \$199 for 4 months or \$299 for 6 months\./,
+        "."
+      );
+      // Generic fallback: drop a whole prepay clause that still names
+      // a ruled-off amount, then any stray amount token itself.
+      var guard = 0;
+      while ((out.indexOf("$199") !== -1 || out.indexOf("$299") !== -1) && guard < 5) {
+        guard++;
+        var m = out.match(/,?\s*or prepay[^.]*\./);
+        if (m) {
+          out = out.replace(m[0], ".");
+          continue;
+        }
+        var m2 = out.match(/[^.]*prepay[^.]*\./);
+        if (m2) {
+          out = out.replace(m2[0], "");
+          continue;
+        }
+        out = out
+          .replace(/,?\s*6 months \$199/g, "")
+          .replace(/,?\s*or 1 year \$299/g, "")
+          .replace(/,?\s*\$199 for 4 months/g, "")
+          .replace(/,?\s*or \$299 for 6 months/g, "")
+          .replace(/\$199/g, "")
+          .replace(/\$299/g, "");
+      }
+      out = out.replace(/  +/g, " ").replace(/ \./g, ".").replace(/ ,/g, ",");
+    }
+    return out;
+  }
+  function cleanPageText() {
+    if (!document.body) return;
+    // Walk every text node in the document, so the fixes also catch
+    // text outside the Packages section (waitlist/upgrade text) and
+    // text that renders later, e.g. a collapsed panel that opens.
+    var walker = document.createTreeWalker(document.body, 4);
+    var node;
+    var nodes = [];
+    while ((node = walker.nextNode())) nodes.push(node);
+    nodes.forEach(function (n) {
+      var v = n.nodeValue || "";
+      if (v.indexOf("one payment") === -1 && v.indexOf("$199") === -1 && v.indexOf("$299") === -1) return;
+      var cleaned = cleanText(v);
+      if (cleaned !== v) n.nodeValue = cleaned;
+    });
+  }
+
   function run() {
+    // 0. Ruled text fixes above (document-wide, re-run every second so
+    //    a late render cannot bring the ruled-off wording back).
+    cleanPageText();
     // 1. Remove any style block injected by ov13/ov14 (they have no id;
     //    match on their class prefixes). Their hiding rules must not apply.
     document.querySelectorAll("style").forEach(function (s) {
