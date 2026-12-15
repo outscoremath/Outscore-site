@@ -8,7 +8,11 @@
 // "Three powerful ways to boost your SAT math prep."
 //
 // This file loads after every earlier override and changes ONLY that one
-// sentence, matching the full sentence so no other "Four" (for example
+// heading. The heading text is split across two nodes (see overrides2.js:
+// "the heading text is split across two nodes, so match the first part on
+// its own"), so this matches just the first part, "Four powerful ways",
+// on its own — the full sentence never sits in one text node. That phrase
+// appears nowhere else on the page, so no other "Four" (for example
 // "Four quarterly 30-minute check-ins ...") is touched. It never touches
 // the Free column, prices, Affirm lines, the headline, buttons, the
 // footer Referral Program button, cart/checkout, the /guide page, or any
@@ -19,8 +23,8 @@
   if (window.__ov18Done) return;
   window.__ov18Done = true;
 
-  var FROM = "Four powerful ways to boost your SAT math prep.";
-  var TO = "Three powerful ways to boost your SAT math prep.";
+  var FROM = "Four powerful ways";
+  var TO = "Three powerful ways";
 
   function apply() {
     try {
