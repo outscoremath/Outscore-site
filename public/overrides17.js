@@ -354,7 +354,7 @@
         setTimeout(function () { scheduled = false; apply(); }, 250);
       }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     }
-    window.addEventListener("resize", apply);
+    window.addEventListener("resize", function(){if(innerWidth===window.__ov17W)return;window.__ov17W=innerWidth;apply();});
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
