@@ -85,12 +85,20 @@
     ]
   };
 
+  // The 700 promise, verbatim as it now is on the live page
+  // (see overrides11.js): in the full list it is its own expandable
+  // line labelled "700 promise", opening to the intro below plus the
+  // four conditions. The summary line above it stays the task wording.
+  var PROMISE_INTRO = "The 700 promise holds when the student:";
+  var PROMISE_LABEL = "700 promise";
   var PROMISE_CONDITIONS = [
-    "Complete all live workshops (or watch the recordings) and all assigned practice.",
-    "Take every scheduled assessment.",
-    "Email us within 7 days of your score release with your official score report.",
-    "If the conditions above are met and your score is below 700, we will keep working with you at no additional cost until it is 700 or higher."
+    "Attend at least 90% of the workshops",
+    "Complete every assessment after each workshop",
+    "Do the assigned practice work in the Academy",
+    "Attend the quarterly check-ins"
   ];
+  // Lines removed by earlier passes are not brought back (overrides11.js).
+  var REMOVED = /Leave a review|Referral program|About \$46 per|10% back/i;
 
   // Single source of truth for every expander, in both layouts.
   var open = { gold: false, weeks: false, academy: false };
@@ -110,6 +118,8 @@
     ".ov16-full li{margin:0 0 6px;font-size:14px;line-height:1.45}\n" +
     ".ov16-promise-btn{display:block;width:100%;padding:0;border:0;background:none;color:#0f172a;font-size:14px;font-weight:600;cursor:pointer;text-align:left;text-decoration:underline}\n" +
     ".ov16-promise-conditions{margin:6px 0 10px}\n" +
+    ".ov16-promise-conditions p{margin:0 0 4px;font-size:13px}\n" +
+    ".ov16-promise-conditions ul{list-style:disc;margin:0 0 0 18px;padding:0}\n" +
     ".ov16-promise-conditions li{font-size:13px}\n";
 
   function tierKey(text) {
@@ -238,7 +248,7 @@
       if ((cell.textContent || "").indexOf("Included in") === -1) return;
       var th = tr.querySelector("th");
       var name = th ? ((th.querySelector("button") || th).textContent || "").trim() : "";
-      if (name) names.push(name);
+      if (name && !REMOVED.test(name)) names.push(name);
     });
     var sig = names.join("|");
     if (panel.getAttribute("data-ov16-sig") === sig) return;
@@ -252,10 +262,13 @@
         b.type = "button";
         b.className = "ov16-promise-btn";
         b.setAttribute("aria-expanded", "false");
-        b.textContent = "700 promise, with four clear conditions";
+        b.textContent = "\u2713 " + PROMISE_LABEL;
         var sub = document.createElement("div");
         sub.className = "ov16-promise-conditions";
         sub.hidden = true;
+        var intro = document.createElement("p");
+        intro.textContent = PROMISE_INTRO;
+        sub.appendChild(intro);
         var sul = document.createElement("ul");
         PROMISE_CONDITIONS.forEach(function (c) {
           var sli = document.createElement("li");
