@@ -14,6 +14,11 @@
 // replacement text is added. The built bundle is not edited. The
 // removal re-applies on every DOM change, so a row rendered later
 // (mobile layout, re-render) is removed too.
+//
+// NOTE: the comparison table is built from divs carrying ARIA roles,
+// not native <tr> elements, so the row is found via
+// closest('tr') OR closest('[role="row"]') — matching only the
+// label element would leave an empty row behind.
 (function () {
   'use strict';
   var ROW_LABELS = [
@@ -44,7 +49,12 @@
         if (matchesLabel((desc[j].textContent || '').trim())) { hasInner = true; break; }
       }
       if (hasInner) continue;
-      var row = el.closest ? (el.closest('tr') || el.closest('li')) : null;
+      // Remove the whole row (native <tr>, or the div with role="row"
+      // this app renders), not just the label.
+      var row = null;
+      if (el.closest) {
+        row = el.closest('tr') || el.closest('[role="row"]') || el.closest('li');
+      }
       var target = row || el;
       if (target && target.parentNode) target.parentNode.removeChild(target);
     }
