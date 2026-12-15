@@ -554,11 +554,13 @@
 
   function apply() {
     try {
+      if(window.__ov19IsSettled&&window.__ov19IsSettled())return;
       var articles = document.querySelectorAll("article");
       for (var i = 0; i < articles.length; i++) {
         try { processCard(articles[i]); } catch (e) { /* one card must not stop the others */ }
       }
     } catch (e) { /* never break the page */ }
+  
   }
 
   function schedule() {
@@ -578,9 +580,10 @@
       new MutationObserver(function () { schedule(); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     }
     document.addEventListener("click", function () { setTimeout(apply, 400); }, true);
-    window.addEventListener("resize", function () { setTimeout(apply, 400); });
+    window.addEventListener("resize", function () {if(innerWidth===window.__ov19W)return;window.__ov19W=innerWidth; setTimeout(apply, 400); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
+window.__ov19IsSettled=function(a,i,k,p,t,u,j,m,rows,found){try{a=document.querySelectorAll("article");rows=["long-form","Practice","step-by-step","mapped","Filter"];found=0;for(i=0;i<a.length;i++){t=a[i].textContent;k=(t.indexOf("$1,999")>=0)?"gold":(t.indexOf("$649")>=0)?"12wk":null;if(!k)continue;found=1;if(!a[i].querySelector("[data-os19='academy']"))return!1;if(k==="gold"&&!a[i].querySelector("[data-os19='checkins']"))return!1;p=a[i].querySelectorAll("[data-os19-panel]");if(!p.length)return!1;u="";for(j=0;j<p.length;j++)u+=p[j].textContent;for(m=0;m<rows.length;m++)if(u.indexOf(rows[m])<0)return!1;}return!!found;}catch(e){return!1;}};
