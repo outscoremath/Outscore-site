@@ -1,4 +1,4 @@
-// overrides19.js — Dec 15, 2026: phone-card regrouping (site-owner ruling, Dec 15, 2026).
+// overrides19.js — Dec 15, 2026: phone-card regrouping (site-owner ruling, Dec 15, 2026). Dec 15 batch: Academy intro moved to a standalone line under the workshops row (Gold only); workshop recordings folded into the workshops point; year-round line shortened with holiday note in its expanded area; teaching-weeks count removed site-wide, replaced by a #schedule link (removeWeeksCount, runs before the phone-width guard).
 //
 // PHONE CARDS ONLY (the <article> comparison cards). The desktop table is
 // never touched: every one of these lines stays its own table row there.
@@ -55,7 +55,7 @@
 
   var ACADEMY_LABEL = "Full Academy access";
   var CHECKINS_LABEL = "Four quarterly 30-minute check-ins with parent, student, and instructor";
-  var WORKSHOPS_LABEL = "A full year of the rolling live workshops";
+  var WORKSHOPS_LABEL = "A full year of the rolling live workshops"; var RECORDINGS_LABEL = "Every workshop recording — including recordings from before you joined"; var YEARRND_LABEL = "Live workshops run year-round, skipping holiday weeks"; var YEARRND_SHORT = "Live workshops run year-round";
   var LIVE_LABEL = "Live workshops — all 59 concepts, taught live";
 
   var ACADEMY_ROWS = [
@@ -81,7 +81,7 @@
     "Weekly assessment after each live session",
     "Free two-page concept summary",
     "700 promise",
-    "Live workshops run year-round, skipping holiday weeks",
+    "Live workshops run year-round, skipping holiday weeks", "Live workshops run year-round",
     "Every workshop we run in your 12 months — repeats included",
     "Progress report when you retake the assessment",
     "Weekly progress report — practice done, questions right and wrong, and the concepts that still need work",
@@ -259,7 +259,7 @@
   }
 
   // Gold workshops row: its expanded area holds ONLY the 12-months paragraph.
-  function cleanWorkshops(article, rows) {
+  function cleanWorkshopRows(article, rows, kind) { var rec = findTop(rows, RECORDINGS_LABEL, false); if (rec && rec.group && rec.group.parentNode) rec.group.parentNode.removeChild(rec.group); var yr = findTop(rows, YEARRND_LABEL, false) || findTop(rows, YEARRND_SHORT, false); if (yr && yr.btn) { var tw = document.createTreeWalker(yr.btn, NodeFilter.SHOW_TEXT, null); var tns = []; while (tw.nextNode()) tns.push(tw.currentNode); for (var i = 0; i < tns.length; i++) { if ((tns[i].nodeValue || "").indexOf(", skipping holiday weeks") !== -1) tns[i].nodeValue = (tns[i].nodeValue || "").split(", skipping holiday weeks").join(""); } var yps = yr.group.querySelectorAll("p"); for (var j = 0; j < yps.length; j++) { var yt = yps[j].textContent || ""; if (yt.indexOf("Workshops run year-round") !== -1 && yt.indexOf("Holiday weeks not included") === -1) { var tailIdx = yt.indexOf("so your"); var tail = tailIdx !== -1 ? yt.slice(tailIdx) : "your time is packed with live sessions, not long breaks between courses."; tail = tail.replace(/\s+/g, " ").trim(); if (tail.charAt(tail.length - 1) === ".") tail = tail.slice(0, -1); while (yps[j].firstChild) yps[j].removeChild(yps[j].firstChild); yps[j].appendChild(document.createTextNode("Workshops run year-round — " + tail + ". Holiday weeks not included. ")); var sa = document.createElement("a"); sa.href = "#schedule"; sa.textContent = "See schedule"; yps[j].appendChild(sa); yps[j].appendChild(document.createTextNode(".")); break; } } } if (kind === "twelve") { var lv = findTop(rows, LIVE_LABEL, false); if (lv) { var lps = lv.group.querySelectorAll("p"); for (var k = 0; k < lps.length; k++) { var lt = lps[k].textContent || ""; if (lt.indexOf("Every workshop teaches all 59 concepts live") !== -1 && lt.indexOf("before you joined") === -1) { lps[k].textContent = lt + " Every workshop recording is yours too, including recordings from before you joined."; break; } } } } } function cleanWorkshops(article, rows) {
     var w = findTop(rows, WORKSHOPS_LABEL, false);
     if (!w) return;
     var group = w.group;
@@ -268,7 +268,7 @@
     for (var i = 0; i < ps.length; i++) {
       if ((ps[i].textContent || "").indexOf("12 months of the rolling live workshops") !== -1) { explain = ps[i]; break; }
     }
-    if (explain) {
+    if (explain) { if (explain.textContent.indexOf("before you joined") === -1) explain.textContent = explain.textContent.replace("every workshop recording is yours too", "every workshop recording is yours too, including recordings from before you joined");
       var panel = explain.parentElement;
       if (panel && panel !== group) {
         var kids = panel.children;
@@ -309,13 +309,13 @@
   }
 
   // Idempotent panel fills: add the paragraph only when it is missing.
-  function fillAcademyPanel(panel, article, kind) {
+  function ensureAcademyIntroLine(article, kind, workshopsGroup, list) { if (kind !== "gold" || !workshopsGroup || !list) return; var ps = article.querySelectorAll("[data-os19-panel] p"); for (var i = ps.length - 1; i >= 0; i--) { if ((ps[i].textContent || "").indexOf("Every lecture, every practice question") !== -1) ps[i].remove(); } var line = article.querySelector("[data-os19='academy-intro']"); if (!line) { line = makePara(article, ACADEMY_PARA); line.setAttribute("data-os19", "academy-intro"); } if (line.parentNode !== list || line.previousSibling !== workshopsGroup) list.insertBefore(line, workshopsGroup.nextSibling); } function fillAcademyPanel(panel, article, kind) {
     if (kind !== "gold") return;
     var ps = panel.querySelectorAll("p");
     for (var i = 0; i < ps.length; i++) {
-      if ((ps[i].textContent || "").indexOf("Every lecture, every practice question") !== -1) return;
+      if ((ps[i].textContent || "").indexOf("Every lecture, every practice question") !== -1) ps[i].remove();
     }
-    panel.insertBefore(makePara(article, ACADEMY_PARA), panel.firstChild);
+    /* Dec 15, 2026: intro moved out of the Academy panel - see ensureAcademyIntroLine. */
   }
 
   function fillCheckinsPanel(panel, article, kind) {
@@ -532,7 +532,7 @@
     var rows = rowsOf(article);
     if (!rows) return;
     cleanupStrays(article, rows);
-    if (kind === "gold") cleanWorkshops(article, rows);
+    if (kind === "gold") cleanWorkshops(article, rows); cleanWorkshopRows(article, rows, kind);
     rows = rowsOf(article);
     if (!rows) return;
     var anchor = null;
@@ -545,16 +545,16 @@
     }
     var acadGroup = ensureTopRow(article, kind, "academy", ACADEMY_LABEL, anchor, fillAcademyPanel);
     if (acadGroup) moveAcademyRows(article, kind, acadGroup);
-    if (kind === "gold" && acadGroup) {
+    if (kind === "gold" && acadGroup) { ensureAcademyIntroLine(article, kind, anchor, rows.list);
       ensureTopRow(article, kind, "checkins", CHECKINS_LABEL, acadGroup, fillCheckinsPanel);
     }
     var r2 = rowsOf(article);
     if (r2) restripe(r2);
   }
 
-  function apply() {
+  function removeWeeksCount() { try { if (!document.body) return; var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null); var nodes = []; while (w.nextNode()) nodes.push(w.currentNode); for (var i = 0; i < nodes.length; i++) { var n = nodes[i]; if (!n.parentNode) continue; if (n.parentNode.closest && n.parentNode.closest("article")) continue; var pn = n.parentNode.nodeName || ""; if (pn === "SCRIPT" || pn === "STYLE" || pn === "A") continue; var t = n.nodeValue || ""; var m = t.match(/(?:about\s+)?42(?:[–\-]| to )44 teaching weeks a year/); if (!m) continue; var frag = document.createDocumentFragment(); frag.appendChild(document.createTextNode(t.slice(0, m.index))); var a = document.createElement("a"); a.href = "#schedule"; a.textContent = "See schedule"; frag.appendChild(a); frag.appendChild(document.createTextNode(t.slice(m.index + m[0].length))); n.parentNode.replaceChild(frag, n); } } catch (e) {} } function apply() {
     try {
-      if(window.__ov19IsSettled&&window.__ov19IsSettled())return;
+      removeWeeksCount();if(window.__ov19IsSettled&&window.__ov19IsSettled())return;
       var articles = document.querySelectorAll("article");
       for (var i = 0; i < articles.length; i++) {
         try { processCard(articles[i]); } catch (e) { /* one card must not stop the others */ }
@@ -586,4 +586,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
-window.__ov19IsSettled=function(a,i,k,p,t,u,j,m,rows,found){try{a=document.querySelectorAll("article");rows=["long-form","Practice","step-by-step","mapped","Filter"];found=0;for(i=0;i<a.length;i++){t=a[i].textContent;k=(t.indexOf("$1,999")>=0)?"gold":(t.indexOf("$649")>=0)?"12wk":null;if(!k)continue;found=1;if(!a[i].querySelector("[data-os19='academy']"))return!1;if(k==="gold"&&!a[i].querySelector("[data-os19='checkins']"))return!1;p=a[i].querySelectorAll("[data-os19-panel]");if(!p.length)return!1;u="";for(j=0;j<p.length;j++)u+=p[j].textContent;for(m=0;m<rows.length;m++)if(u.indexOf(rows[m])<0)return!1;}return!!found;}catch(e){return!1;}};
+window.__ov19IsSettled=function(a,i,k,p,t,u,j,m,rows,found){try{a=document.querySelectorAll("article");rows=["long-form","Practice","step-by-step","mapped","Filter"];found=0;for(i=0;i<a.length;i++){t=a[i].textContent;k=(t.indexOf("$1,999")>=0)?"gold":(t.indexOf("$649")>=0)?"12wk":null;if(!k)continue;found=1;if(t.indexOf("Every workshop recording — including recordings from before you joined")>=0)return!1;if(t.indexOf(", skipping holiday weeks")>=0)return!1;if(k==="gold"){var q=a[i].querySelector("[data-os19='academy-intro']");if(!q||(q.closest&&q.closest("[data-os19-panel]")))return!1;}var ps=a[i].querySelectorAll("p");for(var n=0;n<ps.length;n++){var pt=ps[n].textContent||"";if(pt.indexOf("12 months of the rolling live workshops")>=0&&pt.indexOf("before you joined")<0)return!1;if(pt.indexOf("Every workshop teaches all 59 concepts live")>=0&&pt.indexOf("before you joined")<0)return!1;if(pt.indexOf("Workshops run year-round")>=0&&pt.indexOf("Holiday weeks not included")<0)return!1;}if(!a[i].querySelector("[data-os19='academy']"))return!1;if(k==="gold"&&!a[i].querySelector("[data-os19='checkins']"))return!1;p=a[i].querySelectorAll("[data-os19-panel]");if(!p.length)return!1;u="";for(j=0;j<p.length;j++)u+=p[j].textContent;for(m=0;m<rows.length;m++)if(u.indexOf(rows[m])<0)return!1;}return!!found;}catch(e){return!1;}};
