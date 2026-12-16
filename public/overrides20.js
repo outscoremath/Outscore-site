@@ -35,7 +35,7 @@
     ["Every workshop we run in your 12 months — repeats included",
      "Every workshop in your 12 months — every one different, with brand-new questions"],
     // 1b — Gold workshops expanded text (overrides.js output).
-    ["Every Saturday session in your 12 months is included — including repeats, so a student can re-attend any part of the loop.",
+    ["We run a workshop for every SAT test. If there are 10 SAT tests in your 12 months, you may join all 10 — including repeats of a workshop you've already taken.", "Every Saturday session in your 12 months is included — and no two workshops are the same: when a concept comes around again, it comes with brand-new questions."], ["Every Saturday session in your 12 months is included — including repeats, so a student can re-attend any part of the loop.",
      "Every Saturday session in your 12 months is included — and no two workshops are the same: when a concept comes around again, it comes with brand-new questions."],
     // 1c — Gold body (overrides2.js NEW_GOLD_BODY).
     ["every session in your 12 months is included, including repeats, so a student can re-attend any part of the loop.",
@@ -64,10 +64,9 @@
     // Last-resort workshop wording, longest first, so a leftover sentence still reads.
     ["including repeats, so a student can re-attend any part of the loop",
      "and every workshop is different — when a concept comes around again, it comes with brand-new questions"],
-    ["so a student can re-attend any part of the loop",
-     "when a concept comes around again, it comes with brand-new questions"],
-    [" — repeats included", " — every one different, with brand-new questions"],
-    ["including repeats", "and every workshop is different"]
+    // Short tail pair removed Dec 16: it could leave "including repeats" behind.
+     // Generic repeats pair removed Dec 16: it broke overrides.js exact matches.
+    // (generic pair removed Dec 16 — see above)
   ];
 
   function cleanNode(node) {
@@ -88,7 +87,7 @@
            .replace(/unlimited email help/gi, "")
            .replace(/email help/gi, "");
     }
-    if (/re-attend/i.test(v)) {
+    if (false) { // (re-attend sweep disabled Dec 16)
       v = v.replace(/so a student can re-attend any part of the loop\.?/gi,
         "when a concept comes around again, it comes with brand-new questions.");
     }
