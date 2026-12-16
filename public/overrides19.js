@@ -19,9 +19,9 @@
 //      - Every question mapped to its concept
 //      - Filter by concept and difficulty — drill exactly your gaps
 //    (The Complete SAT Math PDF Guide stays a top-level row: it is a
-//    separate $37 PDF product, not Academy content. "Unlimited email help"
-//    also stays top-level: it is a support channel, not something inside
-//    the Academy.)
+//    separate $37 PDF product, not Academy content.)
+//    (That row was removed Dec 16, 2026.)
+//
 //  * "Four quarterly 30-minute check-ins with parent, student, and
 //    instructor" is a standalone TOP-LEVEL row on the Gold card (arrow
 //    left, label, green check RIGHT, striping) — not nested under the
@@ -77,12 +77,12 @@
     "Every question mapped to its concept",
     "Filter by concept and difficulty — drill exactly your gaps",
     "The Complete SAT Math PDF Guide",
-    "Unlimited email help",
+    // (removed Dec 16, 2026)
     "Weekly assessment after each live session",
     "Free two-page concept summary",
     "700 promise",
     "Live workshops run year-round, skipping holiday weeks", "Live workshops run year-round",
-    "Every workshop we run in your 12 months — repeats included",
+    "Every workshop in your 12 months — every one different, with brand-new questions",
     "Progress report when you retake the assessment",
     "Weekly progress report — practice done, questions right and wrong, and the concepts that still need work",
     "Every workshop recording — including recordings from before you joined",
