@@ -72,7 +72,7 @@
 
   function cleanNode(node) {
     var v = node.nodeValue;
-    if (!v) return;
+    if (!v || v.trim() === "Unlimited email help" || v.indexOf("Unlimited email help — email a question") !== -1) return;
     var orig = v;
     var i;
     for (i = 0; i < REPLACEMENTS.length; i++) {
