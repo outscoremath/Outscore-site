@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<!-- owner-dashboard.html — Dec 17, 2026 (owner dashboard, Phase 4) -->
+<!-- Owner-only page. It is NOT linked from the public site; the owner opens -->
+<!-- https://outscoremath.com/owner-dashboard.html and signs in with the owner -->
+<!-- account (outscoremath@gmail.com). Numbers come from the site's own records -->
+<!-- via the getOwnerDashboard action (first-party analytics + leads + carts + -->
+<!-- assessment funnel + mail queue). US-state geography lives in Google -->
+<!-- Analytics once the GA4 property is created (see the Analytics section). -->
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner Dashboard — OutScore Math</title>
+<style>
+:root{--ink:#202223;--muted:#6d7175;--line:#e1e3e5;--bg:#f6f6f7;--green:#0f9d58;--red:#d72c0d}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+header{background:#111;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650}
+header a{color:#9be3b8;text-decoration:none}
+header .who{color:#ccc;font-size:13px}
+main{max-width:1080px;margin:0 auto;padding:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 16px}
+.card h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fff}
+.stat .n{font-size:26px;font-weight:700;line-height:1.1}
+.stat .l{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.02em}
+input{width:100%;padding:10px;border:1px solid #c9cccf;border-radius:6px;font-size:15px;margin:4px 0 10px}
+label{font-weight:600;font-size:13px}
+button{background:#111;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:15px;cursor:pointer}
+button.secondary{background:#fff;color:var(--ink);border:1px solid #c9cccf}
+button:disabled{opacity:.5;cursor:default}
+.err{color:var(--red);font-size:14px;min-height:1.2em}
+.banner{border-radius:8px;padding:12px 14px;font-size:14px;margin:0 0 12px}
+.banner.warn{background:#fff4e5;border:1px solid #f5c97b}
+.banner.ok{background:#e9f7ef;border:1px solid #9be3b8}
+.muted{color:var(--muted);font-size:13px}
+ol,ul{margin:0;padding-left:22px}
+li{margin:2px 0}
+footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>OutScore Math — Owner Dashboard</h1>
+  <span><a href="/">View the live site</a> &nbsp;·&nbsp; <span class="who" id="who"></span></span>
+</header>
+<main>
+  <div class="card" id="signin-card">
+    <h2>Owner sign-in</h2>
+    <p class="sub">This dashboard is for the owner only. Sign in with the owner account (outscoremath@gmail.com).</p>
+    <form id="signin-form">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit" id="signin-btn">Sign in</button>
+      <p class="err" id="signin-error"></p>
+    </form>
+  </div>
+
+  <div id="dashboard" hidden>
+    <p>
+      <button class="secondary" id="refresh-btn" type="button">Refresh numbers</button>
+      <button class="secondary" id="signout-btn" type="button">Sign out</button>
+      <span class="muted" id="updated"></span>
+    </p>
+
+    <div class="card">
+      <h2>Visits</h2>
+      <p class="sub">First-party counts from this site. Counting started Dec 17, 2026, the day tracking was installed — visits before that are not in these numbers.</p>
+      <div class="grid" id="visits-grid"></div>
+      <p class="muted" id="visits-note"></p>
+    </div>
+
+    <div class="card">
+      <h2>Time on site</h2>
+      <p class="sub">Average time a visitor spends with the site open, from the engagement heartbeat (30 seconds while the page is visible).</p>
+      <div class="grid" id="time-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Top clicks — last 30 days</h2>
+      <p class="sub">What visitors actually tap on the homepage.</p>
+      <ol id="clicks-list"></ol>
+      <p class="muted" id="clicks-empty" hidden>No clicks recorded yet.</p>
+    </div>
+
+    <div class="card">
+      <h2>Trials &amp; purchases</h2>
+      <p class="sub">Who is buying and who is not.</p>
+      <div class="grid" id="sales-grid"></div>
+      <p class="muted" id="sales-note"></p>
+    </div>
+    <div class="card">
+      <h2>Abandoned carts</h2>
+      <p class="sub">Saved carts with no completed purchase. Checkout is not live yet, so every saved cart is still waiting — when checkout opens, these are the people to follow up with first.</p>
+      <p class="muted" id="carts-empty" hidden>No saved carts.</p>
+      <table id="carts-table">
+        <thead><tr><th>Name</th><th>Email</th><th>Package</th><th>Price</th><th>Saved</th></tr></thead>
+        <tbody id="carts-body"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Assessment funnel</h2>
+      <p class="sub">Who took the free SAT Math Assessment, who finished it, and whether their results email reached them.</p>
+      <div class="grid" id="assessment-grid"></div>
+      <h3 style="font-size:15px;margin:16px 0 6px">Started but not finished</h3>
+      <p class="muted" id="started-empty" hidden>Nobody is partway through an assessment.</p>
+      <ul id="started-list"></ul>
+      <h3 style="font-size:15px;margin:16px 0 6px">Completed</h3>
+      <p class="muted" id="completed-empty" hidden>No completed assessments yet.</p>
+      <ul id="completed-list"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Leads</h2>
+      <p class="sub">Everyone who left details on the site, by what they signed up for.</p>
+      <div class="grid" id="leads-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Mail — results emails</h2>
+      <p class="sub">The assessment results email is the one that matters most: it carries the score, the concepts to fix, and the two-page summary.</p>
+      <div id="mail-banner"></div>
+      <div class="grid" id="mail-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Google Analytics — US states</h2>
+      <p class="sub">Which US states visitors come from lives in Google Analytics, not in the site's own records.</p>
+      <div class="banner warn">
+        <strong>Google Analytics is not connected yet.</strong> The GA4 property still needs to be created — the creation page in this browser showed “Internal error” and the country list would not load, so it could not be finished here. To finish it (about 5 minutes, in your own browser, signed in as outscoremath@gmail.com):
+        <ol style="margin-top:8px">
+          <li>Open <a href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener">analytics.google.com</a> and click <strong>Create</strong>.</li>
+          <li>Account name: <strong>OutScore Math</strong>. Property name: <strong>OutScore Math Website</strong>, country <strong>United States</strong>, time zone <strong>Eastern</strong>, currency <strong>US Dollar</strong>.</li>
+          <li>Business details: Industry <strong>Education</strong>, size <strong>Small (1–10 employees)</strong>. Objective: <strong>Generate leads</strong>.</li>
+          <li>Data collection: platform <strong>Web</strong>, website URL <strong>https://outscoremath.com</strong>, stream name <strong>OutScore Math Website</strong>.</li>
+          <li>Copy the <strong>Measurement ID</strong> (it starts with G-) and send it over — it goes into the site in place of the placeholder, and the tag starts reporting.</li>
+        </ol>
+        Once it is in, US-state geography is in GA4 under Reports → Demographic → Geographic details.
+      </div>
+    </div>
+  </div>
+  <p class="err" id="page-error"></p>
+</main>
+<footer>
+  <p>Dashboard data comes from the site's own records (first-party analytics, leads, carts, assessments, mail queue). The <code>/actions</code> endpoints that feed it are open by design in this port — the same as the existing lead and result lists — so this page is password-gated to the owner account instead of being a public link. Server-enforced sign-in is a follow-up if you want it.</p>
+</footer>
+<script>
+(function(){
+  "use strict";
+  var OWNER_EMAIL = "outscoremath@gmail.com";
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function fmt(n){ return Number(n || 0).toLocaleString("en-US"); }
+  function fmtDate(ms){
+    if (!ms) return "—";
+    try { return new Date(ms).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); }
+    catch (e) { return new Date(ms).toLocaleString("en-US"); }
+  }
+  function fmtDur(s){ s = Math.round(s || 0); if (s < 60) return s + "s"; return Math.floor(s / 60) + "m " + (s % 60) + "s"; }
+  function stat(n, l){ return "<div class=\"stat\"><div class=\"n\">" + n + "</div><div class=\"l\">" + l + "</div></div>"; }
+  async function callAction(action, args){
+    var res = await fetch("/actions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: action, args: args || {} }) });
+    var json = await res.json();
+    if (json && json.error) throw new Error(json.error);
+    return json ? json.data : null;
+  }
+  var ownerEmail = null;
+  function showDashboard(){ $("signin-card").hidden = true; $("dashboard").hidden = false; $("who").textContent = "Signed in as " + ownerEmail; }
+  function showSignin(){ $("dashboard").hidden = true; $("signin-card").hidden = false; $("who").textContent = ""; }
+  async function loadDashboard(){
+    $("page-error").textContent = "";
+    try {
+      var d = await callAction("getOwnerDashboard", { email: ownerEmail });
+      render(d);
+      $("updated").textContent = "Updated " + fmtDate(d.generatedAt) + " (Eastern).";
+    } catch (e) { $("page-error").textContent = "Could not load the dashboard: " + e.message; }
+  }
+  function render(d){
+    // Visits
+    $("visits-grid").innerHTML =
+      stat(fmt(d.visits.today), "Pageviews today") +
+      stat(fmt(d.visits.todayUnique), "Unique visitors today") +
+      stat(fmt(d.visits.last7d), "Pageviews — last 7 days") +
+      stat(fmt(d.visits.last30d), "Pageviews — last 30 days") +
+      stat(fmt(d.visits.last30dUnique), "Unique visitors — last 30 days") +
+      stat(fmt(d.visits.sessions30d), "Sessions — last 30 days");
+    $("visits-note").textContent = "Unique visitors are counted by a random id stored in the visitor's browser. Tracking since " + d.visits.trackingSince + ".";
+    // Time on site
+    $("time-grid").innerHTML =
+      stat(fmtDur(d.timeOnSite.avgSessionSeconds), "Average session") +
+      stat(fmt(d.timeOnSite.sessionsMeasured), "Sessions measured") +
+      stat(fmtDur(d.timeOnSite.totalSeconds), "Total time, all visitors");
+    // Top clicks
+    var cl = $("clicks-list"); cl.innerHTML = "";
+    (d.clicks || []).forEach(function(c){ var li = document.createElement("li"); li.textContent = c.label + " — " + fmt(c.count); cl.appendChild(li); });
+    $("clicks-empty").hidden = (d.clicks || []).length > 0;
+    // Trials & purchases
+    $("sales-grid").innerHTML =
+      stat(fmt(d.sales.trials), "Trials started") +
+      stat(fmt(d.sales.purchases), "Purchases") +
+      stat(fmt(d.sales.conversion) + "%", "Conversion");
+    $("sales-note").textContent = d.sales.note;
+    // Abandoned carts
+    var carts = d.abandonedCarts || [];
+    $("carts-empty").hidden = carts.length > 0;
+    $("carts-table").style.display = carts.length ? "" : "none";
+    $("carts-body").innerHTML = carts.map(function(c){
+      return "<tr><td>" + esc(c.name) + "</td><td>" + esc(c.email) + "</td><td>" + esc(c.packageTitle) + "</td><td>" + esc(c.priceLabel) + "</td><td>" + esc(fmtDate(c.createdAt)) + "</td></tr>";
+    }).join("");
+    // Assessment funnel
+    var a = d.assessment;
+    $("assessment-grid").innerHTML =
+      stat(fmt(a.started), "Started the assessment") +
+      stat(fmt(a.completed), "Completed it") +
+      stat(fmt(a.completionRate) + "%", "Completion rate") +
+      stat(fmt(a.resultsSent), "Results emails sent") +
+      stat(fmt(a.resultsQueued), "Results emails queued (not sent)") +
+      stat(fmt(a.resultsFailed), "Results emails failed");
+    var sl = $("started-list"); sl.innerHTML = "";
+    (a.startedNotFinished || []).forEach(function(p){ var li = document.createElement("li"); li.textContent = (p.name || "(no name)") + " — " + p.email + " — on question " + (p.current + 1) + " of 22 — last active " + fmtDate(p.updatedAt); sl.appendChild(li); });
+    $("started-empty").hidden = (a.startedNotFinished || []).length > 0;
+    var cl2 = $("completed-list"); cl2.innerHTML = "";
+    (a.completedList || []).forEach(function(r){ var li = document.createElement("li"); li.textContent = (r.name || "(no name)") + " — " + r.email + " — score " + r.score + " / 800 — results email: " + r.resultsEmail + " — " + fmtDate(r.createdAt); cl2.appendChild(li); });
+    $("completed-empty").hidden = (a.completedList || []).length > 0;
+    // Leads
+    var l = d.leads;
+    $("leads-grid").innerHTML =
+      stat(fmt(l.total), "Total leads") +
+      stat(fmt(l.waitlist), "Waitlist") +
+      stat(fmt(l.sheet), "Two-page summary") +
+      stat(fmt(l.guide), "Guide") +
+      stat(fmt(l.assessment), "Assessment");
+    // Mail
+    var mb = $("mail-banner");
+    if (d.mailConfigured) {
+      mb.innerHTML = "<div class=\"banner ok\"><strong>Mail transport is configured.</strong> " + esc(d.mailNote) + "</div>";
+    } else {
+      mb.innerHTML = "<div class=\"banner warn\"><strong>Mail transport is NOT configured.</strong> " + esc(d.mailNote) + "<br><br>To turn mail on: in the Render dashboard, open the <strong>outscoremath-site</strong> service → Environment → add <strong>GMAIL_CLIENT_ID</strong>, <strong>GMAIL_CLIENT_SECRET</strong> and <strong>GMAIL_REFRESH_TOKEN</strong>. The refresh token comes from a one-time Google sign-in as outscoremath@gmail.com (the Gmail OAuth consent) — that step needs Manar. Do not turn the worker loose on the old test-era queue rows without checking them first.</div>";
+    }
+    var m = d.mail;
+    $("mail-grid").innerHTML =
+      stat(fmt(m.queued), "Emails queued (all kinds)") +
+      stat(fmt(m.sent), "Emails sent (all kinds)") +
+      stat(fmt(m.failed), "Emails failed (all kinds)") +
+      stat(fmt(m.assessmentSent), "Assessment results sent") +
+      stat(fmt(m.assessmentQueued), "Assessment results queued") +
+      stat(fmt(m.assessmentFailed), "Assessment results failed");
+  }
+  $("signin-form").addEventListener("submit", async function(ev){
+    ev.preventDefault();
+    $("signin-error").textContent = "";
+    var btn = $("signin-btn"); btn.disabled = true;
+    try {
+      var data = await callAction("logIn", { email: $("email").value.trim(), password: $("password").value });
+      var acc = data && (data.account || data);
+      if (!acc || !acc.email) throw new Error("Sign-in failed — check the email and password.");
+      if (String(acc.email).toLowerCase() !== OWNER_EMAIL) throw new Error("That account is not the owner account.");
+      ownerEmail = OWNER_EMAIL;
+      try { sessionStorage.setItem("os_owner_email", OWNER_EMAIL); } catch (e) {}
+      showDashboard();
+      await loadDashboard();
+    } catch (e) { $("signin-error").textContent = e.message; }
+    btn.disabled = false;
+  });
+  $("refresh-btn").addEventListener("click", loadDashboard);
+  $("signout-btn").addEventListener("click", function(){ ownerEmail = null; try { sessionStorage.removeItem("os_owner_email"); } catch (e) {} showSignin(); });
+  // Resume a signed-in session in this browser tab (password is not stored).
+  try {
+    if (sessionStorage.getItem("os_owner_email") === OWNER_EMAIL) { ownerEmail = OWNER_EMAIL; showDashboard(); loadDashboard(); }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
