@@ -238,8 +238,8 @@
   function fixBonus(card, anchorEl) {
     if (!card) return;
     var lines = [
-      "Bonus: the full comprehensive SAT Math Guide \u2014 downloadable \u2014 included free with any Academy plan.",
-      "Bonus: the full Desmos video lecture series \u2014 also included free with any Academy plan."
+      "Bonus: the full comprehensive SAT Math Guide \u2014 downloadable \u2014 yours for free with any Academy plan.",
+      "Bonus: all the Desmos videos \u2014 all yours for free with any Academy plan."
     ];
     var box = document.getElementById("os27-bonus");
     if (!box) {
