@@ -1,4 +1,4 @@
-/* overrides24.js — 2026-12-16 — Owner-ordered copy fix (Manar, Dec 16, 2026).
+/* overrides24.js — 2026-12-16/17 — Owner-ordered copy fix (Manar).
  *
  * New dated override layer stacked on top of overrides17-23. Nothing was
  * deleted and no earlier layer was touched. Revert: delete this file and
@@ -12,13 +12,25 @@
  *     Table / section aria-labels that said "packages" are reworded.
  *  2. Removes "Top SAT scores start here" (and its side-by-side sentence).
  *  3. Restructures the Academy offer from a tier comparison into a
- *     single-offer "What's included" list: every row whose Academy mark
- *     is X / "Not included" is hidden (live workshops, the 700 promise,
- *     check-ins, recordings, sibling discount, and the rest), the Free
- *     Two-Page Concept Summary column is hidden, and every other
- *     comparison column cell is hidden, so no "Not included" label
- *     remains in the Academy list. Kept rows get a green check on the
- *     LEFT of the feature text.
+ *     single-offer EXPANDABLE VALUE STACK (Dec 17 update, superseding
+ *     the flat list): the whole comparison table body is hidden, so
+ *     every X / "Not included" row is gone — live workshops, the 700
+ *     promise, check-ins, recordings, sibling discount, and the rest —
+ *     and the Free Two-Page Concept Summary column is hidden too.
+ *     Under the Academy price card sits the stack: 10 items, each a
+ *     bold headline with a green check on the LEFT and a tap-to-expand
+ *     arrow on the right, revealing a 2-4 sentence explanation that
+ *     sells the item (what it is, what is inside it, what it does
+ *     for the student). Counts stay visible even when collapsed.
+ *     Patterns borrowed from single-offer research (Memberium
+ *     membership sales pages; Apexure subscription landing pages;
+ *     Muzli accordion playbook): list everything members get with an
+ *     explanation of how each item helps; a bold header button with
+ *     an icon at the left, a chevron at the right end that rotates
+ *     to show open/closed state, a divider between items, a content
+ *     panel under the header, several items openable at once, and the
+ *     first item open by default; price framing and no-commitment
+ *     reassurance near the price.
  *  4. Hides the Free Two-Page Concept Summary as a standalone offer:
  *     its column in the comparison table, its card in the
  *     "explained" section, and its standalone block (heading, intro
@@ -26,28 +38,71 @@
  *     assessment itself, and wording inside the assessment flow /
  *     results saying the summary comes with the assessment results,
  *     are NOT touched.
- *  5. Beefs up the Academy included list, using only features true
- *     today: the 2,065-question practice bank with instant feedback,
- *     a personal roadmap from the free assessment (score /800 and the
- *     concepts to work on), works on any device with nothing to
- *     install, and cancel anytime before the next cycle. The AI tutor,
- *     the weekly Sunday test and the Desmos course are NOT added:
- *     they are not open to real students yet.
+ *  5. Price framing, added near the price: "$99 every 3 months -
+ *     about a dollar a day." (99 / 90 is about $1.10 a day.)
+ *  6. The stack ships the AI instructor, the Desmos course and the
+ *     weekly Sunday test, by the owner's direct orders Dec 17. No
+ *     numeric score-boost promise is attached anywhere (no "boost by
+ *     200 points" claims). Weekly test day is SUNDAY in the shipped
+ *     copy; the owner mentioned Tuesday in one breath and the day is
+ *     pending her direct confirmation — do not change it to Tuesday
+ *     without a later owner update.
  *
  * Guards (same settled-state pattern as overrides20-23): wait for an
  * h1 plus a non-empty footer, then run on a 500 ms interval for 60 s
  * and on a debounced MutationObserver afterwards. Never hides Academy
- * content and never hides #mobile-cta.
+ * content and never hides #mobile-cta. Brand: navy #1B2A4A, golds
+ * #D97706 / #F5B301, phone-first (full-width buttons, wrapping text).
  */
 (function () {
   'use strict';
 
   var CHECK = '\u2713';
-  var NEW_ITEMS = [
-    '2,065 practice questions, organized by concept, with instant feedback and step-by-step solutions',
-    'A personal roadmap from the free assessment - your score out of 800 and the concepts to work on',
-    'Works on any device - phone, tablet, computer, nothing to install',
-    'Cancel anytime before the next cycle'
+  var CHEV = '\u25BE';
+
+  // Headline -> expander text. Only verified facts from the owner.
+  var STACK = [
+    {
+      h: '59 long-form video lessons',
+      b: 'Every SAT math concept, taught one concept at a time in long-form video - 11+ hours in total, explained step by step. Your student watches the concept, sees it worked through, and only then practices it, so nothing is rushed or skipped. One concept at a time means gaps are found and closed in order, not papered over.'
+    },
+    {
+      h: '2,065 practice questions',
+      b: '35 questions for every one of the 59 concepts, organized by concept so practice targets exactly the gap. Every question gives instant feedback and a full step-by-step solution, so a wrong answer becomes a lesson instead of a dead end. And the bank can be filtered by concept, by difficulty, and by the questions your student got wrong or has not tried yet - so every practice session drills exactly what still needs work.'
+    },
+    {
+      h: 'The full Guide, included',
+      b: 'A 140-page downloadable guide, included free with the Academy. Every concept is explained plainly in a few lines, with 235 worked examples at rising difficulty levels and 295 practice problems, each with workspace under it and a full step-by-step answer key. Download it to a phone for on-the-go study, or print it - it is the whole course in your student\'s pocket.'
+    },
+    {
+      h: 'The Desmos course, included',
+      b: 'The most comprehensive Desmos video series for the SAT. Every way the built-in calculator is used on the test is taught button by button, from zero, so your student never has to guess at it. They learn how to turn word problems into graphs and equations in Desmos, read answers off intersections and sliders, and use the calculator to maximize their score.'
+    },
+    {
+      h: '24/7 AI instructor - instant answers, unlimited questions',
+      b: 'Ask any question under any video, any worked example, or any practice question, any time - instant answers, unlimited questions, 24/7. You get a hint first, then the exact step explained from our own solution, so the help always matches what was just taught. Your student is never stuck and never waits until tomorrow.'
+    },
+    {
+      h: 'A brand-new timed SAT-style test every Sunday',
+      b: 'A full math test under real timing, every Sunday. Results are immediate: a score out of 800 and the concepts to work on, so the next week\'s study has a clear target. It is the weekly rehearsal that turns practice into test-day readiness.',
+      note: 'Weekly tests begin at launch.'
+    },
+    {
+      h: 'A personal roadmap from your assessment',
+      b: 'The free assessment gives a score out of 800, plus exactly which concepts are costing points. That becomes your student\'s personal roadmap, so they always know what to study next - no guessing, no wasted weeks on what they already know. As they improve, the roadmap moves with them.'
+    },
+    {
+      h: 'A weekly progress report for parents',
+      b: 'Every week, parents get a progress report: what was studied, the latest test score, and where the student got stuck. We monitor your student\'s progress - tracked practice, scores over time, and stuck points - so you can see the work happening without having to ask. If something stalls, you will know that week, not at the end of the term.'
+    },
+    {
+      h: 'Works on any device',
+      b: 'Phone, tablet, or computer - nothing to install. Your student can watch a lesson, work a question, or check the Guide from anywhere, on the device they already have. Study fits around their day, not the other way around.'
+    },
+    {
+      h: 'Cancel anytime before the next cycle',
+      b: 'No contracts, no phone calls. Cancel inside the account before the next cycle, and that is it - the membership simply does not renew. You stay in control of the subscription, always.'
+    }
   ];
 
   function norm(el) {
@@ -62,15 +117,6 @@
     if (!el) return;
     if (el.id === 'mobile-cta' || el.closest('#mobile-cta')) return;
     el.style.display = 'none';
-  }
-
-  function replaceTextIn(el, from, to) {
-    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
-    var nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
-    nodes.forEach(function (n) {
-      if (n.nodeValue.indexOf(from) !== -1) n.nodeValue = n.nodeValue.split(from).join(to);
-    });
   }
 
   // Hide the smallest card/block holding a Free-summary heading, without
@@ -92,8 +138,86 @@
     hide(candidate);
   }
 
+  function buildStack(table) {
+    if (document.querySelector('[data-ov24-stack]')) return;
+    var wrap = document.createElement('div');
+    wrap.setAttribute('data-ov24-stack', '1');
+    wrap.style.marginTop = '16px';
+    wrap.style.background = '#ffffff';
+    wrap.style.border = '1px solid #e5e7eb';
+    wrap.style.borderRadius = '12px';
+    wrap.style.overflow = 'hidden';
+    wrap.style.textAlign = 'left';
+    wrap.style.color = '#1B2A4A';
+    STACK.forEach(function (item, idx) {
+      var open = idx === 0;
+      var row = document.createElement('div');
+      if (idx < STACK.length - 1) row.style.borderBottom = '1px solid #e5e7eb';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.style.display = 'flex';
+      btn.style.alignItems = 'flex-start';
+      btn.style.gap = '10px';
+      btn.style.width = '100%';
+      btn.style.padding = '14px 16px';
+      btn.style.background = 'transparent';
+      btn.style.border = 'none';
+      btn.style.cursor = 'pointer';
+      btn.style.textAlign = 'left';
+      btn.style.fontSize = '16px';
+      btn.style.fontWeight = '700';
+      btn.style.lineHeight = '1.35';
+      btn.style.color = '#1B2A4A';
+      var check = document.createElement('span');
+      check.textContent = CHECK;
+      check.style.color = '#15803d';
+      check.style.flexShrink = '0';
+      var head = document.createElement('span');
+      head.textContent = item.h;
+      head.style.flex = '1';
+      var chev = document.createElement('span');
+      chev.textContent = CHEV;
+      chev.style.color = '#D97706';
+      chev.style.flexShrink = '0';
+      chev.style.transition = 'transform 0.2s ease';
+      if (open) chev.style.transform = 'rotate(180deg)';
+      btn.appendChild(check);
+      btn.appendChild(head);
+      btn.appendChild(chev);
+      var panel = document.createElement('div');
+      panel.style.display = open ? 'block' : 'none';
+      panel.style.padding = '0 16px 16px 42px';
+      panel.style.fontSize = '15px';
+      panel.style.lineHeight = '1.55';
+      panel.style.color = '#334155';
+      var p = document.createElement('p');
+      p.style.margin = '0';
+      p.textContent = item.b;
+      panel.appendChild(p);
+      if (item.note) {
+        var n = document.createElement('p');
+        n.style.margin = '8px 0 0';
+        n.style.fontSize = '13px';
+        n.style.color = '#64748b';
+        n.textContent = item.note;
+        panel.appendChild(n);
+      }
+      btn.addEventListener('click', function () {
+        var isOpen = panel.style.display !== 'none';
+        panel.style.display = isOpen ? 'none' : 'block';
+        btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        chev.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+      });
+      row.appendChild(btn);
+      row.appendChild(panel);
+      wrap.appendChild(row);
+    });
+    if (table.parentNode) table.parentNode.insertBefore(wrap, table.nextSibling);
+  }
+
   function apply() {
-    var i, j, el, t;
+    var i, el, t;
 
     // ---- 1. "Packages" wording: reword the heading and nav, hide the sentence.
     document.querySelectorAll('h2').forEach(function (h) {
@@ -131,7 +255,7 @@
       }
     });
 
-    // ---- 3. Comparison table -> single-offer Academy list.
+    // ---- 3. Comparison table -> single-offer price card + value stack.
     var tables = document.querySelectorAll('table');
     var table = null;
     for (i = 0; i < tables.length; i++) {
@@ -139,72 +263,35 @@
     }
     if (table) {
       table.setAttribute('aria-label', "What's included in the Academy");
+      var academyTh = null;
       table.querySelectorAll('thead th, thead td').forEach(function (th) {
         t = norm(th);
         if (t.indexOf('Top SAT scores start here') === 0) hide(th);
-        if (t.indexOf('Free Two-Page Concept Summary') !== -1) hide(th);
+        else if (t.indexOf('Free Two-Page Concept Summary') !== -1) hide(th);
+        else if (t.indexOf('SAT Math Academy (self-paced)') !== -1) academyTh = th;
       });
-      var rows = table.querySelectorAll('tbody tr');
-      rows.forEach(function (tr) {
-        var header = tr.querySelector('th');
-        if (!header) return;
-        var cells = tr.querySelectorAll('td');
-        var academyCell = null;
-        cells.forEach(function (c) {
-          if (norm(c).indexOf('SAT Math Academy') !== -1) academyCell = c;
-        });
-        // Any row that is not included in the Academy goes away:
-        // live workshops, the 700 promise, check-ins, recordings,
-        // sibling discount, and every other X / "Not included" row.
-        if (!academyCell || norm(academyCell).indexOf('Included in SAT Math Academy') !== 0) {
-          hide(tr);
-          return;
-        }
-        // Kept row: drop every comparison cell (Gold / Workshops /
-        // Free), so no "Not included" label can remain in the list.
-        cells.forEach(function (c) { hide(c); });
-        header.setAttribute('colspan', '2');
-        // Honest rewording of two kept rows, so the list states the
-        // beefed-up facts instead of duplicating them as new rows.
-        if (norm(header).indexOf('Over 11 hours of long-form video lectures and lessons') !== -1) {
-          replaceTextIn(header, 'Over 11 hours of long-form video lectures and lessons', 'All 59 SAT math concepts in long-form video lessons - over 11 hours');
-        }
-        if (norm(header).indexOf('The Complete SAT Math PDF Guide') !== -1) {
-          replaceTextIn(header, 'The Complete SAT Math PDF Guide', 'The Complete SAT Math PDF Guide - downloadable and included free');
-        }
-        // Checkmark on the LEFT of the included item.
-        if (!header.querySelector('[data-ov24-check]')) {
-          var mark = document.createElement('span');
-          mark.setAttribute('data-ov24-check', '1');
-          mark.textContent = CHECK + ' ';
-          mark.style.color = '#15803d';
-          mark.style.fontWeight = '700';
-          mark.style.marginRight = '6px';
-          header.insertBefore(mark, header.firstChild);
-        }
-      });
-      // Beefed-up included items, true today only. No AI tutor,
-      // no weekly Sunday test, no Desmos course (not open yet).
+      // Hide the whole comparison body: every X / "Not included" row
+      // (live workshops, the 700 promise, check-ins, recordings,
+      // sibling discount, and the rest) goes away with it.
       var tbody = table.querySelector('tbody');
-      if (tbody && !tbody.querySelector('[data-ov24-added]')) {
-        NEW_ITEMS.forEach(function (text) {
-          var tr = document.createElement('tr');
-          tr.setAttribute('data-ov24-added', '1');
-          var th = document.createElement('th');
-          th.setAttribute('scope', 'row');
-          th.setAttribute('colspan', '2');
-          var m = document.createElement('span');
-          m.setAttribute('data-ov24-check', '1');
-          m.textContent = CHECK + ' ';
-          m.style.color = '#15803d';
-          m.style.fontWeight = '700';
-          m.style.marginRight = '6px';
-          th.appendChild(m);
-          th.appendChild(document.createTextNode(text));
-          tr.appendChild(th);
-          tbody.appendChild(tr);
-        });
+      if (tbody) hide(tbody);
+      // Price framing, right by the price, in the Academy card.
+      if (academyTh) {
+        academyTh.setAttribute('colspan', '3');
+        if (!academyTh.querySelector('[data-ov24-price]')) {
+          var price = document.createElement('p');
+          price.setAttribute('data-ov24-price', '1');
+          price.textContent = '$99 every 3 months - about a dollar a day.';
+          price.style.fontWeight = '700';
+          price.style.fontSize = '14px';
+          price.style.lineHeight = '1.4';
+          price.style.color = '#1B2A4A';
+          price.style.margin = '8px 0 0';
+          price.style.textAlign = 'center';
+          academyTh.appendChild(price);
+        }
       }
+      buildStack(table);
     }
 
     // ---- 4. Free Two-Page Concept Summary as a standalone offer: gone.
