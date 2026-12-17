@@ -298,6 +298,7 @@
         'This checkout will wait for you \u2014 use the button below, create your account in the site\u2019s own form, then come back here with the \u201cContinue to checkout\u201d button.</div>' +
         '<button type="button" class="os35-secondary" data-os35-create-account="1">Create your free account</button>' +
         '<button type="button" class="os35-secondary" data-os35-next="payment">I already have an account \u2014 continue</button>';
+    }
 
 
     html += '<div id="os35-acct-msg"></div>';
