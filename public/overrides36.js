@@ -104,9 +104,9 @@
   function checkRoute() {
     try {
       if (location.pathname === "/desmos-course") {
-        var _r=document.getElementById("root");if(_r)_r.style.display="none";var _a=document.querySelector("[data-generated-space-root]");if(_a)_a.style.display="none";renderDesmosPage();
+        var _r=document.getElementById("root");if(_r)_r.style.display="none";var _a=document.querySelector("[data-generated-space-root]");if(_a)_a.style.display="none";renderDesmosPage();document.body.classList.add("os36-page");var _st=document.getElementById("os36-hide");if(!_st){_st=document.createElement("style");_st.id="os36-hide";_st.textContent="body.os36-page #root,body.os36-page [data-generated-space-root]{display:none!important;}";document.head.appendChild(_st);}
       } else {
-        restoreSite();
+        restoreSite();document.body.classList.remove("os36-page");
       }
     } catch (e) {}
   }
