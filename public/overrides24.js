@@ -13,7 +13,7 @@
  *  2. Removes "Top SAT scores start here" (and its side-by-side sentence).
  *  3. Restructures the Academy offer from a tier comparison into a
  *     single-offer EXPANDABLE VALUE STACK (Dec 17 update, superseding
- *     the flat list): every comparison table body is hidden, so every
+ *     the flat list): the comparison table bodies are hidden, so every
  *     X / "Not included" row is gone — live workshops, the 700 promise,
  *     check-ins, recordings, sibling discount, and the rest — and the
  *     Free Two-Page Concept Summary column is hidden too. Under the
@@ -21,15 +21,19 @@
  *     with a green check on the LEFT and a tap-to-expand arrow on the
  *     right, revealing a 2-4 sentence explanation that sells the item
  *     (what it is, what is inside it, what it does for the student).
- *     Counts stay visible even when collapsed. The stack is built
- *     after EVERY matching comparison table (the site ships more
- *     than one table variant, e.g. phone/desktop, and the first table
- *     in the DOM is not always the visible one), and only after a
- *     table that is actually visible at this width, so the stack
- *     shows wherever the offer shows. A small asterisk footnote
- *     sits at the bottom of the stack instead of a cancel item:
- *     "* Plans renew until cancelled. Cancel anytime before the
- *     next cycle, right inside your account."
+ *     Counts stay visible even when collapsed. A small asterisk
+ *     footnote sits at the bottom of the stack instead of a cancel
+ *     item: "* Plans renew until cancelled. Cancel anytime before
+ *     the next cycle, right inside your account."
+ *     POLISH FIX (Dec 17, 12:18 AM): live verification showed the
+ *     comparison table reappearing after the SPA re-rendered it, so
+ *     the table hiding is now done three ways at once — a <style>
+ *     rule in <head> that hides the comparison table bodies with
+ *     !important (it survives re-renders), hiding each X row and
+ *     each "Not included" cell individually, and hiding the body
+ *     element itself — and the stack is now built as a child of the
+ *     Academy section itself (not just after the table) and is
+ *     re-attached by every apply() if it is ever detached.
  *     Patterns borrowed from single-offer research (Memberium
  *     membership sales pages; Apexure subscription landing pages;
  *     Muzli accordion playbook): list everything members get with an
@@ -106,6 +110,8 @@
   // item is NOT in the stack; it lives here, as quiet fine print.
   var CANCEL_NOTE = '* Plans renew until cancelled. Cancel anytime before the next cycle, right inside your account.';
 
+  var PRICE_LINE = '$99 every 3 months - about a dollar a day.';
+
   // Headline -> expander text. Only verified facts from the owner.
   // (No cancel item: see CANCEL_NOTE above.)
   var STACK = [
@@ -162,6 +168,19 @@
     el.style.display = 'none';
   }
 
+  // A <style> in <head> (outside the SPA root, so re-renders cannot
+  // remove it) that keeps the comparison table bodies hidden even
+  // after the app re-renders the table with fresh elements.
+  function injectTableStyle() {
+    if (document.querySelector('[data-ov24-style]')) return;
+    var head = document.querySelector('head');
+    if (!head) return;
+    var st = document.createElement('style');
+    st.setAttribute('data-ov24-style', '1');
+    st.textContent = 'table[aria-label="Packages compared"] tbody, table[aria-label="What\'s included in the Academy"] tbody { display: none !important; }';
+    head.appendChild(st);
+  }
+
   // Hide the smallest card/block holding a Free-summary heading, without
   // climbing into a container that also holds the Academy card or the
   // Free-videos block.
@@ -181,15 +200,34 @@
     hide(candidate);
   }
 
-  function buildStack(table) {
-    if (table.getAttribute('data-ov24-stack-built')) return;
-    // Only build after a table that is actually visible at this width.
-    // A hidden variant (e.g. the desktop table on a phone, or vice
-    // versa) gets no stack; it will be built on a later apply() if
-    // it ever becomes visible, because we do not mark it built.
-    try {
-      if (window.getComputedStyle(table).display === 'none') return;
-    } catch (e) { /* fall through and build */ }
+  function stackTarget() {
+    var h2s = document.querySelectorAll('h2');
+    var h2 = null;
+    h2s.forEach(function (h) {
+      if (norm(h) === "What's included in the Academy" || norm(h) === 'Packages') h2 = h;
+    });
+    if (!h2) return null;
+    var node = h2.parentElement;
+    while (node && node !== document.body) {
+      if (node.querySelector('table')) return node;
+      node = node.parentElement;
+    }
+    return h2.parentElement;
+  }
+
+  function buildStack() {
+    var target = stackTarget();
+    if (!target) return;
+    var existing = document.querySelector('[data-ov24-stack]');
+    if (existing) {
+      if (document.contains(existing)) {
+        existing.style.display = 'block';
+        return;
+      }
+      target.appendChild(existing);
+      existing.style.display = 'block';
+      return;
+    }
     var wrap = document.createElement('div');
     wrap.setAttribute('data-ov24-stack', '1');
     wrap.style.marginTop = '16px';
@@ -199,6 +237,21 @@
     wrap.style.overflow = 'hidden';
     wrap.style.textAlign = 'left';
     wrap.style.color = '#1B2A4A';
+    // Price framing at the top of the stack if the price card itself
+    // did not already get one (guarded globally, so it never doubles).
+    if (!document.querySelector('[data-ov24-price]')) {
+      var price = document.createElement('p');
+      price.setAttribute('data-ov24-price', '1');
+      price.textContent = PRICE_LINE;
+      price.style.margin = '0';
+      price.style.padding = '14px 16px 0';
+      price.style.fontWeight = '700';
+      price.style.fontSize = '14px';
+      price.style.lineHeight = '1.4';
+      price.style.color = '#1B2A4A';
+      price.style.textAlign = 'center';
+      wrap.appendChild(price);
+    }
     var anchor = document.createElement('p');
     anchor.setAttribute('data-ov24-value', '1');
     anchor.textContent = VALUE_ANCHOR;
@@ -285,8 +338,7 @@
     foot.style.lineHeight = '1.5';
     foot.style.color = '#64748b';
     wrap.appendChild(foot);
-    if (table.parentNode) table.parentNode.insertBefore(wrap, table.nextSibling);
-    table.setAttribute('data-ov24-stack-built', '1');
+    target.appendChild(wrap);
   }
 
   // Reviews slot: built EMPTY and HIDDEN. There are no reviews yet.
@@ -361,8 +413,10 @@
     });
 
     // ---- 3. Comparison tables -> single-offer price card + value stack.
-    // Loop EVERY matching table: the site ships more than one table
-    // variant, and the first in the DOM is not always the visible one.
+    // Loop EVERY matching table, and hide its body three ways: the
+    // <style> rule (survives re-renders), the body element, and each
+    // X row / "Not included" cell individually.
+    try { injectTableStyle(); } catch (e) { /* keep page running */ }
     var tables = document.querySelectorAll('table');
     for (i = 0; i < tables.length; i++) {
       (function (table) {
@@ -370,25 +424,32 @@
         table.setAttribute('aria-label', "What's included in the Academy");
         table.style.width = '100%';
         var academyTh = null;
-        table.querySelectorAll('thead th, thead td').forEach(function (th) {
+        table.querySelectorAll('thead th, thead td, th, td').forEach(function (th) {
           t = norm(th);
-          if (t.indexOf('Top SAT scores start here') === 0) hide(th);
-          else if (t.indexOf('Free Two-Page Concept Summary') !== -1) hide(th);
-          else if (t.indexOf('SAT Math Academy (self-paced)') !== -1) academyTh = th;
+          if (t.indexOf('Top SAT scores start here') === 0) { hide(th); return; }
+          if (t.indexOf('Free Two-Page Concept Summary') !== -1 && t.indexOf('SAT Math Academy') === -1) { hide(th); return; }
+          if (t.indexOf('SAT Math Academy (self-paced)') !== -1 && t.indexOf('Starting at') !== -1) academyTh = th;
         });
-        // Hide the whole comparison body: every X / "Not included" row
-        // (live workshops, the 700 promise, check-ins, recordings,
-        // sibling discount, and the rest) goes away with it.
         var tbody = table.querySelector('tbody');
         if (tbody) hide(tbody);
+        table.querySelectorAll('tr').forEach(function (tr) {
+          var cells = tr.querySelectorAll('td');
+          var academyNotIncluded = false;
+          cells.forEach(function (c) {
+            var ct = norm(c);
+            if (ct.indexOf('Not included in') === 0) hide(c);
+            if (ct.indexOf('Not included in SAT Math Academy') === 0) academyNotIncluded = true;
+          });
+          if (academyNotIncluded) hide(tr);
+        });
         // Price framing, right by the price, in the Academy card.
         if (academyTh) {
           academyTh.setAttribute('colspan', '3');
           academyTh.style.width = '100%';
-          if (!academyTh.querySelector('[data-ov24-price]')) {
+          if (!academyTh.querySelector('[data-ov24-price]') && !document.querySelector('[data-ov24-price]')) {
             var price = document.createElement('p');
             price.setAttribute('data-ov24-price', '1');
-            price.textContent = '$99 every 3 months - about a dollar a day.';
+            price.textContent = PRICE_LINE;
             price.style.fontWeight = '700';
             price.style.fontSize = '14px';
             price.style.lineHeight = '1.4';
@@ -398,9 +459,9 @@
             academyTh.appendChild(price);
           }
         }
-        try { buildStack(table); } catch (e) { /* keep page running */ }
       })(tables[i]);
     }
+    try { buildStack(); } catch (e) { /* keep page running */ }
 
     // ---- 4. Free Two-Page Concept Summary as a standalone offer: gone.
     // (The assessment, and wording inside its flow/results saying the
