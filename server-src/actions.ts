@@ -636,12 +636,13 @@ export const Actions = {
   submitLead: defineAction({
     description: "Stores an email capture: free sheet request, class waitlist signup, or guide interest.",
     request: z.object({
-      kind: z.enum(["sheet", "waitlist", "guide", "membership", "school"]),
+      kind: z.enum(["sheet", "waitlist", "guide", "membership", "school","join"]),
       name: z.string().trim().min(1).max(120),
       email: z.string().trim().email().max(200),
       phone: z.string().trim().min(1).max(40),
       testDate: z.string().trim().max(40).optional(),
       source: z.string().trim().max(60).optional(),
+       grade:z.string().trim().max(20).optional(),
     }),
     response: okResponse,
     async handler(ctx, args): Promise<z.infer<typeof okResponse>> {
@@ -655,6 +656,7 @@ export const Actions = {
           phone: args.phone,
           testDate: args.testDate ?? null,
           source: args.source ?? null,
+           grade:args.grade??null,
         })
         .returning({ id: schema.leads.id });
       const row = result[0];
@@ -669,7 +671,7 @@ export const Actions = {
               : args.kind === "sheet"
                 ? [sheetDraft(args.name, args.email)]
                 : [guideDraft(args.name, args.email)];
-      await queueAndDispatch(ctx, drafts);
+      await queueAndDispatch(ctx, args.kind==="join"?[]:drafts);
       ctx.invalidateQueries();
       return { ok: true, id: row.id };
     },
@@ -997,6 +999,7 @@ export const Actions = {
           email: z.string(),
           phone: z.string().nullable(),
           testDate: z.string().nullable(),
+           grade:z.string().nullable(),
           createdAt: z.string(),
         }),
       ),
@@ -1013,6 +1016,7 @@ export const Actions = {
           email: r.email,
           phone: r.phone,
           testDate: r.testDate,
+           grade:r.grade,
           createdAt: r.createdAt.toISOString(),
         })),
       };
