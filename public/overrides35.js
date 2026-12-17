@@ -395,7 +395,7 @@
       if (renewal) { html += '<p>Next renewal: <strong>' + esc(renewal) + ' \u2014 ' + amount + '</strong>. It renews automatically until you cancel.</p>'; }
       html += '<p>To cancel: go to <strong>your account &gt; Purchases &amp; subscription &gt; Cancel</strong>. No call or email needed. ' +
         'If you cancel during the free trial, you pay nothing. After a paid period starts, your access continues until the end of that period.</p>' +
-        '<p>Academy access for this purchase is set by the owner in the Academy Instructor view, using your email (' + esc(o.buyer_email) + ') and the scope for this product (' + esc(o.scope) + ').</p></div>';
+        '<p>Academy access for this purchase is set by the owner in the Academy Instructor view, using your email (' + esc(o.buyer_email) + ') and the scope for this product (' + esc(o.scope) + ').</p><p><strong>Don&#39;t forget &mdash; if you haven&#39;t taken the free SAT Math Assessment yet, <a href="https://outscoremath.com/#assessment">take it here</a>.</strong> Make sure you use the same email you used to sign up &mdash; your assessment results attach to your Academy account by email, so the emails must match.</p></div>';
       if (o.status === "trialing" || o.status === "active") {
         html += '<button type="button" class="os35-secondary" id="os35-cancel-order">Cancel this subscription</button><div id="os35-cancel-msg"></div>';
       }
