@@ -39,14 +39,29 @@
  *     results saying the summary comes with the assessment results,
  *     are NOT touched.
  *  5. Price framing, added near the price: "$99 every 3 months -
- *     about a dollar a day." (99 / 90 is about $1.10 a day.)
+ *     about a dollar a day." (99 / 90 is about $1.10 a day.) A value
+ *     anchor sits at the top of the stack, using only verified
+ *     competitor facts: families pay $397 a year for PrepScholar and
+ *     up to $449 for UWorld's course, for courses covering both
+ *     subjects with no one to ask in the base plans. No retail
+ *     "worth" figure for our own stack was invented, and the word
+ *     "package" is not used for our offer anywhere in this layer.
  *  6. The stack ships the AI instructor, the Desmos course and the
- *     weekly Sunday test, by the owner's direct orders Dec 17. No
- *     numeric score-boost promise is attached anywhere (no "boost by
- *     200 points" claims). Weekly test day is SUNDAY in the shipped
- *     copy; the owner mentioned Tuesday in one breath and the day is
- *     pending her direct confirmation — do not change it to Tuesday
- *     without a later owner update.
+ *     weekly Sunday test, by the owner's direct orders Dec 17. HARD
+ *     RULE, confirmed by the owner: no score guarantees or numeric
+ *     outcome promises anywhere — no "guaranteed points", not even
+ *     with "if you do the work" attached. Weekly test day is SUNDAY
+ *     in the shipped copy; the owner mentioned Tuesday in one breath
+ *     and the day is pending her direct confirmation — do not change
+ *     it to Tuesday without a later owner update.
+ *  7. The roadmap item's expander uses the owner's exact journey
+ *     language (assessment analysis, what to watch first, which
+ *     questions to filter on, starting at a 400 or at a 600 pushing
+ *     toward 800). The practice-questions expander carries the
+ *     filtering line (by concept, by difficulty, by wrong / not
+ *     tried yet), and the parent-report expander carries "we monitor
+ *     your student's progress" (tracked practice, scores over time,
+ *     stuck points).
  *
  * Guards (same settled-state pattern as overrides20-23): wait for an
  * h1 plus a non-empty footer, then run on a 500 ms interval for 60 s
@@ -59,6 +74,9 @@
 
   var CHECK = '\u2713';
   var CHEV = '\u25BE';
+
+  // Value anchor at the top of the stack. Only verified competitor facts.
+  var VALUE_ANCHOR = 'Courses with less in them sell for $300-$450+. Families pay $397 a year for PrepScholar and up to $449 for UWorld\'s course, for courses covering both subjects with no one to ask in the base plans. This is $49 a month - about a dollar a day on the 3-month plan.';
 
   // Headline -> expander text. Only verified facts from the owner.
   var STACK = [
@@ -89,7 +107,7 @@
     },
     {
       h: 'A personal roadmap from your assessment',
-      b: 'The free assessment gives a score out of 800, plus exactly which concepts are costing points. That becomes your student\'s personal roadmap, so they always know what to study next - no guessing, no wasted weeks on what they already know. As they improve, the roadmap moves with them.'
+      b: "The moment you take the free assessment, you get a comprehensive analysis of your student's skill set \u2014 every gap, by concept. Then we tell you exactly how to start in the Academy: what to watch first, which questions to filter on, and where to begin. Starting at a 400? Here's your first concept. At a 600 and pushing toward 800? Here's your path. No wandering, no guessing what to study next."
     },
     {
       h: 'A weekly progress report for parents',
@@ -149,6 +167,18 @@
     wrap.style.overflow = 'hidden';
     wrap.style.textAlign = 'left';
     wrap.style.color = '#1B2A4A';
+    var anchor = document.createElement('p');
+    anchor.setAttribute('data-ov24-value', '1');
+    anchor.textContent = VALUE_ANCHOR;
+    anchor.style.margin = '0';
+    anchor.style.padding = '14px 16px';
+    anchor.style.background = '#FEF3C7';
+    anchor.style.borderBottom = '1px solid #e5e7eb';
+    anchor.style.fontSize = '14px';
+    anchor.style.fontWeight = '600';
+    anchor.style.lineHeight = '1.55';
+    anchor.style.color = '#1B2A4A';
+    wrap.appendChild(anchor);
     STACK.forEach(function (item, idx) {
       var open = idx === 0;
       var row = document.createElement('div');
