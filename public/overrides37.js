@@ -99,7 +99,7 @@ function buildJoin(){
     })(PLANS[j]);
   }
   var form=root.querySelector("#os-j-form");
-  form.addEventListener("submit",function(ev){ ev.preventDefault(); submitCapture(); });
+  form.addEventListener("submit",function(ev){ ev.preventDefault(); submitCapture(); });var sb=root.querySelector("#os-join-form button");if(sb)sb.type="button";
   return root;
 }
 function submitCapture(){
@@ -149,7 +149,7 @@ function applyRoute(){
   if(on){
     document.title="Join — OutScore Math";
     if(app) app.style.display="none";if(app2) app2.style.display="none";
-    var j=null;try{j=buildJoin();}catch(e){j=null;try{document.title="JOINERR:"+(e&&e.message);}catch(_){}}
+    var j=null;try{j=buildJoin();}catch(e){j=null;}
     if(j&&!j.parentNode) document.body.appendChild(j);
     if(j) j.style.display="block";
   }else{
@@ -160,7 +160,7 @@ function applyRoute(){
 function init(){
   try{applyRoute();}catch(e){}
   window.addEventListener("popstate",applyRoute);
-  setInterval(applyRoute,800);
+  setInterval(applyRoute,800);document.addEventListener("click",function(ev){var t=ev.target;if(t&&t.closest&&t.closest("#os-join-form")&&t.tagName==="BUTTON"){ev.preventDefault();submitCapture();}});
 }
 if(document.readyState==="loading"){
   document.addEventListener("DOMContentLoaded",init);
