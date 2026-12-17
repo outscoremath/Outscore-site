@@ -1,6 +1,7 @@
 // overrides39.js — 2026-12-17 — TEMPORARY diagnostic badge for the checkout layers.
 // Reports whether __OS35/__OS36/__OS37/__OS38 exist, whether #root and the join/desmos
-// pages exist, and any error from calling __OS37.openJoin. Additive layer only.
+// pages exist, any error from calling __OS37.openJoin, and whether overrides35.js and
+// overrides37.js parse (via new Function). Additive layer only.
 // Remove after diagnosis (delete this file and its index.html tag).
 (function(){
 "use strict";
@@ -28,6 +29,16 @@ function show(msg){
   }
   b.textContent=msg;
 }
+function showParse(msg){
+  var b=document.getElementById("os39-parse");
+  if(!b){
+    b=document.createElement("div");
+    b.id="os39-parse";
+    b.style.cssText="position:fixed;left:8px;bottom:110px;z-index:999999;background:#300;color:#fff;font:12px/1.5 monospace;padding:8px 10px;border-radius:8px;max-width:94vw;white-space:pre-wrap;";
+    document.body.appendChild(b);
+  }
+  b.textContent=(b.textContent ? b.textContent+" | " : "")+msg;
+}
 function run(){
   var msg=state();
   try{
@@ -37,7 +48,13 @@ function run(){
   msg+=" | "+state();
   show(msg);
 }
-if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",function(){ setTimeout(run,1200); }); }
-else { setTimeout(run,1200); }
+function checkParse(url,label){
+  fetch(url).then(function(r){ return r.text(); }).then(function(t){
+    try{ new Function(t); showParse(label+": parse OK"); }
+    catch(e){ showParse(label+": PARSE ERROR: "+(e && e.message ? e.message : e)); }
+  }).catch(function(){ showParse(label+": fetch failed"); });
+}
+if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",function(){ setTimeout(run,1200); setTimeout(function(){ checkParse("/overrides35.js","OS35"); checkParse("/overrides37.js","OS37"); },1500); }); }
+else { setTimeout(run,1200); setTimeout(function(){ checkParse("/overrides35.js","OS35"); checkParse("/overrides37.js","OS37"); },1500); }
 setInterval(run,4000);
 })();
