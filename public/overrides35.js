@@ -53,13 +53,12 @@
   function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function postAction(name, body) {
-    var payload = { action: name };
-    if (body) { for (var k in body) { payload[k] = body[k]; } }
+    var payload = { action: name ,args:body||{}};
     return fetch("/actions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
-    }).then(function (r) { return r.json(); }).catch(function (e) { return { ok: false, error: "network", message: String(e && e.message || e) }; });
+    }).then(function (r) { return r.json(); }).catch(function (e) { return { ok: false, error: "network", message: String(e && e.message || e) }; }).then(function(j){return(j&&j.data)?j.data:j;});
   }
   function storePending(sel) { try { sessionStorage.setItem("os35-pending", JSON.stringify(sel)); } catch (e) {} }
   function readPending() { try { var v = sessionStorage.getItem("os35-pending"); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
