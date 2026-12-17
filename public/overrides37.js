@@ -149,21 +149,21 @@ function applyRoute(){
   if(on){
     document.title="Join — OutScore Math";
     if(app) app.style.display="none";if(app2) app2.style.display="none";
-    var j=buildJoin();
-    if(!j.parentNode) document.body.appendChild(j);
-    j.style.display="block";
+    var j=null;try{j=buildJoin();}catch(e){j=null;}
+    if(j&&!j.parentNode) document.body.appendChild(j);
+    if(j) j.style.display="block";
   }else{
     if(app) app.style.display="";if(app2) app2.style.display="";
     if(root) root.style.display="none";
   }
 }
 function init(){
-  applyRoute();
+  try{applyRoute();}catch(e){}
   window.addEventListener("popstate",applyRoute);
   setInterval(applyRoute,800);
 }
 if(document.readyState==="loading"){
   document.addEventListener("DOMContentLoaded",init);
 }else{ try{ init(); }catch(e){} }
-window.__OS37={version:"2026-12-17",openJoin:function(){ applyRoute(); }};
+window.__OS37={version:"2026-12-17",openJoin:function(){ try{applyRoute();}catch(e){} }};
 })();
