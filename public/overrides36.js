@@ -72,7 +72,7 @@
     if (document.getElementById("os36-desmos")) return;
     pageStyles();
     var root = document.getElementById("root");
-    if (root) { root.setAttribute("data-os36-hidden", "1"); root.style.display = "none"; }
+    if (root) { root.setAttribute("data-os36-hidden", "1"); root.style.display = "none"; } var app2 = document.querySelector("[data-generated-space-root]"); if (app2) { app2.setAttribute("data-os36-hidden", "1"); app2.style.display = "none"; }
     var div = document.createElement("div");
     div.id = "os36-desmos";
     div.setAttribute("data-os35-skip", "");
@@ -95,7 +95,7 @@
     var div = document.getElementById("os36-desmos");
     if (div) { div.remove(); }
     var root = document.getElementById("root");
-    if (root && root.getAttribute("data-os36-hidden")) { root.removeAttribute("data-os36-hidden"); root.style.display = ""; }
+    if (root && root.getAttribute("data-os36-hidden")) { root.removeAttribute("data-os36-hidden"); root.style.display = ""; } var app2 = document.querySelector("[data-generated-space-root]"); if (app2 && app2.getAttribute("data-os36-hidden")) { app2.removeAttribute("data-os36-hidden"); app2.style.display = ""; }
   }
   /* The built app has no /desmos-course route: unknown paths fall back to
      the homepage. This layer takes over the page at that exact path and
