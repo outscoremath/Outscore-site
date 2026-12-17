@@ -124,6 +124,10 @@ footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
       <h2>Leads</h2>
       <p class="sub">Everyone who left details on the site, by what they signed up for.</p>
       <div class="grid" id="leads-grid"></div>
+      <h3>Recent leads</h3>
+      <p class="muted" id="leads-empty" hidden>No leads yet.</p>
+      <ul id="leads-list"></ul>
+      
     </div>
 
     <div class="card">
@@ -182,6 +186,7 @@ footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
     try {
       var d = await callAction("getOwnerDashboard", { email: ownerEmail });
       render(d);
+      try{var lr=await callAction("listLeads",{email:ownerEmail});var ul=$("leads-list");ul.innerHTML="";(lr.leads||[]).forEach(function(r){var li=document.createElement("li");li.textContent=r.name+" | "+r.email+" | "+(r.phone||"-")+" | "+r.kind+" | test "+(r.testDate||"-")+" | grade "+(r.grade||"-");ul.appendChild(li);});$("leads-empty").hidden=(lr.leads||[]).length>0;}catch(e){}
       $("updated").textContent = "Updated " + fmtDate(d.generatedAt) + " (Eastern).";
     } catch (e) { $("page-error").textContent = "Could not load the dashboard: " + e.message; }
   }
@@ -239,7 +244,8 @@ footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
       stat(fmt(l.waitlist), "Waitlist") +
       stat(fmt(l.sheet), "Two-page summary") +
       stat(fmt(l.guide), "Guide") +
-      stat(fmt(l.assessment), "Assessment");
+      stat(fmt(l.assessment), "Assessment")+
+      stat(fmt(l.join),"Join");
     // Mail
     var mb = $("mail-banner");
     if (d.mailConfigured) {
