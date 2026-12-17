@@ -104,7 +104,7 @@
   function checkRoute() {
     try {
       if (location.pathname === "/desmos-course") {
-        var _r=document.getElementById("root");if(_r)_r.style.display="none";var _a=document.querySelector("[data-generated-space-root]");if(_a)_a.style.display="none";renderDesmosPage();document.body.classList.add("os36-page");var _st=document.getElementById("os36-hide");if(!_st){_st=document.createElement("style");_st.id="os36-hide";_st.textContent="body.os36-page #root,body.os36-page [data-generated-space-root]{display:none!important;}";document.head.appendChild(_st);}
+        try{document.body.classList.add("os36-page");var _s2=document.getElementById("os36-hide");if(!_s2){_s2=document.createElement("style");_s2.id="os36-hide";_s2.textContent="body.os36-page #root,body.os36-page [data-generated-space-root]{display:none!important;}body.os36-page #os36-desmos{display:block!important;}";document.head.appendChild(_s2);}}catch(e){}var _r=document.getElementById("root");if(_r)_r.style.display="none";var _a=document.querySelector("[data-generated-space-root]");if(_a)_a.style.display="none";renderDesmosPage();document.body.classList.add("os36-page");var _st=document.getElementById("os36-hide");if(!_st){_st=document.createElement("style");_st.id="os36-hide";_st.textContent="body.os36-page #root,body.os36-page [data-generated-space-root]{display:none!important;}";document.head.appendChild(_st);}
       } else {
         restoreSite();document.body.classList.remove("os36-page");
       }
