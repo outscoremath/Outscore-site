@@ -56,10 +56,13 @@
 //     styles (including !important) so no stylesheet media query can flip
 //     them back at phone width. The marker is the row's "Included in" /
 //     "Not included in" element (its icon is an SVG, not a text glyph). The
-//     chevron may live inside the row's button OR as the button's sibling in
-//     the row — both are found and the chevron is moved to the end of
-//     whichever element holds it, independently of the marker, so a row is
-//     fixed even when only one of the two can be identified.
+//     chevron may be a text glyph, an SVG inside the row's button, the
+//     button's sibling in the row, or a ::before/::after on the button — all
+//     four are handled: glyphs and SVGs are moved to the end of their
+//     element, siblings are moved to the end of the row, and a CSS rule
+//     pushes any ::before/::after chevron to the right edge. The marker is
+//     found independently of the chevron, so a row is fixed even when only
+//     one of the two can be identified.
 //  5. The "Free two-page concept summary" row is removed entirely from the
 //     Academy bundle feature list at every width (the summary is delivered
 //     through the assessment instead). Only that list row goes: the FAQ
@@ -137,7 +140,9 @@
     if (document.querySelector('[data-os26-style="1"]')) return;
     var st = document.createElement("style");
     st.setAttribute("data-os26-style", "1");
-    st.textContent = '[data-os26-dollar="1"]::before { content: "$"; }';
+    st.textContent =
+      '[data-os26-dollar="1"]::before { content: "$"; }' +
+      " article button[aria-expanded]::before, article button[aria-expanded]::after { order: 99 !important; margin-left: auto !important; left: auto !important; right: 14px !important; }";
     if (document.head) document.head.appendChild(st);
   }
 
@@ -373,9 +378,9 @@
             chevEl = wrapTextGlyph(nd, "chev");
         }
       }
-      if (chevEl && !checkEl) {
-        var svgs = btn.querySelectorAll("svg");
-        if (svgs.length === 1) checkEl = svgs[0];
+      if (!chevEl) {
+        var btnSvgs = btn.querySelectorAll("svg");
+        if (btnSvgs.length === 1) chevEl = btnSvgs[0];
       }
       var markerEl = null;
       if (isRowWrapper) {
