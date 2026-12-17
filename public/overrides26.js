@@ -4,11 +4,25 @@
 // revert = remove this file (public/overrides26.js) and its <script> tag in
 // public/index.html. Earlier layers load before this one and are left alone.
 //
+// FUNNEL AMENDMENT (Dec 17, 2026 — supersedes the on-page trial offer):
+// Nobody gets the Academy free from the website. The page sells the free
+// SAT Math Assessment plus the Academy at its prices. The 3-day free trial
+// is NO LONGER offered cold on the page: it is offered by EMAIL, two days
+// after someone takes the assessment and doesn't sign up, together with a
+// step-by-step starting blueprint from their assessment results. So this
+// layer no longer puts any trial offer on the public page: the card headline
+// is price-led (item 1), the footnote carries only the cancel explanation
+// (item 3, no trial sentence), the waitlist heading is the plain
+// "Reserve your spot" wording (item 6), and walk-in "Try free" buttons
+// become "Join the Academy" (item 11). The trial MECHANICS stay built in
+// checkout (Phase 3) because the day-2 email link leads into them — the
+// trial just isn't advertised on the public page.
+//
 // What this layer does:
-//  1. Academy price-card headline: the big "$49" figure comes OFF the front
-//     of the card. The headline becomes:
-//       "Try free for three days \u00b7 Cancel anytime*"
-//     The "Starting at" label in front of it is hidden.
+//  1. Academy price-card headline (price-led, per the funnel amendment):
+//       "Starting at $49 monthly \u00b7 Cancel anytime*"
+//     The "Starting at" label in front of the old big "$49" figure is
+//     hidden; the headline itself now carries the starting-at-$49 framing.
 //  2. Directly underneath the headline, one smaller secondary line, in the
 //     owner's exact words (stopping at six months — the 1-year plan is NOT
 //     in this line):
@@ -27,12 +41,12 @@
 //  3. Bottom asterisk footnote: the "* Plans renew until cancelled."
 //     footnote at the VERY bottom of the pricing area — after ALL the
 //     checkmark rows of the value stack — carries the plain-language
-//     cancel-anytime explanation and the trial line (small print, leading
-//     "*"). If the footnote element is present it is rewritten in place;
-//     if it is absent (it does not survive every render), this layer creates
-//     it at the end of the Academy card. The full explanation lives ONLY
-//     here; the top of the card carries just the short "Cancel anytime*"
-//     label pointing down to it.
+//     cancel-anytime explanation (small print, leading "*"). It does NOT
+//     advertise the trial: the trial is email-only under the funnel
+//     amendment. If the footnote element is present it is rewritten in
+//     place; if it is absent (it does not survive every render), this layer
+//     creates it at the end of the Academy card. The top of the card carries
+//     just the short "Cancel anytime*" label pointing down to it.
 //  4. Phone check order (iPhone check, Dec 17): the bundle feature-list rows
 //     rendered with the chevron on the left and the green check / X marker on
 //     the right, because the rows are the base React-rendered list and the
@@ -51,14 +65,17 @@
 //     through the assessment instead). Only that list row goes: the FAQ
 //     question about the summary, the assessment copy and the separate Free
 //     Two-Page Concept Summary card are untouched.
-//  6. Waitlist form heading: "Reserve your spot in SAT Math Academy" becomes
-//     "Try the SAT Math Academy for free". Form fields and waitlist behaviour
-//     are unchanged; links/buttons with that wording are left alone.
+//  6. Waitlist form heading: under the funnel amendment the heading is the
+//     plain "Reserve your spot in SAT Math Academy" (no free-trial promise
+//     on the page). If it is ever found reading "Try the SAT Math Academy
+//     for free", this layer puts the plain wording back. Form fields and
+//     waitlist behaviour are unchanged; links/buttons with that wording are
+//     left alone.
 //  7. A closing call-to-action line is added at the bottom of the page,
 //     linking to the assessment:
 //       "Take the free SAT Math Assessment and claim your free two-page summary."
 //     ("two-page summary" — never "guide".) The assessment itself stays at
-//     the top of the page where it is.
+//     the top of the page where it is, and its CTA stays prominent.
 //  8. Nothing else changes: hero headline, plan prices, waitlist/assessment
 //     forms, X-row hiding and left checks from overrides24/25 are untouched.
 //     Checkout stays closed; plan items stay informational / non-selectable
@@ -73,6 +90,11 @@
 //     contains "$199" and the earlier $199 sweep cannot remove it again.
 //     The list is found by its aria-label (it is a div with role="list",
 //     not a <ul>), and restored items copy the existing items' tag and role.
+// 11. Walk-in trial buttons: any link/button reading exactly "Try free"
+//     that does not lead to the assessment is relabelled "Join the Academy"
+//     (the Academy is sold at its prices; the free trial is email-only).
+//     The assessment's own CTAs ("Take the free SAT Math Assessment" etc.)
+//     are untouched.
 //
 // Technique, following overrides25: re-apply on a 1s interval (120 runs) and
 // via a debounced MutationObserver, because the page re-renders and earlier
@@ -83,17 +105,15 @@
 (function () {
   "use strict";
 
-  var HEADLINE = "Try free for three days \u00b7 Cancel anytime*";
+  var HEADLINE = "Starting at $49 monthly \u00b7 Cancel anytime*";
   var FOOTNOTE =
     "* Plans renew until cancelled. Cancel anytime inside your own account " +
     "\u2014 no phone call or email needed. Access continues to the end of the " +
-    "paid period, with no further charges after cancelling. " +
-    "3 days free, card required: cancel within the 3 days and you are charged " +
-    "nothing; if you don't cancel, the plan you picked starts after day 3.";
+    "paid period, with no further charges after cancelling.";
   var EXPECTED_LINE_TEXT =
     "$49 monthly \u00b7 $99 every three months \u00b7 $149 every six months (about $25/month)";
-  var WAITLIST_OLD = "Reserve your spot in SAT Math Academy";
-  var WAITLIST_NEW = "Try the SAT Math Academy for free";
+  var WAITLIST_TRIAL = "Try the SAT Math Academy for free";
+  var WAITLIST_SPOT = "Reserve your spot in SAT Math Academy";
   var BOTTOM_CTA =
     "Take the free SAT Math Assessment and claim your free two-page summary.";
   var SUMMARY_ROW = "Free two-page concept summary";
@@ -247,10 +267,22 @@
   function applyWaitlistHeading() {
     var heads = document.querySelectorAll("h1, h2, h3");
     for (var i = 0; i < heads.length; i++) {
-      if (txt(heads[i]) === WAITLIST_OLD) {
-        heads[i].textContent = WAITLIST_NEW;
+      if (txt(heads[i]) === WAITLIST_TRIAL) {
+        heads[i].textContent = WAITLIST_SPOT;
         heads[i].setAttribute("data-os26-waitlist-heading", "1");
       }
+    }
+  }
+
+  function applyTryFreeButtons() {
+    var els = document.querySelectorAll("a, button");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (txt(el) !== "Try free") continue;
+      var href = el.getAttribute("href") || "";
+      if (href.indexOf("assessment") !== -1) continue;
+      el.textContent = "Join the Academy";
+      el.setAttribute("data-os26-join", "1");
     }
   }
 
@@ -510,6 +542,7 @@
       if (card) applyCard(card);
       applyFootnote();
       applyWaitlistHeading();
+      applyTryFreeButtons();
       applyBottomCta();
       applyFreeSummaryRow();
       applyCheckOrder();
