@@ -149,7 +149,7 @@ function applyRoute(){
   if(on){
     document.title="Join — OutScore Math";
     if(app) app.style.display="none";if(app2) app2.style.display="none";
-    var j=null;try{j=buildJoin();}catch(e){j=null;}
+    var j=null;try{j=buildJoin();}catch(e){j=null;try{document.title="JOINERR:"+(e&&e.message);}catch(_){}}
     if(j&&!j.parentNode) document.body.appendChild(j);
     if(j) j.style.display="block";
   }else{
