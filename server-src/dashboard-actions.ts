@@ -162,6 +162,7 @@ const getOwnerDashboard = defineAction({
       sheet: z.number(),
       guide: z.number(),
       assessment: z.number(),
+      join:z.number(),
       other: z.number(),
     }),
     mail: z.object({
@@ -312,6 +313,7 @@ const getOwnerDashboard = defineAction({
       sheet: 0,
       guide: 0,
       assessment: 0,
+      join:0,
       other: 0,
     };
     for (const l of leadRows) {
@@ -319,6 +321,7 @@ const getOwnerDashboard = defineAction({
       else if (l.kind === "sheet") leads.sheet += 1;
       else if (l.kind === "guide") leads.guide += 1;
       else if (l.kind === "assessment") leads.assessment += 1;
+      elseif(l.kind==="join")leads.join+=1;
       else leads.other += 1;
     }
 
