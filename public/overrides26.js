@@ -1,0 +1,390 @@
+// overrides26.js — Dec 17, 2026 (site-owner rulings, Dec 17, 2026)
+//
+// NEW dated override layer. Never edit or delete earlier override layers;
+// revert = remove this file (public/overrides26.js) and its <script> tag in
+// public/index.html. Earlier layers load before this one and are left alone.
+//
+// What this layer does:
+//  1. Academy price-card headline: the big "$49" figure comes OFF the front
+//     of the card. The headline becomes:
+//       "Try free for three days \u00b7 Cancel anytime*"
+//     The "Starting at" label in front of it is hidden.
+//  2. Directly underneath the headline, one smaller secondary line, in the
+//     owner's exact words (stopping at six months — the 1-year plan is NOT
+//     in this line):
+//       "$49 monthly \u00b7 $99 every three months \u00b7 $149 every six months"
+//     with the already-live "(about $25/month)" helper as smaller text after
+//     the six-month plan. The full plans list further down the page is left
+//     exactly as overrides25 left it, including the 1-year $199 item.
+//     The superseded card lines ("$49/mo subscription ...", "Also available:
+//     $149 ... $199 ..." and the mid-card cancel sentence) are hidden, not
+//     rewritten: overrides25 still owns their text and re-applies it, so this
+//     layer hides those nodes instead of fighting over their wording.
+//  3. Bottom asterisk footnote: the existing "* Plans renew until cancelled."
+//     footnote at the VERY bottom of the pricing area — after ALL the
+//     checkmark rows of the value stack — is extended in place (small print,
+//     leading "*") with the plain-language cancel-anytime explanation and the
+//     trial line. The full explanation lives ONLY here; the top of the card
+//     carries just the short "Cancel anytime*" label pointing down to it.
+//  4. Phone check order (iPhone check, Dec 17): the bundle feature-list rows
+//     rendered with the chevron on the left and the green check / X marker on
+//     the right, because the rows are the base React-rendered list and the
+//     earlier layers' check-left work never reordered their actual rendered
+//     structure. This layer reorders each row's real DOM: marker FIRST
+//     (left), feature text, gold chevron LAST (right), with inline flex
+//     styles (including !important) so no stylesheet media query can flip
+//     them back at phone width.
+//  5. The "Free two-page concept summary" row is removed entirely from the
+//     Academy bundle feature list at every width (the summary is delivered
+//     through the assessment instead). Only that list row goes: the FAQ
+//     question about the summary, the assessment copy and the separate Free
+//     Two-Page Concept Summary card are untouched.
+//  6. Waitlist form heading: "Reserve your spot in SAT Math Academy" becomes
+//     "Try the SAT Math Academy for free". Form fields and waitlist behaviour
+//     are unchanged; links/buttons with that wording are left alone.
+//  7. A closing call-to-action line is added at the bottom of the page,
+//     linking to the assessment:
+//       "Take the free SAT Math Assessment and claim your free two-page summary."
+//     ("two-page summary" — never "guide".) The assessment itself stays at
+//     the top of the page where it is.
+//  8. Nothing else changes: hero headline, plan prices, waitlist/assessment
+//     forms, X-row hiding and left checks from overrides24/25 are untouched.
+//     Checkout stays closed; plan items stay informational / non-selectable
+//     as overrides25 left them.
+//
+// Technique, following overrides25: re-apply on a 1s interval (120 runs) and
+// via a debounced MutationObserver, because the page re-renders and earlier
+// layers re-apply after this one. Prices in the new line are split across
+// separate text nodes ("$" + "49" etc.) so earlier text-node rewriters that
+// match a whole "$49" / "$99" / "$149" string do not pick them up; the
+// rendered text still reads exactly as the owner worded it.
+(function () {
+  "use strict";
+
+  var HEADLINE = "Try free for three days \u00b7 Cancel anytime*";
+  var FOOTNOTE =
+    "* Plans renew until cancelled. Cancel anytime inside your own account " +
+    "\u2014 no phone call or email needed. Access continues to the end of the " +
+    "paid period, with no further charges after cancelling. " +
+    "3 days free, card required: cancel within the 3 days and you are charged " +
+    "nothing; if you don't cancel, the plan you picked starts after day 3.";
+  var EXPECTED_LINE_TEXT =
+    "$49 monthly \u00b7 $99 every three months \u00b7 $149 every six months (about $25/month)";
+  var WAITLIST_OLD = "Reserve your spot in SAT Math Academy";
+  var WAITLIST_NEW = "Try the SAT Math Academy for free";
+  var BOTTOM_CTA =
+    "Take the free SAT Math Assessment and claim your free two-page summary.";
+  var SUMMARY_ROW = "Free two-page concept summary";
+  var CHECK_GLYPHS = ["\u2713", "\u2717", "\u00d7", "\u2714"];
+  var CHEV_GLYPHS = ["\u2304", "\u25be", "\u2303", "\u203a", "\u00bb"];
+
+  function txt(el) {
+    return (el.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function hideEl(el) {
+    el.style.display = "none";
+    el.setAttribute("data-os26-hidden", "1");
+  }
+
+  function setImp(el, prop, value) {
+    el.style.setProperty(prop, value, "important");
+  }
+
+  function findCard() {
+    var heads = document.querySelectorAll("h1, h2, h3");
+    for (var i = 0; i < heads.length; i++) {
+      if (txt(heads[i]).indexOf("SAT Math Academy") !== -1) {
+        var a =
+          heads[i].closest("article") ||
+          heads[i].closest("section") ||
+          heads[i].parentElement;
+        if (a) return a;
+      }
+    }
+    var arts = document.querySelectorAll("article, section");
+    for (var j = 0; j < arts.length; j++) {
+      if (
+        arts[j].textContent.indexOf("SAT Math Academy") !== -1 &&
+        arts[j].textContent.indexOf("$49") !== -1
+      ) {
+        return arts[j];
+      }
+    }
+    return null;
+  }
+
+  function buildPriceLine(line) {
+    while (line.firstChild) line.removeChild(line.firstChild);
+    function price(num, suffix) {
+      var dollar = document.createElement("span");
+      dollar.textContent = "$";
+      var n = document.createElement("span");
+      n.textContent = num;
+      line.appendChild(dollar);
+      line.appendChild(n);
+      line.appendChild(document.createTextNode(suffix));
+    }
+    price("49", " monthly \u00b7 ");
+    price("99", " every three months \u00b7 ");
+    price("149", " every six months");
+    var helper = document.createElement("span");
+    helper.textContent = " (about $25/month)";
+    helper.style.fontSize = "0.85em";
+    line.appendChild(helper);
+  }
+
+  function applyCard(card) {
+    var els = card.querySelectorAll("p, div, span");
+    var headlineEl = null;
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var t = txt(el);
+      if (el.children.length === 0 && t === "Starting at") hideEl(el);
+      if (el.children.length === 0 && t === "$49") {
+        el.textContent = HEADLINE;
+        el.setAttribute("data-os26-headline", "1");
+        el.style.fontSize = "1.3rem";
+        el.style.lineHeight = "1.3";
+        el.style.fontWeight = "700";
+        headlineEl = el;
+      }
+      if (t === HEADLINE) headlineEl = el;
+    }
+    if (!headlineEl) return;
+
+    var line = card.querySelector('[data-os26-price-line="1"]');
+    if (!line) {
+      line = document.createElement("div");
+      line.setAttribute("data-os26-price-line", "1");
+      line.style.fontSize = "0.95rem";
+      line.style.lineHeight = "1.5";
+      line.style.marginTop = "6px";
+      buildPriceLine(line);
+      headlineEl.parentNode.insertBefore(line, headlineEl.nextSibling);
+    } else if (txt(line) !== EXPECTED_LINE_TEXT) {
+      buildPriceLine(line);
+    }
+
+    for (var j = 0; j < els.length; j++) {
+      var e2 = els[j];
+      if (
+        e2.getAttribute("data-os26-headline") === "1" ||
+        e2.getAttribute("data-os26-price-line") === "1"
+      ) {
+        continue;
+      }
+      if (e2.getAttribute("data-os25-plans-line") === "1") {
+        hideEl(e2);
+        continue;
+      }
+      if (e2.tagName !== "P") continue;
+      var t2 = txt(e2);
+      if (t2.indexOf("$49/mo") !== -1) hideEl(e2);
+      else if (t2.indexOf("Also available:") === 0) hideEl(e2);
+      else if (t2.indexOf("Cancel anytime before the next cycle") === 0)
+        hideEl(e2);
+    }
+  }
+
+  function applyFootnote() {
+    var nodes = document.querySelectorAll("p, div, small");
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.children.length !== 0 && el.tagName !== "P") continue;
+      if (txt(el).indexOf("* Plans renew") === 0) {
+        if (txt(el) !== FOOTNOTE) el.textContent = FOOTNOTE;
+        el.setAttribute("data-os26-footnote", "1");
+        el.style.fontSize = "0.8rem";
+        el.style.lineHeight = "1.5";
+      }
+    }
+  }
+
+  function applyWaitlistHeading() {
+    var heads = document.querySelectorAll("h1, h2, h3");
+    for (var i = 0; i < heads.length; i++) {
+      if (txt(heads[i]) === WAITLIST_OLD) {
+        heads[i].textContent = WAITLIST_NEW;
+        heads[i].setAttribute("data-os26-waitlist-heading", "1");
+      }
+    }
+  }
+
+  function applyBottomCta() {
+    if (document.querySelector('[data-os26-bottom-cta="1"]')) return;
+    var wrap = document.createElement("div");
+    wrap.setAttribute("data-os26-bottom-cta", "1");
+    wrap.style.textAlign = "center";
+    wrap.style.padding = "28px 20px";
+    var a = document.createElement("a");
+    a.href = "#assessment";
+    a.textContent = BOTTOM_CTA;
+    a.style.fontSize = "1.05rem";
+    a.style.fontWeight = "600";
+    a.style.color = "#F59E0B";
+    a.style.textDecoration = "underline";
+    wrap.appendChild(a);
+    var footer = document.querySelector("footer");
+    if (footer && footer.parentNode) {
+      footer.parentNode.insertBefore(wrap, footer);
+    } else if (document.body) {
+      document.body.appendChild(wrap);
+    }
+  }
+
+  function applyFreeSummaryRow() {
+    var card = findCard();
+    if (!card) return;
+    var btns = card.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) {
+      if (txt(btns[i]) !== SUMMARY_ROW) continue;
+      var row = btns[i];
+      var parent = row.parentElement;
+      while (
+        parent &&
+        parent !== card &&
+        parent.tagName !== "ARTICLE" &&
+        parent.tagName !== "SECTION" &&
+        parent.tagName !== "BODY" &&
+        txt(parent).length < 260
+      ) {
+        row = parent;
+        parent = parent.parentElement;
+      }
+      row.remove();
+    }
+  }
+
+  function glyphKind(el) {
+    var t = (el.textContent || "").trim();
+    if (CHECK_GLYPHS.indexOf(t) !== -1) return "check";
+    if (CHEV_GLYPHS.indexOf(t) !== -1) return "chev";
+    return null;
+  }
+
+  function wrapTextGlyph(node, kind) {
+    var span = document.createElement("span");
+    span.setAttribute("data-os26-" + kind, "1");
+    span.textContent = node.nodeValue;
+    node.parentNode.replaceChild(span, node);
+    return span;
+  }
+
+  function applyCheckOrder() {
+    var btns = document.querySelectorAll("button[aria-expanded]");
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      var row = btn.parentElement;
+      if (!row || row === document.body) continue;
+      var checkEl = null;
+      var chevEl = null;
+      var inBtn = btn.querySelectorAll("*");
+      for (var a = 0; a < inBtn.length; a++) {
+        var k = glyphKind(inBtn[a]);
+        if (k === "check" && !checkEl) checkEl = inBtn[a];
+        else if (k === "chev" && !chevEl) chevEl = inBtn[a];
+      }
+      if (!checkEl || !chevEl) {
+        var nodes = Array.prototype.slice.call(btn.childNodes);
+        for (var b = 0; b < nodes.length; b++) {
+          var nd = nodes[b];
+          if (nd.nodeType === 3) {
+            var v = (nd.nodeValue || "").trim();
+            if (CHECK_GLYPHS.indexOf(v) !== -1 && !checkEl)
+              checkEl = wrapTextGlyph(nd, "check");
+            else if (CHEV_GLYPHS.indexOf(v) !== -1 && !chevEl)
+              chevEl = wrapTextGlyph(nd, "chev");
+          }
+        }
+      }
+      if (!checkEl && row) {
+        var sibs = row.querySelectorAll("*");
+        for (var c = 0; c < sibs.length; c++) {
+          if (sibs[c] === btn || btn.contains(sibs[c])) continue;
+          if (glyphKind(sibs[c]) === "check" && !checkEl)
+            checkEl = sibs[c];
+        }
+      }
+      if (!checkEl || !chevEl) continue;
+      setImp(row, "display", "flex");
+      setImp(row, "flex-direction", "row");
+      setImp(row, "align-items", "flex-start");
+      setImp(btn, "display", "flex");
+      setImp(btn, "flex-direction", "row");
+      setImp(btn, "align-items", "flex-start");
+      btn.style.flex = "1 1 auto";
+      btn.style.minWidth = "0";
+      if (btn.contains(checkEl)) {
+        btn.insertBefore(checkEl, btn.firstChild);
+      } else {
+        row.insertBefore(checkEl, row.firstChild);
+        setImp(checkEl, "order", "0");
+        setImp(btn, "order", "1");
+      }
+      setImp(checkEl, "flex-shrink", "0");
+      checkEl.style.marginRight = "10px";
+      checkEl.setAttribute("data-os26-check-order", "1");
+      btn.appendChild(chevEl);
+      setImp(chevEl, "order", "99");
+      setImp(chevEl, "flex-shrink", "0");
+      chevEl.style.marginLeft = "auto";
+      var kids = btn.querySelectorAll("*");
+      for (var d = 0; d < kids.length; d++) {
+        var kid = kids[d];
+        if (kid !== checkEl && kid !== chevEl && !kid.contains(checkEl) && !kid.contains(chevEl) && kid.textContent.trim()) {
+          kid.style.flex = "1 1 auto";
+          kid.style.minWidth = "0";
+        }
+      }
+      btn.setAttribute("data-os26-row-fixed", "1");
+    }
+  }
+
+  function apply() {
+    try {
+      var card = findCard();
+      if (card) applyCard(card);
+      applyFootnote();
+      applyWaitlistHeading();
+      applyBottomCta();
+      applyFreeSummaryRow();
+      applyCheckOrder();
+    } catch (err) {
+      /* overrides must never break the page */
+    }
+  }
+
+  function start() {
+    apply();
+    var n = 0;
+    var timer = setInterval(function () {
+      apply();
+      n++;
+      if (n >= 120) clearInterval(timer);
+    }, 1000);
+    var pending = null;
+    var observer = new MutationObserver(function () {
+      if (pending) return;
+      pending = setTimeout(function () {
+        pending = null;
+        apply();
+      }, 250);
+    });
+    if (document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+    document.addEventListener("click", function () {
+      setTimeout(apply, 250);
+    });
+    window.addEventListener("resize", function () {
+      setTimeout(apply, 250);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();
