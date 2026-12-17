@@ -16,7 +16,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { openDb } from "./db";
-import { Actions } from "./server-src/actions";
+import { Actions } from "./server-src/actions"; import { DashboardActions } from "./server-src/dashboard-actions";
 import { startMailWorker } from "./worker";
 
 const PORT = Number(process.env.PORT ?? 8787);
@@ -52,7 +52,7 @@ async function handleAction(req: Request): Promise<Response> {
   // The Hatch runtime dispatches action names case-insensitively (the
   // site's published action names are lowercase; the module keys are
   // camelCase) — reproduce that here.
-  const table = Actions as Record<string, { request: { parse: (v: unknown) => unknown }; handler: (c: unknown, a: never) => Promise<unknown> }>;
+  const table = { ...Actions, ...DashboardActions } as Record<string, { request: { parse: (v: unknown) => unknown }; handler: (c: unknown, a: never) => Promise<unknown> }>;
   const def = table[Object.keys(table).find((k) => k.toLowerCase() === name.toLowerCase()) ?? ""];
   if (!def) return Response.json({ error: `unknown action: ${name}` }, { status: 404 });
   let args: unknown;
