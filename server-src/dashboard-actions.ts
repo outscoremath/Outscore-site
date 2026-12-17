@@ -321,7 +321,7 @@ const getOwnerDashboard = defineAction({
       else if (l.kind === "sheet") leads.sheet += 1;
       else if (l.kind === "guide") leads.guide += 1;
       else if (l.kind === "assessment") leads.assessment += 1;
-      elseif(l.kind==="join")leads.join+=1;
+      else if(l.kind==="join")leads.join+=1;
       else leads.other += 1;
     }
 
