@@ -113,7 +113,7 @@ function submitCapture(){
   var grade=document.getElementById("os-j-grade").value;
   if(!name||!email||!phone||!testDate||!grade){ fail("Please fill in every field so we can save your spot."); return; }
   if(email.indexOf("@")<1){ fail("Please enter a valid email address."); return; }
-  var btn=root.querySelector("#os-j-form button[type='submit']");
+  var btn=root.querySelector("#os-j-form button");
   if(btn) btn.disabled=true;
   postAction("submitLead",{kind:"join",name:name,email:email,phone:phone,testDate:testDate,grade:grade,source:"join"}).then(function(res){
     if(btn) btn.disabled=false;
