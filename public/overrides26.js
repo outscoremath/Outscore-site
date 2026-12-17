@@ -69,6 +69,8 @@
 //     a restored item are protected exactly as overrides25 protects them:
 //     the "$" lives in a CSS ::before rule, so the item's text never
 //     contains "$199" and the earlier $199 sweep cannot remove it again.
+//     The list is found by its aria-label (it is a div with role="list",
+//     not a <ul>), and restored items copy the existing items' tag and role.
 //
 // Technique, following overrides25: re-apply on a 1s interval (120 runs) and
 // via a debounced MutationObserver, because the page re-renders and earlier
@@ -441,7 +443,9 @@
   }
 
   function findPlansList() {
-    var lists = document.querySelectorAll("ul, ol");
+    var byLabel = document.querySelector('[aria-label="SAT Math Academy plans"]');
+    if (byLabel) return byLabel;
+    var lists = document.querySelectorAll('ul, ol, [role="list"]');
     for (var i = 0; i < lists.length; i++) {
       var label = lists[i].getAttribute("aria-label") || "";
       if (label.indexOf("plans") !== -1) return lists[i];
@@ -455,11 +459,12 @@
     var list = findPlansList();
     if (!list) return;
     var listText = txt(list);
-    var template = list.querySelector("li");
+    var template = list.querySelector('li, [role="listitem"]');
     function restore(key, text) {
       if (listText.indexOf(key) !== -1) return;
-      var item = document.createElement("li");
+      var item = document.createElement(template ? template.tagName : "LI");
       if (template && template.className) item.className = template.className;
+      if (template && template.getAttribute("role")) item.setAttribute("role", template.getAttribute("role"));
       item.setAttribute("data-os26-restored", "1");
       item.textContent = text;
       protect199In(item);
