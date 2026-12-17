@@ -164,6 +164,6 @@ function init(){
 }
 if(document.readyState==="loading"){
   document.addEventListener("DOMContentLoaded",init);
-}else{ init(); }
+}else{ try{ init(); }catch(e){} }
 window.__OS37={version:"2026-12-17",openJoin:function(){ applyRoute(); }};
 })();
