@@ -2,7 +2,9 @@
 // The public site shows ONLY the Academy. Two different treatments, per the owner's rulings:
 // (1) Packages tier cards (12 Weeks of Live Workshops, One Year Gold Mastery) and the
 // comparison-table non-Academy columns stay HIDDEN-not-deleted (reversible override-layer
-// hide, display:none, nothing deleted) — the standing switch rule.
+// hide, display:none, nothing deleted) — the standing switch rule. A container is NEVER
+// hidden if it also holds the Academy waitlist or the $49 Academy price (same protection
+// as overrides21.js), so the Academy price card can never be hidden by this layer.
 // (2) The empty stack rows (an X + chevron with NO label) whose expandable detail says
 // "every workshop..." are DELETED from the rendered page entirely (row AND its expandable
 // content removed from the DOM), per the owner's Dec 17, 2026 ruling: "those lines should
@@ -21,6 +23,10 @@ var PRICE_RE=/\$1,999|\$649/;
 var WS_RE=/workshop/i;
 var SYM_RE=/[\u2713\u2717\u2715\u00d7\u203a\u2039\u2304\u2303\s]/g;
 var X_RE=/[\u2717\u2715\u00d7]/;
+function isProtected(el){
+var t=el.textContent||"";
+return t.indexOf("Reserve your spot in SAT Math Academy")!==-1 || t.indexOf("$49")!==-1;
+}
 function inDialog(el){
 var n=el;
 while(n){
@@ -101,18 +107,10 @@ if(inDialog(h)) continue;
 var t=(h.textContent||"").trim();
 if(!TIER_RE.test(t)) continue;
 var card=h.closest("article");
-if(card){ card.style.display="none"; continue; }
+if(card && !isProtected(card)){ card.style.display="none"; continue; }
 var sec=h.closest("section");
-if(sec){ sec.style.display="none"; continue; }
+if(sec && !isProtected(sec)){ sec.style.display="none"; continue; }
 h.style.display="none";
-}
-var hs=document.querySelectorAll("h1,h2,h3");
-for(var j=0;j<hs.length;j++){
-var hh=hs[j];
-if(inDialog(hh)) continue;
-if(!/packages/i.test((hh.textContent||"").trim())) continue;
-var s2=hh.closest("section,article");
-if(s2){ s2.style.display="none"; } else { hh.style.display="none"; }
 }
 }
 function hideBadCopy(){
