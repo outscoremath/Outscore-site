@@ -104,7 +104,7 @@
   function checkRoute() {
     try {
       if (location.pathname === "/desmos-course") {
-        renderDesmosPage();
+        var _r=document.getElementById("root");if(_r)_r.style.display="none";var _a=document.querySelector("[data-generated-space-root]");if(_a)_a.style.display="none";renderDesmosPage();
       } else {
         restoreSite();
       }
