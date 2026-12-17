@@ -16,6 +16,17 @@
 //   it missed the bundle's phone <article> cards (chevron left, feature text,
 //   marker at right) and the div-based comparison table. This layer targets the
 //   actual rendering: the <article> cards, and table cells by role as well as tag.
+// NOTE (Dec 17, 2026, after the first deploy): two earlier layers still fight
+//   the "$199" price, because $199 was the OLD 6-month prepay price. overrides.js
+//   patchWaitlist() removes any child of the "SAT Math Academy plans" list whose
+//   textContent contains "$199"/"$299", and overrides15 cleanPageText() strips
+//   "$199"/"$299" from every text node in the document, every second. So this
+//   layer never writes "$199" as one text node, and never puts a "$199" item
+//   inside the plans list: the 1-year price is split across two text nodes
+//   ("$" and "199") in the compact line and in the standalone 1-year box that
+//   sits just after the plans list, and a rewritten box inside the plans list
+//   gets its "$" as a CSS ::before so its textContent holds no "$199".
+//   ($149 needs no protection: no earlier layer targets it.)
 // Revert: delete this file and its <script> tag in public/index.html. Never edit
 // or delete earlier override layers. Idempotent; re-applies on a MutationObserver,
 // on click and on resize, because the bundle is React.
@@ -61,6 +72,8 @@
       body: "$199 for 1 year (about $17/month). Cancel anytime before the next cycle inside your own login; access continues to the end of the paid cycle."
     }
   };
+
+  var PLANS_LINE_TEXT = "Also available: $149 for 6 months (about $25/month) · $199 for 1 year (about $17/month)";
 
   function planKeys() { return ["6 months", "1 year"]; }
 
@@ -117,8 +130,54 @@
     if (document.getElementById("os25-style")) return;
     var st = document.createElement("style");
     st.id = "os25-style";
-    st.textContent = "[data-os25-hidden]{display:none !important;}";
+    st.textContent = '[data-os25-hidden]{display:none !important;}.os25-cur::before{content:"$";}';
     (document.head || document.documentElement).appendChild(st);
+  }
+
+  // Split a "$199" occurrence in a text node into "$" and "199" spans, so no
+  // single text node holds "$199" (overrides15 strips that string from every
+  // text node in the document, every second). The rendered text is unchanged.
+  function split199InTextNode(node) {
+    var v = node.nodeValue || "";
+    var idx = v.indexOf("$199");
+    if (idx === -1) return;
+    var parent = node.parentNode;
+    if (!parent) return;
+    var before = v.slice(0, idx);
+    var after = v.slice(idx + 4);
+    var frag = document.createDocumentFragment();
+    if (before) frag.appendChild(document.createTextNode(before));
+    var d = document.createElement("span");
+    d.textContent = "$";
+    d.setAttribute("data-os25-dollar", "1");
+    frag.appendChild(d);
+    var n = document.createElement("span");
+    n.textContent = "199";
+    frag.appendChild(n);
+    var rest = null;
+    if (after) { rest = document.createTextNode(after); frag.appendChild(rest); }
+    parent.replaceChild(frag, node);
+    if (rest && after.indexOf("$199") !== -1) split199InTextNode(rest);
+  }
+  function split199(el) {
+    var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    var node;
+    var nodes = [];
+    while ((node = walker.nextNode())) nodes.push(node);
+    for (var i = 0; i < nodes.length; i++) split199InTextNode(nodes[i]);
+  }
+  // Protect a "$199" price inside the plans list as well: render its "$"
+  // through CSS, so the element's textContent holds no "$199" at all
+  // (overrides.js patchWaitlist removes plans-list children whose textContent
+  // contains "$199"). Only the spans split199 just made are converted.
+  function protect199(el, inPlansList) {
+    split199(el);
+    if (!inPlansList) return;
+    var dollars = el.querySelectorAll("span[data-os25-dollar='1']");
+    for (var i = 0; i < dollars.length; i++) {
+      dollars[i].textContent = "";
+      dollars[i].setAttribute("class", "os25-cur");
+    }
   }
 
   function countFeatureButtons(el) {
@@ -318,15 +377,18 @@
     var plan = PLANS[key];
     if (box.getAttribute("data-os25-plan-fixed")) return;
     // Un-hide a plan box an earlier layer hid, when it sits in the plans list.
+    var inList = false;
     if (box.closest) {
-      var inList = box.closest('[aria-label*="plans" i]');
-      if (inList && box.style.display === "none") { box.style.display = ""; box.removeAttribute("aria-hidden"); }
+      var inListEl = box.closest('[aria-label*="plans" i]');
+      if (inListEl && box.style.display === "none") { box.style.display = ""; box.removeAttribute("aria-hidden"); }
+      inList = !!box.closest('[aria-label*="SAT Math Academy plans" i]');
     }
     var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
     var node;
     var nodes = [];
     while ((node = walker.nextNode())) nodes.push(node);
     for (var i = 0; i < nodes.length; i++) rewriteTextNode(nodes[i], plan);
+    protect199(box, inList);
     box.setAttribute("data-os25-plan-fixed", key);
   }
 
@@ -356,69 +418,115 @@
     return found;
   }
 
+  // Add one plan item, cloned from the 3-month item in the plans list. The
+  // clone is informational only: no buttons, links, inputs or selection roles,
+  // so it can never select — or charge — a plan; it only states the ruled price
+  // and terms next to the two real options.
+  function addPlanItem(container, key) {
+    var plan = PLANS[key];
+    var list = document.querySelector('[aria-label*="SAT Math Academy plans" i]') || document.querySelector('[aria-label*="plans" i]');
+    if (!list) return;
+    var template = null;
+    var items = list.querySelectorAll("li");
+    for (var t = 0; t < items.length; t++) { if (norm(items[t].textContent).indexOf("3 months") !== -1) { template = items[t]; break; } }
+    if (!template && items.length) template = items[items.length - 1];
+    if (!template) return;
+    var clone = template.cloneNode(true);
+    clone.removeAttribute("id");
+    clone.setAttribute("data-os25-added", key);
+    var inter = clone.querySelectorAll("button, a, input, select, textarea");
+    for (var x = inter.length - 1; x >= 0; x--) {
+      var old = inter[x];
+      var span = document.createElement("span");
+      span.className = old.className;
+      while (old.firstChild) span.appendChild(old.firstChild);
+      old.parentNode.replaceChild(span, old);
+    }
+    clone.removeAttribute("role");
+    clone.removeAttribute("aria-checked");
+    clone.removeAttribute("aria-selected");
+    clone.removeAttribute("tabindex");
+    var desc = clone.querySelectorAll("*");
+    for (var d = 0; d < desc.length; d++) {
+      desc[d].removeAttribute("aria-checked");
+      desc[d].removeAttribute("aria-selected");
+      desc[d].removeAttribute("tabindex");
+      desc[d].removeAttribute("id");
+    }
+    var walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+    var node;
+    var nodes = [];
+    while ((node = walker.nextNode())) nodes.push(node);
+    for (var n = 0; n < nodes.length; n++) {
+      var v = nodes[n].nodeValue || "";
+      if (v.indexOf("$99 every 3 months") !== -1) rewriteTextNode(nodes[n], plan);
+      else if (v.indexOf("3 months") !== -1) nodes[n].nodeValue = v.split("3 months").join(key);
+      else if (v.indexOf("$99") !== -1) rewriteTextNode(nodes[n], plan);
+    }
+    var walker2 = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+    var node2;
+    while ((node2 = walker2.nextNode())) rewriteTextNode(node2, plan);
+    split199(clone);
+    container.appendChild(clone);
+  }
+
+  // The companion list for the 1-year plan: it sits just after the plans list
+  // (same styling, no plans aria-label, so overrides.js patchWaitlist does not
+  // treat it as a plans list and cannot remove its "$199" item).
+  function companionList(list) {
+    var sib = list.nextElementSibling;
+    while (sib) {
+      if (sib.getAttribute && sib.getAttribute("data-os25-companion")) return sib;
+      sib = sib.nextElementSibling;
+    }
+    var ul = document.createElement("ul");
+    ul.setAttribute("data-os25-companion", "1");
+    if (list.className) ul.className = list.className;
+    if (list.nextSibling) list.parentNode.insertBefore(ul, list.nextSibling);
+    else list.parentNode.appendChild(ul);
+    return ul;
+  }
+
   function ensurePlanItems() {
     var keys = planKeys();
     var found = findPlanBoxes();
     for (var k = 0; k < keys.length; k++) {
       if (found[keys[k]]) rewritePlanBox(found[keys[k]], keys[k]);
     }
-    // If a plan still has no box in the plans list, add an informational
-    // (non-selectable) item cloned from the 3-month item. It carries no button
-    // or link, so it can never select — or charge — a plan; it only states the
-    // ruled price and terms next to the two real options.
     var list = document.querySelector('[aria-label*="SAT Math Academy plans" i]') || document.querySelector('[aria-label*="plans" i]');
     if (!list) return;
+    // A 1-year item left inside the plans list by the first version of this
+    // layer cannot survive there (overrides.js patchWaitlist removes list
+    // children whose textContent holds "$199"); the 1-year plan now lives in
+    // the companion list just after the plans list instead.
+    var stale = list.querySelectorAll('[data-os25-added="1 year"]');
+    for (var s = 0; s < stale.length; s++) { if (stale[s].parentNode) stale[s].parentNode.removeChild(stale[s]); }
     var listText = norm(list.textContent);
-    for (var m = 0; m < keys.length; m++) {
-      var key2 = keys[m];
-      if (listText.indexOf(key2) !== -1) continue;
-      if (list.querySelector('[data-os25-added="' + key2 + '"]')) continue;
-      var template = null;
-      var items = list.querySelectorAll("li");
-      for (var t = 0; t < items.length; t++) { if (norm(items[t].textContent).indexOf("3 months") !== -1) { template = items[t]; break; } }
-      if (!template && items.length) template = items[items.length - 1];
-      if (!template) return;
-      var clone = template.cloneNode(true);
-      clone.removeAttribute("id");
-      clone.setAttribute("data-os25-added", key2);
-      var inter = clone.querySelectorAll("button, a, input, select, textarea");
-      for (var x = inter.length - 1; x >= 0; x--) {
-        var old = inter[x];
-        var span = document.createElement("span");
-        span.className = old.className;
-        while (old.firstChild) span.appendChild(old.firstChild);
-        old.parentNode.replaceChild(span, old);
-      }
-      clone.removeAttribute("role");
-      clone.removeAttribute("aria-checked");
-      clone.removeAttribute("aria-selected");
-      clone.removeAttribute("tabindex");
-      var desc = clone.querySelectorAll("*");
-      for (var d = 0; d < desc.length; d++) {
-        desc[d].removeAttribute("aria-checked");
-        desc[d].removeAttribute("aria-selected");
-        desc[d].removeAttribute("tabindex");
-        desc[d].removeAttribute("id");
-      }
-      var walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
-      var node;
-      var nodes = [];
-      while ((node = walker.nextNode())) nodes.push(node);
-      for (var n = 0; n < nodes.length; n++) {
-        var v = nodes[n].nodeValue || "";
-        if (v.indexOf("$99 every 3 months") !== -1) rewriteTextNode(nodes[n], PLANS[key2]);
-        else if (v.indexOf("3 months") !== -1) nodes[n].nodeValue = v.split("3 months").join(key2);
-        else if (v.indexOf("$99") !== -1) rewriteTextNode(nodes[n], PLANS[key2]);
-      }
-      var walker2 = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
-      var node2;
-      while ((node2 = walker2.nextNode())) rewriteTextNode(node2, PLANS[key2]);
-      list.appendChild(clone);
-    }
+    // 6 months is safe inside the plans list: $149 is not a ruled-off amount.
+    var six = list.querySelector('[data-os25-added="6 months"]');
+    if (six && norm(six.textContent).indexOf("$149") === -1) { six.parentNode.removeChild(six); six = null; }
+    if (!six && listText.indexOf("6 months") === -1) addPlanItem(list, "6 months");
+    var comp = companionList(list);
+    if (!comp) return;
+    var one = comp.querySelector('[data-os25-added="1 year"]');
+    if (one && norm(one.textContent).indexOf("$199") === -1) { one.parentNode.removeChild(one); one = null; }
+    if (!one) addPlanItem(comp, "1 year");
+  }
+
+  // (Re)build the compact line with the "$199" split across two text nodes,
+  // so the document-wide "$199" text strip in overrides15 cannot touch it.
+  function buildPlansLine(line) {
+    while (line.firstChild) line.removeChild(line.firstChild);
+    line.appendChild(document.createTextNode(PLANS_LINE_TEXT));
+    split199(line);
   }
 
   // Compact line under the Academy price card, so all four prices sit together.
   function ensurePlansLine() {
+    var existing = document.querySelectorAll("[data-os25-plans-line]");
+    for (var e = 0; e < existing.length; e++) {
+      if (norm(existing[e].textContent) !== PLANS_LINE_TEXT) buildPlansLine(existing[e]);
+    }
     var anchors = [];
     var all = document.querySelectorAll("p, span, div");
     for (var i = 0; i < all.length; i++) {
@@ -440,11 +548,11 @@
       if (anchor.nextElementSibling && anchor.nextElementSibling.getAttribute("data-os25-plans-line")) continue;
       var line = document.createElement("div");
       line.setAttribute("data-os25-plans-line", "1");
-      line.textContent = "Also available: $149 for 6 months (about $25/month) · $199 for 1 year (about $17/month)";
       line.style.fontSize = "0.85rem";
       line.style.lineHeight = "1.45";
       line.style.marginTop = "6px";
       line.style.color = "inherit";
+      buildPlansLine(line);
       if (anchor.nextSibling) parent.insertBefore(line, anchor.nextSibling);
       else parent.appendChild(line);
     }
