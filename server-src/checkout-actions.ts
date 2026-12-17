@@ -84,6 +84,29 @@ export const orders = sqliteTable(
     index("orders_stripe_session_id_idx").on(t.stripeSessionId),
   ],
 );
+// Drizzle mirror of the emailDeliveries table for the receipt email.
+export const emailDeliveries = sqliteTable("email_deliveries", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  kind: text("kind").notNull(),
+  recipient: text("recipient").notNull(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  attachSheet: integer("attach_sheet").notNull().default(0),
+  status: text("status").notNull().default("queued"),
+  error: text("error"),
+  createdAt: integer("created_at").notNull(),
+  sentAt: integer("sent_at"),
+});
+const ASSESSMENT_URL = "https://outscoremath.com/#assessment";
+async function queueReceiptEmail(db: Db, row: any): Promise<void> {
+  const email = row && row.buyerEmail;
+  if (!email) return;
+  const amount = "$" + Math.round((row.amountCents || 0) / 100);
+  const next = row.nextRenewal ? new Date(row.nextRenewal).toDateString() : "n/a";
+  const first = row.status === "trialing" && row.trialEnd ? "Your 3-day free trial started today - $0 was charged. Your first charge of " + amount + " is on " + new Date(row.trialEnd).toDateString() + "." : "Amount paid today: " + amount + ".";
+  const lines = ["Thank you for joining OutScore Math!", "", row.productLabel || "SAT Math Academy", first, "Next renewal: " + next + " - " + amount + ", renewing automatically until you cancel.", "How to cancel: sign in to your OutScore Math account and open "Purchases & subscription" to cancel. No call or email needed, and your access continues to the end of the paid period.", "", "Don't forget - if you haven't taken the free SAT Math Assessment yet, take it here: " + ASSESSMENT_URL, "Make sure you use the same email you used to sign up (" + email + ") - your assessment results attach to your Academy account by email, so the emails must match."];
+  await db.insert(emailDeliveries).values({ kind: "receipt", recipient: email, subject: "Your OutScore Math receipt - " + (row.productLabel || "SAT Math Academy"), body: lines.join("\n"), attachSheet: 0, status: "queued", error: null, createdAt: Date.now(), sentAt: null });
+}
 
 type Db = any;
 function stripeConfigured(): boolean {
@@ -362,6 +385,7 @@ async function recordOrderFromSession(db: Db, session: any): Promise<any> {
     cancelledAt: null,
   });
   const rows = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
+try { await queueReceiptEmail(db, rows[0]); } catch (e) { console.error("receipt email queue error", e) }
   return toPublicOrder(rows[0]);
 }
 
