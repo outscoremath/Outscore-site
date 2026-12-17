@@ -15,17 +15,24 @@
 //       "$49 monthly \u00b7 $99 every three months \u00b7 $149 every six months"
 //     with the already-live "(about $25/month)" helper as smaller text after
 //     the six-month plan. The full plans list further down the page is left
-//     exactly as overrides25 left it, including the 1-year $199 item.
+//     exactly as overrides25 left it, including the 1-year $199 item — and
+//     if that list is ever found missing its 6-month / 1-year items (an
+//     earlier layer's $199/$299 sweep can remove them before overrides25
+//     rewrites them), this layer restores them in overrides25's wording
+//     (see 10 below).
 //     The superseded card lines ("$49/mo subscription ...", "Also available:
 //     $149 ... $199 ..." and the mid-card cancel sentence) are hidden, not
 //     rewritten: overrides25 still owns their text and re-applies it, so this
 //     layer hides those nodes instead of fighting over their wording.
-//  3. Bottom asterisk footnote: the existing "* Plans renew until cancelled."
+//  3. Bottom asterisk footnote: the "* Plans renew until cancelled."
 //     footnote at the VERY bottom of the pricing area — after ALL the
-//     checkmark rows of the value stack — is extended in place (small print,
-//     leading "*") with the plain-language cancel-anytime explanation and the
-//     trial line. The full explanation lives ONLY here; the top of the card
-//     carries just the short "Cancel anytime*" label pointing down to it.
+//     checkmark rows of the value stack — carries the plain-language
+//     cancel-anytime explanation and the trial line (small print, leading
+//     "*"). If the footnote element is present it is rewritten in place;
+//     if it is absent (it does not survive every render), this layer creates
+//     it at the end of the Academy card. The full explanation lives ONLY
+//     here; the top of the card carries just the short "Cancel anytime*"
+//     label pointing down to it.
 //  4. Phone check order (iPhone check, Dec 17): the bundle feature-list rows
 //     rendered with the chevron on the left and the green check / X marker on
 //     the right, because the rows are the base React-rendered list and the
@@ -33,7 +40,10 @@
 //     structure. This layer reorders each row's real DOM: marker FIRST
 //     (left), feature text, gold chevron LAST (right), with inline flex
 //     styles (including !important) so no stylesheet media query can flip
-//     them back at phone width.
+//     them back at phone width. The marker is the row's "Included in" /
+//     "Not included in" element (its icon is an SVG, not a text glyph), and
+//     the chevron is reordered independently of it, so a row is fixed even
+//     when only one of the two can be identified.
 //  5. The "Free two-page concept summary" row is removed entirely from the
 //     Academy bundle feature list at every width (the summary is delivered
 //     through the assessment instead). Only that list row goes: the FAQ
@@ -51,6 +61,14 @@
 //     forms, X-row hiding and left checks from overrides24/25 are untouched.
 //     Checkout stays closed; plan items stay informational / non-selectable
 //     as overrides25 left them.
+//  9. (Phase 2 / 3 / 4 are separate layers — overrides27 and later — and
+//     are not part of this file.)
+// 10. Plans-list restore: the waitlist plans list must show all four plans
+//     ($49 / $99 / $149 / $199). If its 6-month or 1-year item is missing,
+//     this layer appends it in overrides25's wording. The $199 figures in
+//     a restored item are protected exactly as overrides25 protects them:
+//     the "$" lives in a CSS ::before rule, so the item's text never
+//     contains "$199" and the earlier $199 sweep cannot remove it again.
 //
 // Technique, following overrides25: re-apply on a 1s interval (120 runs) and
 // via a debounced MutationObserver, because the page re-renders and earlier
@@ -89,6 +107,14 @@
 
   function setImp(el, prop, value) {
     el.style.setProperty(prop, value, "important");
+  }
+
+  function ensureStyle() {
+    if (document.querySelector('[data-os26-style="1"]')) return;
+    var st = document.createElement("style");
+    st.setAttribute("data-os26-style", "1");
+    st.textContent = '[data-os26-dollar="1"]::before { content: "$"; }';
+    if (document.head) document.head.appendChild(st);
   }
 
   function findCard() {
@@ -188,15 +214,28 @@
   }
 
   function applyFootnote() {
+    var found = false;
     var nodes = document.querySelectorAll("p, div, small");
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       if (el.children.length !== 0 && el.tagName !== "P") continue;
       if (txt(el).indexOf("* Plans renew") === 0) {
+        found = true;
         if (txt(el) !== FOOTNOTE) el.textContent = FOOTNOTE;
         el.setAttribute("data-os26-footnote", "1");
         el.style.fontSize = "0.8rem";
         el.style.lineHeight = "1.5";
+      }
+    }
+    if (!found) {
+      var card = findCard();
+      if (card && !card.querySelector('[data-os26-footnote="1"]')) {
+        var p = document.createElement("p");
+        p.setAttribute("data-os26-footnote", "1");
+        p.textContent = FOOTNOTE;
+        p.style.fontSize = "0.8rem";
+        p.style.lineHeight = "1.5";
+        card.appendChild(p);
       }
     }
   }
@@ -275,8 +314,9 @@
     var btns = document.querySelectorAll("button[aria-expanded]");
     for (var i = 0; i < btns.length; i++) {
       var btn = btns[i];
-      var row = btn.parentElement;
-      if (!row || row === document.body) continue;
+      var parent = btn.parentElement;
+      var isRowWrapper = !!parent && txt(parent).length < 400;
+      var row = isRowWrapper ? parent : btn;
       var checkEl = null;
       var chevEl = null;
       var inBtn = btn.querySelectorAll("*");
@@ -285,64 +325,160 @@
         if (k === "check" && !checkEl) checkEl = inBtn[a];
         else if (k === "chev" && !chevEl) chevEl = inBtn[a];
       }
-      if (!checkEl || !chevEl) {
+      if (!chevEl || !checkEl) {
         var nodes = Array.prototype.slice.call(btn.childNodes);
         for (var b = 0; b < nodes.length; b++) {
           var nd = nodes[b];
-          if (nd.nodeType === 3) {
-            var v = (nd.nodeValue || "").trim();
-            if (CHECK_GLYPHS.indexOf(v) !== -1 && !checkEl)
-              checkEl = wrapTextGlyph(nd, "check");
-            else if (CHEV_GLYPHS.indexOf(v) !== -1 && !chevEl)
-              chevEl = wrapTextGlyph(nd, "chev");
+          if (nd.nodeType !== 3) continue;
+          var v = (nd.nodeValue || "").trim();
+          if (CHECK_GLYPHS.indexOf(v) !== -1 && !checkEl)
+            checkEl = wrapTextGlyph(nd, "check");
+          else if (CHEV_GLYPHS.indexOf(v) !== -1 && !chevEl)
+            chevEl = wrapTextGlyph(nd, "chev");
+        }
+      }
+      if (chevEl && !checkEl) {
+        var svgs = btn.querySelectorAll("svg");
+        if (svgs.length === 1) checkEl = svgs[0];
+      }
+      var markerEl = null;
+      if (isRowWrapper) {
+        for (var c = 0; c < row.children.length; c++) {
+          var ch = row.children[c];
+          if (ch === btn) continue;
+          var t = ch.textContent || "";
+          if (t.indexOf("Included in") !== -1 || t.indexOf("Not included in") !== -1) {
+            markerEl = ch;
+            break;
           }
         }
       }
-      if (!checkEl && row) {
-        var sibs = row.querySelectorAll("*");
-        for (var c = 0; c < sibs.length; c++) {
-          if (sibs[c] === btn || btn.contains(sibs[c])) continue;
-          if (glyphKind(sibs[c]) === "check" && !checkEl)
-            checkEl = sibs[c];
+      if (markerEl && !checkEl) checkEl = markerEl;
+      if (chevEl) {
+        btn.appendChild(chevEl);
+        setImp(chevEl, "order", "99");
+        setImp(chevEl, "flex-shrink", "0");
+        chevEl.style.marginLeft = "auto";
+      }
+      if (checkEl) {
+        if (btn.contains(checkEl)) {
+          btn.insertBefore(checkEl, btn.firstChild);
+        } else if (isRowWrapper) {
+          row.insertBefore(checkEl, row.firstChild);
+          setImp(checkEl, "order", "0");
+          setImp(btn, "order", "1");
+        }
+        setImp(checkEl, "flex-shrink", "0");
+        checkEl.style.marginRight = "10px";
+        checkEl.setAttribute("data-os26-check-order", "1");
+      }
+      if (isRowWrapper && markerEl) {
+        var frontEls = [];
+        for (var e = 0; e < row.children.length; e++) {
+          var ch2 = row.children[e];
+          if (ch2 === btn || ch2 === checkEl) continue;
+          var t2 = ch2.textContent || "";
+          if (
+            ch2.tagName === "svg" ||
+            t2.indexOf("Included in") !== -1 ||
+            t2.indexOf("Not included in") !== -1 ||
+            glyphKind(ch2) === "check"
+          ) {
+            frontEls.push(ch2);
+          }
+        }
+        for (var f = 0; f < frontEls.length; f++) {
+          row.insertBefore(frontEls[f], btn);
+          setImp(frontEls[f], "order", "0");
+          setImp(frontEls[f], "flex-shrink", "0");
         }
       }
-      if (!checkEl || !chevEl) continue;
-      setImp(row, "display", "flex");
-      setImp(row, "flex-direction", "row");
-      setImp(row, "align-items", "flex-start");
-      setImp(btn, "display", "flex");
-      setImp(btn, "flex-direction", "row");
-      setImp(btn, "align-items", "flex-start");
-      btn.style.flex = "1 1 auto";
-      btn.style.minWidth = "0";
-      if (btn.contains(checkEl)) {
-        btn.insertBefore(checkEl, btn.firstChild);
-      } else {
-        row.insertBefore(checkEl, row.firstChild);
-        setImp(checkEl, "order", "0");
-        setImp(btn, "order", "1");
-      }
-      setImp(checkEl, "flex-shrink", "0");
-      checkEl.style.marginRight = "10px";
-      checkEl.setAttribute("data-os26-check-order", "1");
-      btn.appendChild(chevEl);
-      setImp(chevEl, "order", "99");
-      setImp(chevEl, "flex-shrink", "0");
-      chevEl.style.marginLeft = "auto";
-      var kids = btn.querySelectorAll("*");
-      for (var d = 0; d < kids.length; d++) {
-        var kid = kids[d];
-        if (kid !== checkEl && kid !== chevEl && !kid.contains(checkEl) && !kid.contains(chevEl) && kid.textContent.trim()) {
-          kid.style.flex = "1 1 auto";
-          kid.style.minWidth = "0";
+      if (checkEl || chevEl) {
+        if (isRowWrapper) {
+          setImp(row, "display", "flex");
+          setImp(row, "flex-direction", "row");
+          setImp(row, "align-items", "flex-start");
         }
+        setImp(btn, "display", "flex");
+        setImp(btn, "flex-direction", "row");
+        setImp(btn, "align-items", "flex-start");
+        btn.style.flex = "1 1 auto";
+        btn.style.minWidth = "0";
+        var kids = btn.querySelectorAll("*");
+        for (var d = 0; d < kids.length; d++) {
+          var kid = kids[d];
+          if (kid !== checkEl && kid !== chevEl && !kid.contains(checkEl) && !kid.contains(chevEl) && kid.textContent.trim()) {
+            kid.style.flex = "1 1 auto";
+            kid.style.minWidth = "0";
+          }
+        }
+        btn.setAttribute("data-os26-row-fixed", "1");
       }
-      btn.setAttribute("data-os26-row-fixed", "1");
     }
+  }
+
+  function protect199In(root) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    for (var i = 0; i < textNodes.length; i++) {
+      var node = textNodes[i];
+      var v = node.nodeValue || "";
+      if (v.indexOf("$199") === -1) continue;
+      var frag = document.createDocumentFragment();
+      var parts = v.split("$199");
+      for (var j = 0; j < parts.length; j++) {
+        if (j > 0) {
+          var dollar = document.createElement("span");
+          dollar.setAttribute("data-os26-dollar", "1");
+          frag.appendChild(dollar);
+          frag.appendChild(document.createTextNode("199"));
+        }
+        if (parts[j]) frag.appendChild(document.createTextNode(parts[j]));
+      }
+      node.parentNode.replaceChild(frag, node);
+    }
+  }
+
+  function findPlansList() {
+    var lists = document.querySelectorAll("ul, ol");
+    for (var i = 0; i < lists.length; i++) {
+      var label = lists[i].getAttribute("aria-label") || "";
+      if (label.indexOf("plans") !== -1) return lists[i];
+      var t = txt(lists[i]);
+      if (t.indexOf("1 month") !== -1 && t.indexOf("$49/month subscription") !== -1) return lists[i];
+    }
+    return null;
+  }
+
+  function applyPlansListRestore() {
+    var list = findPlansList();
+    if (!list) return;
+    var listText = txt(list);
+    var template = list.querySelector("li");
+    function restore(key, text) {
+      if (listText.indexOf(key) !== -1) return;
+      var item = document.createElement("li");
+      if (template && template.className) item.className = template.className;
+      item.setAttribute("data-os26-restored", "1");
+      item.textContent = text;
+      protect199In(item);
+      list.appendChild(item);
+      listText = txt(list);
+    }
+    restore(
+      "6 months",
+      "6 months $149 $149 every 6 months \u2014 a $149 six-month subscription, renewing every 6 months until cancelled (about $25/month). Cancel anytime before the next cycle inside your own login; access continues to the end of the paid cycle."
+    );
+    restore(
+      "1 year",
+      "1 year $199 $199 every year \u2014 a $199 one-year subscription, renewing every year until cancelled (about $17/month). Cancel anytime before the next cycle inside your own login; access continues to the end of the paid cycle."
+    );
   }
 
   function apply() {
     try {
+      ensureStyle();
       var card = findCard();
       if (card) applyCard(card);
       applyFootnote();
@@ -350,6 +486,7 @@
       applyBottomCta();
       applyFreeSummaryRow();
       applyCheckOrder();
+      applyPlansListRestore();
     } catch (err) {
       /* overrides must never break the page */
     }
