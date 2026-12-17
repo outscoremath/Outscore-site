@@ -170,14 +170,14 @@
 
   // A <style> in <head> (outside the SPA root, so re-renders cannot
   // remove it) that keeps the comparison table bodies hidden even
-  // after the app re-renders the table with fresh elements.
+  // after the app re-renders the table with fresh elements. POLISH FIX 2 (Dec 17, 12:29 AM): the comparison table is a CSS-grid ARIA table (role="table"/"rowheader"/"cell", no <tr>/<tbody>), so the rule hides those roles too, keeping the Academy price card ([role="columnheader"]) visible.
   function injectTableStyle() {
     if (document.querySelector('[data-ov24-style]')) return;
     var head = document.querySelector('head');
     if (!head) return;
     var st = document.createElement('style');
     st.setAttribute('data-ov24-style', '1');
-    st.textContent = 'table[aria-label="Packages compared"] tbody, table[aria-label="What\'s included in the Academy"] tbody { display: none !important; }';
+    st.textContent = 'table[aria-label*="Packages compared"] tbody, table[aria-label*="What\'s included in the Academy"] tbody, [role="table"][aria-label*="Packages compared"] [role="rowheader"], [role="table"][aria-label*="Packages compared"] [role="cell"], [role="table"][aria-label*="What\'s included in the Academy"] [role="rowheader"], [role="table"][aria-label*="What\'s included in the Academy"] [role="cell"] { display: none !important; }';
     head.appendChild(st);
   }
 
