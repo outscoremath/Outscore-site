@@ -13,15 +13,23 @@
  *  2. Removes "Top SAT scores start here" (and its side-by-side sentence).
  *  3. Restructures the Academy offer from a tier comparison into a
  *     single-offer EXPANDABLE VALUE STACK (Dec 17 update, superseding
- *     the flat list): the whole comparison table body is hidden, so
- *     every X / "Not included" row is gone — live workshops, the 700
- *     promise, check-ins, recordings, sibling discount, and the rest —
- *     and the Free Two-Page Concept Summary column is hidden too.
- *     Under the Academy price card sits the stack: 10 items, each a
- *     bold headline with a green check on the LEFT and a tap-to-expand
- *     arrow on the right, revealing a 2-4 sentence explanation that
- *     sells the item (what it is, what is inside it, what it does
- *     for the student). Counts stay visible even when collapsed.
+ *     the flat list): every comparison table body is hidden, so every
+ *     X / "Not included" row is gone — live workshops, the 700 promise,
+ *     check-ins, recordings, sibling discount, and the rest — and the
+ *     Free Two-Page Concept Summary column is hidden too. Under the
+ *     Academy price card sits the stack: 9 items, each a bold headline
+ *     with a green check on the LEFT and a tap-to-expand arrow on the
+ *     right, revealing a 2-4 sentence explanation that sells the item
+ *     (what it is, what is inside it, what it does for the student).
+ *     Counts stay visible even when collapsed. The stack is built
+ *     after EVERY matching comparison table (the site ships more
+ *     than one table variant, e.g. phone/desktop, and the first table
+ *     in the DOM is not always the visible one), and only after a
+ *     table that is actually visible at this width, so the stack
+ *     shows wherever the offer shows. A small asterisk footnote
+ *     sits at the bottom of the stack instead of a cancel item:
+ *     "* Plans renew until cancelled. Cancel anytime before the
+ *     next cycle, right inside your account."
  *     Patterns borrowed from single-offer research (Memberium
  *     membership sales pages; Apexure subscription landing pages;
  *     Muzli accordion playbook): list everything members get with an
@@ -38,7 +46,11 @@
  *     assessment itself, and wording inside the assessment flow /
  *     results saying the summary comes with the assessment results,
  *     are NOT touched.
- *  5. Price framing, added near the price: "$99 every 3 months -
+ *  5. No standalone "bonus" framing of the Guide anywhere in the
+ *     offers area: any "Bonus: ... $37 Guide ... included free with
+ *     any Academy plan" callout is hidden. The Guide appears only
+ *     as a regular feature inside the included stack (stack item 3).
+ *  6. Price framing, added near the price: "$99 every 3 months -
  *     about a dollar a day." (99 / 90 is about $1.10 a day.) A value
  *     anchor sits at the top of the stack, using only verified
  *     competitor facts: families pay $397 a year for PrepScholar and
@@ -46,7 +58,7 @@
  *     subjects with no one to ask in the base plans. No retail
  *     "worth" figure for our own stack was invented, and the word
  *     "package" is not used for our offer anywhere in this layer.
- *  6. The stack ships the AI instructor, the Desmos course and the
+ *  7. The stack ships the AI instructor, the Desmos course and the
  *     weekly Sunday test, by the owner's direct orders Dec 17. HARD
  *     RULE, confirmed by the owner: no score guarantees or numeric
  *     outcome promises anywhere — no "guaranteed points", not even
@@ -54,7 +66,7 @@
  *     in the shipped copy; the owner mentioned Tuesday in one breath
  *     and the day is pending her direct confirmation — do not change
  *     it to Tuesday without a later owner update.
- *  7. The roadmap item's expander uses the owner's exact journey
+ *  8. The roadmap item's expander uses the owner's exact journey
  *     language (assessment analysis, what to watch first, which
  *     questions to filter on, starting at a 400 or at a 600 pushing
  *     toward 800). The practice-questions expander carries the
@@ -62,6 +74,18 @@
  *     tried yet), and the parent-report expander carries "we monitor
  *     your student's progress" (tracked practice, scores over time,
  *     stuck points).
+ *  9. Reviews slot (Dec 17): an empty, HIDDEN reviews/testimonials
+ *     section is built just above the footer, styled to the brand
+ *     (navy #1B2A4A, gold #F5B301), ready to receive real parent
+ *     reviews. It ships EMPTY and hidden tonight — there are no
+ *     reviews yet, so there are no invented quotes, no placeholder
+ *     names, no star ratings, nothing that looks like a testimonial.
+ *     HOW IT IS SWITCHED ON: a later one-line layer sets the
+ *     section's display to block and appends real review items into
+ *     the empty list inside it — see buildReviewsSlot() below:
+ *     the section is [data-ov24-reviews] and its empty list is
+ *     [data-ov24-review-list]. Do not fill it until real parent
+ *     reviews arrive.
  *
  * Guards (same settled-state pattern as overrides20-23): wait for an
  * h1 plus a non-empty footer, then run on a 500 ms interval for 60 s
@@ -78,7 +102,12 @@
   // Value anchor at the top of the stack. Only verified competitor facts.
   var VALUE_ANCHOR = 'Courses with less in them sell for $300-$450+. Families pay $397 a year for PrepScholar and up to $449 for UWorld\'s course, for courses covering both subjects with no one to ask in the base plans. This is $49 a month - about a dollar a day on the 3-month plan.';
 
+  // Asterisk footnote at the bottom of the Academy section. The cancel
+  // item is NOT in the stack; it lives here, as quiet fine print.
+  var CANCEL_NOTE = '* Plans renew until cancelled. Cancel anytime before the next cycle, right inside your account.';
+
   // Headline -> expander text. Only verified facts from the owner.
+  // (No cancel item: see CANCEL_NOTE above.)
   var STACK = [
     {
       h: '59 long-form video lessons',
@@ -116,10 +145,6 @@
     {
       h: 'Works on any device',
       b: 'Phone, tablet, or computer - nothing to install. Your student can watch a lesson, work a question, or check the Guide from anywhere, on the device they already have. Study fits around their day, not the other way around.'
-    },
-    {
-      h: 'Cancel anytime before the next cycle',
-      b: 'No contracts, no phone calls. Cancel inside the account before the next cycle, and that is it - the membership simply does not renew. You stay in control of the subscription, always.'
     }
   ];
 
@@ -157,7 +182,14 @@
   }
 
   function buildStack(table) {
-    if (document.querySelector('[data-ov24-stack]')) return;
+    if (table.getAttribute('data-ov24-stack-built')) return;
+    // Only build after a table that is actually visible at this width.
+    // A hidden variant (e.g. the desktop table on a phone, or vice
+    // versa) gets no stack; it will be built on a later apply() if
+    // it ever becomes visible, because we do not mark it built.
+    try {
+      if (window.getComputedStyle(table).display === 'none') return;
+    } catch (e) { /* fall through and build */ }
     var wrap = document.createElement('div');
     wrap.setAttribute('data-ov24-stack', '1');
     wrap.style.marginTop = '16px';
@@ -243,7 +275,50 @@
       row.appendChild(panel);
       wrap.appendChild(row);
     });
+    // Asterisk footnote at the bottom of the Academy section.
+    var foot = document.createElement('p');
+    foot.setAttribute('data-ov24-cancel-note', '1');
+    foot.textContent = CANCEL_NOTE;
+    foot.style.margin = '0';
+    foot.style.padding = '12px 16px';
+    foot.style.fontSize = '12px';
+    foot.style.lineHeight = '1.5';
+    foot.style.color = '#64748b';
+    wrap.appendChild(foot);
     if (table.parentNode) table.parentNode.insertBefore(wrap, table.nextSibling);
+    table.setAttribute('data-ov24-stack-built', '1');
+  }
+
+  // Reviews slot: built EMPTY and HIDDEN. There are no reviews yet.
+  // To switch it on, a later layer sets the section's display to
+  // block and appends real review items into [data-ov24-review-list].
+  // Until then, nothing here is visible and nothing is invented.
+  function buildReviewsSlot() {
+    if (document.querySelector('[data-ov24-reviews]')) return;
+    var footer = document.querySelector('footer');
+    if (!footer || !footer.parentNode) return;
+    var section = document.createElement('section');
+    section.setAttribute('data-ov24-reviews', '1');
+    section.setAttribute('aria-label', 'What parents say');
+    section.style.display = 'none';
+    section.style.background = '#1B2A4A';
+    section.style.color = '#ffffff';
+    section.style.borderRadius = '12px';
+    section.style.margin = '32px 16px';
+    section.style.padding = '32px 20px';
+    section.style.textAlign = 'center';
+    var h = document.createElement('h2');
+    h.textContent = 'What parents say';
+    h.style.margin = '0';
+    h.style.fontSize = '28px';
+    h.style.lineHeight = '1.2';
+    h.style.fontWeight = '700';
+    h.style.color = '#F5B301';
+    section.appendChild(h);
+    var list = document.createElement('div');
+    list.setAttribute('data-ov24-review-list', '1');
+    section.appendChild(list);
+    footer.parentNode.insertBefore(section, footer);
   }
 
   function apply() {
@@ -285,43 +360,46 @@
       }
     });
 
-    // ---- 3. Comparison table -> single-offer price card + value stack.
+    // ---- 3. Comparison tables -> single-offer price card + value stack.
+    // Loop EVERY matching table: the site ships more than one table
+    // variant, and the first in the DOM is not always the visible one.
     var tables = document.querySelectorAll('table');
-    var table = null;
     for (i = 0; i < tables.length; i++) {
-      if (norm(tables[i]).indexOf('SAT Math Academy (self-paced)') !== -1) { table = tables[i]; break; }
-    }
-    if (table) {
-      table.setAttribute('aria-label', "What's included in the Academy");
-      var academyTh = null;
-      table.querySelectorAll('thead th, thead td').forEach(function (th) {
-        t = norm(th);
-        if (t.indexOf('Top SAT scores start here') === 0) hide(th);
-        else if (t.indexOf('Free Two-Page Concept Summary') !== -1) hide(th);
-        else if (t.indexOf('SAT Math Academy (self-paced)') !== -1) academyTh = th;
-      });
-      // Hide the whole comparison body: every X / "Not included" row
-      // (live workshops, the 700 promise, check-ins, recordings,
-      // sibling discount, and the rest) goes away with it.
-      var tbody = table.querySelector('tbody');
-      if (tbody) hide(tbody);
-      // Price framing, right by the price, in the Academy card.
-      if (academyTh) {
-        academyTh.setAttribute('colspan', '3');
-        if (!academyTh.querySelector('[data-ov24-price]')) {
-          var price = document.createElement('p');
-          price.setAttribute('data-ov24-price', '1');
-          price.textContent = '$99 every 3 months - about a dollar a day.';
-          price.style.fontWeight = '700';
-          price.style.fontSize = '14px';
-          price.style.lineHeight = '1.4';
-          price.style.color = '#1B2A4A';
-          price.style.margin = '8px 0 0';
-          price.style.textAlign = 'center';
-          academyTh.appendChild(price);
+      (function (table) {
+        if (norm(table).indexOf('SAT Math Academy (self-paced)') === -1) return;
+        table.setAttribute('aria-label', "What's included in the Academy");
+        table.style.width = '100%';
+        var academyTh = null;
+        table.querySelectorAll('thead th, thead td').forEach(function (th) {
+          t = norm(th);
+          if (t.indexOf('Top SAT scores start here') === 0) hide(th);
+          else if (t.indexOf('Free Two-Page Concept Summary') !== -1) hide(th);
+          else if (t.indexOf('SAT Math Academy (self-paced)') !== -1) academyTh = th;
+        });
+        // Hide the whole comparison body: every X / "Not included" row
+        // (live workshops, the 700 promise, check-ins, recordings,
+        // sibling discount, and the rest) goes away with it.
+        var tbody = table.querySelector('tbody');
+        if (tbody) hide(tbody);
+        // Price framing, right by the price, in the Academy card.
+        if (academyTh) {
+          academyTh.setAttribute('colspan', '3');
+          academyTh.style.width = '100%';
+          if (!academyTh.querySelector('[data-ov24-price]')) {
+            var price = document.createElement('p');
+            price.setAttribute('data-ov24-price', '1');
+            price.textContent = '$99 every 3 months - about a dollar a day.';
+            price.style.fontWeight = '700';
+            price.style.fontSize = '14px';
+            price.style.lineHeight = '1.4';
+            price.style.color = '#1B2A4A';
+            price.style.margin = '8px 0 0';
+            price.style.textAlign = 'center';
+            academyTh.appendChild(price);
+          }
         }
-      }
-      buildStack(table);
+        try { buildStack(table); } catch (e) { /* keep page running */ }
+      })(tables[i]);
     }
 
     // ---- 4. Free Two-Page Concept Summary as a standalone offer: gone.
@@ -345,6 +423,24 @@
         if (form) hide(form); else hide(b);
       }
     });
+
+    // ---- 5. No standalone "bonus" framing of the Guide in the offers
+    // area. The Guide appears only as a regular stack item (item 3).
+    document.querySelectorAll('p, li, div, span').forEach(function (x) {
+      t = norm(x);
+      if (t.indexOf('Bonus:') === 0 && t.indexOf('Guide') !== -1 && t.indexOf('$37') !== -1) {
+        var node = x, candidate = x;
+        while (node && norm(node).length < 400) {
+          candidate = node;
+          if (norm(node).indexOf('is included free with any Academy plan') !== -1) break;
+          node = node.parentElement;
+        }
+        hide(candidate);
+      }
+    });
+
+    // ---- 6. Reviews slot, empty and hidden, just above the footer.
+    try { buildReviewsSlot(); } catch (e) { /* keep page running */ }
   }
 
   // ---- Settled-state guard, same pattern as overrides20-23.
