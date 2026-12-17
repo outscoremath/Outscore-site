@@ -148,12 +148,12 @@ function applyRoute(){
   var app=document.getElementById("root");var app2=document.querySelector("[data-generated-space-root]");
   if(on){
     document.title="Join — OutScore Math";
-    if(app) app.style.display="none";if(app2) app2.style.display="none";
+    if(app){app.setAttribute("data-os37-hidden","1");app.style.display="none";}if(app2){app2.setAttribute("data-os37-hidden","1");app2.style.display="none";}
     var j=buildJoin();
     if(!j.parentNode) document.body.appendChild(j);
     j.style.display="block";
   }else{
-    if(app) app.style.display="";if(app2) app2.style.display="";
+    if(app&&app.getAttribute("data-os37-hidden")){app.removeAttribute("data-os37-hidden");app.style.display="";}if(app2&&app2.getAttribute("data-os37-hidden")){app2.removeAttribute("data-os37-hidden");app2.style.display="";}
     if(root) root.style.display="none";
   }
 }
