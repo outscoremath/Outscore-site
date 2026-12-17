@@ -33,7 +33,7 @@
  *     each "Not included" cell individually, and hiding the body
  *     element itself — and the stack is now built as a child of the
  *     Academy section itself (not just after the table) and is
- *     re-attached by every apply() if it is ever detached.
+ *     placed right after the comparison table (POLISH FIX 3, Dec 17, 12:38 AM) and re-placed there by every apply() if it is ever detached.
  *     Patterns borrowed from single-offer research (Memberium
  *     membership sales pages; Apexure subscription landing pages;
  *     Muzli accordion playbook): list everything members get with an
@@ -224,7 +224,7 @@
         existing.style.display = 'block';
         return;
       }
-      target.appendChild(existing);
+      (function(){ var tbl=document.querySelector('[role="table"][aria-label*="What\'s included in the Academy"]')||document.querySelector('[role="table"]')||document.querySelector('table'); if(tbl&&tbl.parentNode){ tbl.parentNode.insertBefore(existing,tbl.nextSibling); } else { target.appendChild(existing); } })();
       existing.style.display = 'block';
       return;
     }
@@ -338,7 +338,7 @@
     foot.style.lineHeight = '1.5';
     foot.style.color = '#64748b';
     wrap.appendChild(foot);
-    target.appendChild(wrap);
+    (function(){ var tbl=document.querySelector('[role="table"][aria-label*="What\'s included in the Academy"]')||document.querySelector('[role="table"]')||document.querySelector('table'); if(tbl&&tbl.parentNode){ tbl.parentNode.insertBefore(wrap,tbl.nextSibling); } else { target.appendChild(wrap); } })();
   }
 
   // Reviews slot: built EMPTY and HIDDEN. There are no reviews yet.
