@@ -41,9 +41,11 @@
 //     (left), feature text, gold chevron LAST (right), with inline flex
 //     styles (including !important) so no stylesheet media query can flip
 //     them back at phone width. The marker is the row's "Included in" /
-//     "Not included in" element (its icon is an SVG, not a text glyph), and
-//     the chevron is reordered independently of it, so a row is fixed even
-//     when only one of the two can be identified.
+//     "Not included in" element (its icon is an SVG, not a text glyph). The
+//     chevron may live inside the row's button OR as the button's sibling in
+//     the row — both are found and the chevron is moved to the end of
+//     whichever element holds it, independently of the marker, so a row is
+//     fixed even when only one of the two can be identified.
 //  5. The "Free two-page concept summary" row is removed entirely from the
 //     Academy bundle feature list at every width (the summary is delivered
 //     through the assessment instead). Only that list row goes: the FAQ
@@ -356,8 +358,28 @@
         }
       }
       if (markerEl && !checkEl) checkEl = markerEl;
+      if (!chevEl && isRowWrapper) {
+        for (var g = 0; g < row.children.length; g++) {
+          var ch3 = row.children[g];
+          if (ch3 === btn || ch3 === checkEl) continue;
+          if (glyphKind(ch3) === "chev") { chevEl = ch3; break; }
+        }
+        if (!chevEl) {
+          var rowNodes = Array.prototype.slice.call(row.childNodes);
+          for (var h = 0; h < rowNodes.length; h++) {
+            var rn = rowNodes[h];
+            if (rn.nodeType !== 3) continue;
+            var rv = (rn.nodeValue || "").trim();
+            if (CHEV_GLYPHS.indexOf(rv) !== -1) { chevEl = wrapTextGlyph(rn, "chev"); break; }
+          }
+        }
+      }
       if (chevEl) {
-        btn.appendChild(chevEl);
+        if (btn.contains(chevEl)) {
+          btn.appendChild(chevEl);
+        } else if (isRowWrapper) {
+          row.appendChild(chevEl);
+        }
         setImp(chevEl, "order", "99");
         setImp(chevEl, "flex-shrink", "0");
         chevEl.style.marginLeft = "auto";
