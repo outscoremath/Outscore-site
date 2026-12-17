@@ -8,6 +8,7 @@ export const leads = sqliteTable("leads", {
   phone: text("phone"),
   testDate: text("test_date"),
   source: text("source"),
+  grade:text("grade"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),
