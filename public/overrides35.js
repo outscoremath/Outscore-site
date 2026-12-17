@@ -491,7 +491,7 @@
   function fixReserveCopy() {
     try {
       $$("button, a").forEach(function (b) {
-        if (/reserve your spot/i.test(b.textContent || "") && !b.getAttribute("data-os35-renamed")) {
+        if (b.tagName === "A") return; var _n = b, _f = false; while (_n) { var _p = ""; try { _p = window.getComputedStyle(_n).position; } catch (e) {} if (_p === "fixed" || _p === "sticky") { _f = true; break; } _n = _n.parentElement; } if (_f) return; if (/reserve your spot/i.test(b.textContent || "") && !b.getAttribute("data-os35-renamed")) {
           b.setAttribute("data-os35-renamed", "1");
           b.textContent = "Start your 3-day free trial";
         }
