@@ -1,7 +1,9 @@
 // overrides43.js
 // Fixed bars (Dec 18 owner rulings). Reversible layer - touches nothing else.
 // 1) Top fixed bar: the "Free SAT Math Assessment" link becomes "Join the Academy"
-//    and now goes where the other Join buttons go (#membership).
+//    and now goes to the /join page (lead capture + what's-inside + plans).
+//    The element's own click handler still goes to the assessment, so the
+//    layer also intercepts plain clicks and navigates to /join.
 // 2) Bottom fixed bar: its "Join the Academy" button becomes
 //    "Claim your free two-page summary".
 // 3) Claim opens the site's own free-sheet lead form (name, email, phone and
@@ -43,6 +45,13 @@
     return false;
   }
 
+  function goJoin(ev) {
+    if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    window.location.assign('/join');
+  }
+
   function fixTopBar() {
     var links = document.querySelectorAll('a');
     var i, el, r;
@@ -52,7 +61,11 @@
       r = el.getBoundingClientRect();
       if (r.top > 200) continue;
       el.textContent = 'Join the Academy';
-      el.setAttribute('href', '#membership');
+      el.setAttribute('href', '/join');
+      if (!el.getAttribute('data-os43-top')) {
+        el.setAttribute('data-os43-top', '1');
+        el.addEventListener('click', goJoin, true);
+      }
       return true;
     }
     return false;
