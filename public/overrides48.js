@@ -15,7 +15,7 @@
 //     removes it)
 //   - "one payment" under One Year Gold Mastery $1,999 (overrides12)
 //   - workshop / $700 / sibling-discount leaf copy (overrides35)
-//   - "Get notified" links (overrides.js)
+//   - "Get notified" links (overrides.js); OUTSCORE10 top banner (overrides4)
 // This layer is loaded SYNCHRONOUSLY (no defer) BEFORE the app's module
 // script in index.html, so it runs while the page is still parsing, before
 // the app renders anything. It installs a MutationObserver that hides each
@@ -117,7 +117,7 @@
         text.indexOf('$700') === -1 &&
         text.indexOf('sibling discount') === -1 &&
         text.indexOf('workshop') === -1 &&
-        text.indexOf('Get notified') === -1 &&
+        text.indexOf('Get notified') === -1 && text.indexOf('OUTSCORE10') === -1 &&
         !hasCta) {
       return;
     }
@@ -137,7 +137,7 @@
       try {
         if (el.hasAttribute && el.hasAttribute('data-os26-bottom-cta')) ctas.push(el);
       } catch (e) {}
-      if (t.indexOf('Your highest SAT math score.') !== -1 ||
+      if (t.indexOf('Your highest SAT math score.') !== -1 || t.indexOf('OUTSCORE10') !== -1 ||
           t === 'That\u2019s the goal.' || t === "That's the goal.") {
         goal.push(el);
       }
