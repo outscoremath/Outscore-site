@@ -1,20 +1,24 @@
 // overrides45.js
-// Stray top CTA (Dec 18 owner phone check). Reversible layer - touches nothing else.
+// Stray top CTA (Dec 18 owner phone checks). Reversible layer - touches nothing else.
 // Cause: overrides26 adds a closing CTA line ("Take the free SAT Math Assessment
 // and claim your free two-page summary.") by inserting a wrap immediately
 // before the FIRST <footer> in the document (footer.parentNode.insertBefore).
 // overrides38 then renames EVERY matching link to "Take the free assessment
 // and claim your free two-page guide." with no container check. If the first
 // <footer> found is not the page-bottom footer, or a second copy is created,
-// a copy of that CTA line renders above the navy header. The bottom CTA
-// itself is the legitimate one and stays.
-// This layer enforces, positionally: among all copies of that CTA text
-// (either wording), only the deepest one in the document (the bottom CTA)
-// stays visible; any copy rendered in the top part of the page is hidden.
-// If the only copy is rendered at the very top, it is moved to just before
-// the LAST <footer> (the page-bottom one) instead of being hidden.
-// Defensive, idempotent: top-frame only, runs on load and re-checks for a
-// while (overrides26 re-applies for up to 120s).
+// a copy of that CTA line renders above the navy header. The stray line is
+// site-wide: it also renders at the top of /join, above the form.
+// This layer enforces, positionally and per route:
+// - On the homepage (/): among all copies of that CTA text (either wording),
+//   only the deepest one in the document (the bottom CTA) stays visible;
+//   any copy rendered in the top part of the page is hidden. If the only
+//   copy is rendered at the very top, it is moved to just before the LAST
+//   <footer> (the page-bottom one) instead of being hidden.
+// - On every other page (/join and the rest): the line belongs only at the
+//   bottom of the homepage, so every copy of it is hidden outright.
+// The site is a single-page app, so routes change without a reload: the
+// layer re-checks on DOM mutations, on popstate, and shortly after clicks.
+// Defensive, idempotent: top-frame only.
 (function () {
   'use strict';
   if (typeof window === 'undefined') return;
@@ -33,6 +37,12 @@
 
   function textOf(el) {
     return ((el.textContent || '') + '').replace(/\s+/g, ' ').trim();
+  }
+
+  function isHomePage() {
+    var p = '';
+    try { p = window.location.pathname || '/'; } catch (e) { p = '/'; }
+    return p === '/' || p === '' || p === '/index.html';
   }
 
   function isCta(el) {
@@ -60,6 +70,13 @@
     return el;
   }
 
+  function hideWrap(el) {
+    var wrap = ctaWrap(el);
+    if (wrap.getAttribute('data-os45-hidden')) return;
+    wrap.style.display = 'none';
+    wrap.setAttribute('data-os45-hidden', '1');
+  }
+
   function fixCtas() {
     var links = document.querySelectorAll('a, button');
     var matches = [];
@@ -69,6 +86,10 @@
       if (isCta(el)) matches.push(el);
     }
     if (matches.length === 0) return false;
+    if (!isHomePage()) {
+      for (i = 0; i < matches.length; i++) hideWrap(matches[i]);
+      return true;
+    }
     var docHeight = Math.max(
       document.body ? document.body.scrollHeight : 0,
       document.documentElement ? document.documentElement.scrollHeight : 0
@@ -128,11 +149,14 @@
     if (++count >= 60) clearInterval(timer);
   }, 1000);
 
+  // The site is a single-page app: routes change without a reload, so keep
+  // watching for the stray line after navigation as well as after load.
   if (typeof MutationObserver !== 'undefined' && document.documentElement) {
     var observer = new MutationObserver(function () { run(); });
     try {
       observer.observe(document.documentElement, { childList: true, subtree: true });
-      setTimeout(function () { try { observer.disconnect(); } catch (e) {} }, 120000);
     } catch (e) {}
   }
+  window.addEventListener('popstate', function () { setTimeout(run, 300); });
+  document.addEventListener('click', function () { setTimeout(run, 800); }, true);
 })();
