@@ -259,7 +259,7 @@ h1,h2,h3{font-family:var(--font-display)}
 .bonus-grid{display:grid;gap:12px}
 @media(min-width:768px){.bonus-grid{grid-template-columns:1fr 1fr}}
 .bonus-card{border:1px solid var(--border);border-radius:14px;background:var(--bg);padding:20px;scroll-margin-top:96px}
-.bonus-card h3{margin:0;font-size:18px;color:var(--navy)}
+.bonus-card h3{margin:0;font-size:18px;color:var(--gold)}
 .bonus-card p{font-size:15px;color:var(--dim);line-height:1.6;margin:9px 0 0}
 .bonus-card .bonus-price{font-weight:800;color:var(--ink);font-size:16px}
 .bonus-card .btn-ghost{margin-top:14px;text-decoration:none}
