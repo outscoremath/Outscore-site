@@ -5,29 +5,565 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#111c33" />
-    <!-- The academy's real logo as the browser-tab icon: the navy rounded square with the gold-ring S mark (owner directive, Dec 10, 2026 — replacing the generic globe the browser showed when the icon was an empty data URI). main.tsx re-points these links at runtime as a guarantee; these static hrefs name the same source files so the icon is correct even before JS runs. -->
     <link rel="icon" type="image/png" sizes="512x512" href="./assets/favicon-h9xvpt7v.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="./assets/favicon-192-vv0p09dn.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32-vbdyrrr8.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon-djg3phd5.png" />
-    <!-- Google Analytics 4 — visitor tracking (owner directive, Dec 11, 2026). PLACEHOLDER MEASUREMENT ID: "G-XXXXXXXXXX" below is NOT a real GA4 property. When the GA4 property is created under the OutScoreMath Google account, replace BOTH occurrences of G-XXXXXXXXXX with the real Measurement ID (Admin → Data Streams → Web stream details) and the live dashboards (who is on the site right now, where in the US visitors are, and traffic for any day down to the hour) start filling in Google Analytics. Conversion events (assessment started / completed, package button clicks, add-to-cart, account created) are fired by client/src/analytics.ts. -->
+    <!-- Google Analytics 4 — PLACEHOLDER Measurement ID (G-XXXXXXXXXX), carried
+         over unchanged from the previous build. Replace both occurrences with
+         the real Measurement ID when the GA4 property is created. -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        window.dataLayer.push(arguments);
-      }
+      function gtag() { window.dataLayer.push(arguments); }
       gtag("js", new Date());
       gtag("config", "G-XXXXXXXXXX");
     </script>
     <title>OutScore Math Academy Website</title>
-    <link rel="stylesheet" crossorigin href="./assets/index-e81ydep2.css"><link rel="stylesheet" href="/overrides.css"><script src="/overrides48.js"></script><script src="/overrides54.js"></script><script src="/overrides55.js"></script><script src="/overrides56.js"></script><script src="/overrides57.js"></script><script src="/overrides58.js"></script><script src="/overrides59.js"></script><script src="/overrides60.js"></script><script src="/overrides61.js"></script><script src="/overrides62.js"></script><script src="/overrides68.js"></script><script src="/overrides71.js"></script><script src="/overrides72.js"></script><script src="/overrides73.js"></script><script src="/overrides74.js"></script><script src="/overrides75.js"></script><script src="/overrides69.js"></script><script src="/overrides67.js"></script><script type="module" crossorigin src="./assets/index-gmxzy28a.js"></script><script src="/overrides.js" defer></script><script src="/overrides2.js" defer></script><script src="/overrides3.js" defer></script><script src="/overrides4.js" defer></script><script src="/overrides5.js" defer></script><script src="/overrides6.js" defer></script><script src="/overrides7.js" defer></script><script src="/overrides8.js" defer></script><script src="/overrides9.js" defer></script><script src="/overrides10.js" defer></script><script src="/overrides11.js" defer></script><script src="/overrides12.js" defer></script><script src="/overrides15.js" defer></script><script src="/overrides17.js" defer></script><script src="/overrides18.js" defer></script><script src="/overrides19.js" defer></script><script src="/overrides20.js" defer></script><script src="/overrides21.js" defer></script><script src="/overrides22.js" defer></script><script src="/overrides23.js" defer></script><script src="/overrides24.js" defer></script><script src="/overrides25.js" defer></script><script src="/overrides26.js" defer></script><script src="/overrides27.js" defer></script><script src="/overrides28.js" defer></script><script src="/overrides29.js" defer></script><script src="/overrides30.js" defer></script><script src="/overrides31.js" defer></script><script src="/overrides32.js" defer></script><script src="/overrides33.js" defer></script><script src="/overrides34.js" defer></script><script src="/overrides35.js" defer></script><script src="/overrides36.js" defer></script><script src="/overrides37.js" defer></script><script src="/overrides38.js" defer></script><script src="/overrides40.js" defer></script><script src="/overrides41.js" defer></script><script src="/overrides42.js" defer></script><script src="/overrides43.js" defer></script><script src="/overrides44.js" defer></script><script src="/overrides45.js" defer></script><script src="/overrides46.js" defer></script><script src="/overrides47.js" defer></script><script src="/overrides49.js" defer></script><script src="/overrides50.js" defer></script><script src="/overrides51.js" defer></script><script src="/overrides52.js" defer></script><script src="/overrides53.js" defer></script>
+    <link rel="stylesheet" href="./fold/fold.css" />
   </head>
   <body>
-    <div id="root"></div>
-    <div
-      data-generated-space-root=""
-      data-generated-space-slug="outscore-math-academy-website"
-    ></div>
+    <header class="site-header">
+      <div class="wrap">
+        <a href="#top" class="brand" aria-label="OutScore Math Academy — SAT Prep">
+          <img alt="" src="./assets/logo-sbyq87n4.png" />
+          <span class="lockup">
+            <span class="name">OutScore Math</span>
+            <span class="sub" aria-hidden="true"><span>A</span><span>C</span><span>A</span><span>D</span><span>E</span><span>M</span><span>Y</span></span>
+          </span>
+          <span class="divider" aria-hidden="true"></span>
+          <span class="satprep">
+            <span class="name">SAT</span>
+            <span class="sub" aria-hidden="true"><span>P</span><span>R</span><span>E</span><span>P</span></span>
+          </span>
+        </a>
+        <nav class="main-nav" aria-label="Sections">
+          <a href="#products">What's included</a>
+          <a href="#faq">Frequently Asked Questions</a>
+        </nav>
+        <div class="header-actions">
+          <a href="https://outscore-academy.onrender.com" class="btn-join-top">Join the Academy</a>
+          <button type="button" class="icon-btn" id="account-btn" aria-label="Log in or create a free account">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="signed-dot" id="signed-dot" hidden></span>
+          </button>
+          <button type="button" class="icon-btn" id="cart-btn" aria-label="Open your cart">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+            <span class="badge" id="cart-badge" hidden>0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="view-home">
+      <!-- ================= HERO (locked) ================= -->
+      <div class="wrap hero" id="top">
+        <div class="hero-grid">
+          <div>
+            <h1>Precision SAT Math Prep</h1>
+            <p class="hero-sub">Engineered for Top-Percentile Scores</p>
+            <p class="founder">Founded by an automotive mechanical engineer, OutScore Math Academy helps your teen reach their personal highest SAT Math score — all in one place, and without the help of a tutor.</p>
+            <p class="assess-para">Start with the free assessment. We engineered 22 questions to test your teen’s SAT math knowledge across every concept — that’s their starting point. Once they take it, we study their results and send a free analysis: what they’ve mastered, where the gaps are, and our recommended next steps to reach their target SAT math score.</p>
+          </div>
+          <div class="concept-card">
+            <h2>Every concept found and fixed</h2>
+            <div class="concept-grid" role="img" aria-label="Map of all 59 SAT math concepts: gold squares are concepts mastered, dull gray squares marked H are concepts that need help, scattered through the grid"><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell help" aria-hidden="true">H</span><span class="cell" aria-hidden="true"></span><span class="cell" aria-hidden="true"></span></div>
+            <div class="concept-legend">
+              <span><span class="sw"></span>Mastered</span>
+              <span><span class="sw help">H</span>Needs help</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= BRIDGE ================= -->
+        <div class="bridge">
+          <h2>We Built the Academy Backwards From the Score Your Teen Needs.</h2>
+          <p>Most test prep throws random practice questions at your teen and hopes their score goes up. We take an engineering approach: find the exact failure points, fix them in order, and verify the results.</p>
+          <p>If you’re like most parents, you’re stuck in a tough spot:</p>
+          <ul>
+            <li>You don’t have hours every night to sit at the kitchen table teaching high school math.</li>
+            <li>The SAT has changed—and standard school classes don't teach test-day speed and shortcuts.</li>
+            <li>Private tutors charge $200–$500/hour—with no guarantee your teen actually retains the material.</li>
+            <li>Left alone, your teen spins their wheels—practicing what they already know while missing the same tricky concepts.</li>
+          </ul>
+          <p>That’s why we created OutScore Math Academy.</p>
+          <p>Inside the Academy, your teen’s diagnostic automatically builds their Top Priorities Roadmap—showing them exactly what to study first, step-by-step video breakdowns for every missed concept, and targeted drills until it clicks.</p>
+          <ul>
+            <li><strong>Weekly Timed SATs:</strong> Every week, your teen takes a fresh, full-length timed SAT Math section under real test conditions.</li>
+            <li><strong>Visible Proof of Progress:</strong> You watch their concept grid turn from gray to gold week after week—so you never have to wonder if it’s working.</li>
+            <li><strong>Built to Replace Expensive Tutors:</strong> Everything your teen needs to master SAT Math is in one structured system, without paying thousands in hourly tutoring fees.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================= WHAT'S INCLUDED / STACK ================= -->
+      <section class="stack-sec" id="products">
+        <div class="wrap">
+          <h2 class="sec-title">What's included in the Academy</h2>
+
+          <div class="price-card">
+            <p class="pc-title">SAT Math Academy</p>
+            <p class="pc-selfpaced">(self-paced)</p>
+            <p class="pc-starting">Starting at</p>
+            <p class="pc-price">$49</p>
+            <p class="pc-monthly">monthly</p>
+            <p class="pc-plans">$49 monthly · $99 every three months · $149 every six months · $199 every year</p>
+            <a class="pc-join" href="https://outscore-academy.onrender.com">Join the Academy</a>
+          </div>
+
+          <div class="stack" id="stack">
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">11+ hours of video lessons</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>Every SAT math concept is taught one concept at a time in long-form video, 11+ hours in total, explained step by step.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">2,000+ question practice bank</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>35 questions for every one of the 59 concepts we teach — each with instant feedback and a full step-by-step solution. Questions can be filtered by concept and by level of difficulty.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">BONUS: The full Guide, included</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>A 140-page downloadable guide, included free with the Academy. Every concept is explained plainly in a few lines, with 235 worked examples at rising difficulty levels and 295 practice problems, each with workspace under it and a full step-by-step answer key. Download it to a phone for on-the-go study, or print it - it is the whole course in your student’s pocket.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">BONUS: The Desmos course — included</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>The complete course on the calculator built into the test: every button from absolute zero, word problems turned into graphs, and the hardest questions solved in Desmos, step by step.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">Word problems become pictures</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>Type the problem in, watch it turn into a graph, and read the answer off the picture.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">The hardest questions, solved in Desmos</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>The course ends with the toughest questions on the test, worked through step by step in Desmos.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">Nothing extra to buy</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>The course is inside every Academy plan, next to the lessons and the practice questions, with no add-on or upgrade.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">24/7 AI instructor - instant answers, unlimited questions</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>Your teen can ask any question any time and get an instant answer, with unlimited questions, 24/7.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">Explain every miss</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>Every practice question carries a full step-by-step solution, and the 24/7 instructor answers questions the moment your teen is stuck.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">A brand-new timed SAT-style test every Sunday</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>A full math test under real timing every Sunday, with an immediate score out of 800 and the concepts to work on.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">Start with a diagnosis</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>The free assessment reads all 59 concepts and returns a score out of 800, plus the exact concepts costing your teen points.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">A personal roadmap from your assessment</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>The assessment results become a step-by-step study plan that starts with the concepts worth the most points.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">Put everything in order</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>Lessons, practice, the Guide, and the Desmos course all follow the same 59-concept map, so your teen always works on the next right thing.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">A weekly progress report, written for parents</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>Every week, you get a clear report showing what your teen practiced, what they got right, and where they are stuck.</p></div>
+            </div>
+            <div class="stack-item">
+              <button type="button" class="stack-head" aria-expanded="false"><span class="check" aria-hidden="true">✓</span><span class="stack-label">Works on any device — phone, tablet, or computer</span><span class="chev" aria-hidden="true">▾</span></button>
+              <div class="stack-panel"><p>Nothing to install; the same login works on any device, so practice fits the minutes your teen actually has.</p></div>
+            </div>
+          </div>
+
+          <div class="stack-closer">
+            <p class="c1">One hour of private SAT tutoring runs $175–$300.</p>
+            <p class="c2">A month of everything above is $49.</p>
+          </div>
+          <p class="stack-foot">* Plans renew until cancelled. Cancel anytime inside your own account — no phone call or email needed. Access continues to the end of the paid period, with no further charges after cancelling.</p>
+        </div>
+      </section>
+
+      <!-- ================= EXPLAINED + GUIDE CARD + DOMAINS ================= -->
+      <section class="explained">
+        <div class="wrap">
+          <h2 class="sec-title">Everything you need to prep for the SAT</h2>
+          <div class="lead-card">
+            <p class="kick">One powerful way to boost your SAT math prep</p>
+            <h3>SAT Math Academy</h3>
+            <p class="price-line">Every concept in depth, at your teen’s own pace — $49</p>
+            <p class="body">Here’s how a student actually uses it. The free assessment finds the gaps. Then they watch the long-form video lectures for exactly those concepts — only the ones the assessment highlighted, skipping what they already know — at their own pace. Then they filter the practice questions to just those gap concepts and practice: questions taken SAT-style, as if sitting the real test, and when one comes back wrong, they get a full step-by-step explanation — they’re not just practicing; we explain it for them. Practice until it sticks. Everything in one place — teaching your student every single concept. Pick the length that fits the test date — $49/month as a subscription that renews monthly until you cancel.</p>
+            <a class="btn-gold" href="https://outscore-academy.onrender.com">Join the Academy</a>
+          </div>
+
+          <div class="guide-card">
+            <p class="brand-line">OUTSCORE MATH ACADEMY</p>
+            <h3>SAT Math: The 59 Concepts</h3>
+            <p class="guide-sub">The Complete SAT Math PDF Guide</p>
+            <p class="inside">INSIDE THE GUIDE</p>
+            <ul>
+              <li><span class="ck" aria-hidden="true">✓</span>Every concept explained</li>
+              <li><span class="ck" aria-hidden="true">✓</span>Worked examples</li>
+              <li><span class="ck" aria-hidden="true">✓</span>Practice questions</li>
+              <li><span class="ck" aria-hidden="true">✓</span>Full answer key</li>
+            </ul>
+            <p class="note">A downloadable PDF — keep it on your phone or print it and practice on your own time.</p>
+          </div>
+
+          <div class="domains">
+            <p class="d-kick">THE WHOLE TEST, ON ONE MAP</p>
+            <h3>Four domains. 59 concepts. One order for everything.</h3>
+            <p class="d-sub"></p>
+            <div class="domain-grid">
+              <div class="domain">
+                <p class="pct">~35%</p>
+                <h4>Algebra</h4>
+                <p>Linear equations, systems, inequalities — the biggest single slice of the test.</p>
+              </div>
+              <div class="domain">
+                <p class="pct">~35%</p>
+                <h4>Advanced Math</h4>
+                <p>Quadratics, exponents, functions — where the trap answers live.</p>
+              </div>
+              <div class="domain">
+                <p class="pct">~15%</p>
+                <h4>Problem Solving &amp; Data</h4>
+                <p>Percents, ratios, statistics — the questions that look easy and aren't.</p>
+              </div>
+              <div class="domain">
+                <p class="pct">~15%</p>
+                <h4>Geometry &amp; Trig</h4>
+                <p>Angles, triangles, circles — fewer questions, very learnable concepts.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= ASSESSMENT ================= -->
+      <section class="assessment-sec" id="assessment">
+        <div class="wrap">
+          <div class="assess-card">
+            <p class="kicker">STEP 1 · FREE</p>
+            <h2 class="sec-title">Take the free SAT assessment</h2>
+            <p style="line-height:1.6;margin:12px 0 0">We've come up with the best 22 questions to test your teen's knowledge on all 59 concepts — the specific concepts the SAT actually tests. About 30 minutes in one sitting, and completely self-paced. Here's exactly what you get free of charge:</p>
+            <ul class="get">
+              <li><span class="ck" aria-hidden="true">✓</span><span>A predicted score range, plus one full comprehensive concept analysis, emailed at the end: every one of the 59 concepts accounted for — which concepts are solid, and exactly which concepts to focus on, in the order to fix them</span></li>
+              <li><span class="ck" aria-hidden="true">✓</span><span>The exact concepts and topics costing your teen points — so their precious time goes only to what they actually need. No wasted time</span></li>
+              <li><span class="ck" aria-hidden="true">✓</span><span>The free two-page concept summary, attached to the analysis — every formula that matters, like a cheat sheet to study beside</span></li>
+              <li><span class="ck" aria-hidden="true">✓</span><span>Self-paced, with progress saved: start now, pause anytime, come back and finish — if it takes two days, that's fine. No pressure, and no clock running out</span></li>
+              <li><span class="ck" aria-hidden="true">✓</span><span>Useful either way: work the list with us, with another tutor, or on your own — the analysis is yours</span></li>
+            </ul>
+            <div class="dashed-box">
+              <p class="b1">At the end, you get a predicted score range — plus the exact concepts being missed.</p>
+              <p class="b2">The SAT is a smart test: it doesn't ask random math — it tests these 59 concepts, in clever costumes. That's why 22 carefully built questions can read all 59, and name the ones costing points.</p>
+            </div>
+
+            <div class="form-box" id="assess-start-box">
+              <h3>Start your assessment.</h3>
+              <form id="assess-form" novalidate>
+                <div class="field">
+                  <label for="a-name">Student's name</label>
+                  <input id="a-name" type="text" autocomplete="name" />
+                </div>
+                <div class="field">
+                  <label for="a-email">Email address</label>
+                  <input id="a-email" type="email" autocomplete="email" />
+                </div>
+                <div class="field">
+                  <label for="a-phone">Phone number</label>
+                  <input id="a-phone" type="tel" autocomplete="tel" />
+                </div>
+                <div class="field">
+                  <label for="a-date">Student's SAT test date</label>
+                  <select id="a-date"><option value="">Pick the test date</option><option value="March 6, 2027">March 6, 2027</option><option value="May 1, 2027">May 1, 2027</option><option value="June 5, 2027">June 5, 2027</option><option value="August 28, 2027">August 28, 2027</option><option value="September 18, 2027">September 18, 2027</option><option value="October 9, 2027">October 9, 2027</option><option value="November 6, 2027">November 6, 2027</option><option value="December 4, 2027">December 4, 2027</option><option value="March 4, 2028">March 4, 2028</option><option value="May 6, 2028">May 6, 2028</option><option value="June 3, 2028">June 3, 2028</option><option value="Not sure yet">Not sure yet</option></select>
+                </div>
+                <div class="field">
+                  <label for="a-target">Pick your target math score</label>
+                  <select id="a-target"><option value="">Pick your target math score</option><option value="400">400</option><option value="410">410</option><option value="420">420</option><option value="430">430</option><option value="440">440</option><option value="450">450</option><option value="460">460</option><option value="470">470</option><option value="480">480</option><option value="490">490</option><option value="500">500</option><option value="510">510</option><option value="520">520</option><option value="530">530</option><option value="540">540</option><option value="550">550</option><option value="560">560</option><option value="570">570</option><option value="580">580</option><option value="590">590</option><option value="600">600</option><option value="610">610</option><option value="620">620</option><option value="630">630</option><option value="640">640</option><option value="650">650</option><option value="660">660</option><option value="670">670</option><option value="680">680</option><option value="690">690</option><option value="700">700</option><option value="710">710</option><option value="720">720</option><option value="730">730</option><option value="740">740</option><option value="750">750</option><option value="760">760</option><option value="770">770</option><option value="780">780</option><option value="790">790</option><option value="800">800</option></select>
+                </div>
+                <p class="form-why">We ask because we'd like to send you your results — a predicted score range and one full comprehensive concept analysis, plus your free two-page concept summary — right after you finish. Your progress is also saved against this email, so you can pause and come back. That's the only reason we ask.</p>
+                <div class="form-err" id="assess-err" role="alert"></div>
+                <button type="submit" class="btn-primary">Begin the 22 questions →</button>
+              </form>
+            </div>
+
+            <div class="runner" id="assess-runner" hidden></div>
+            <div class="results" id="assess-results" hidden></div>
+          </div>
+
+          <div class="no-obligation">
+            <p class="n1">No obligation — none.</p>
+            <p class="n2">The assessment, the comprehensive analysis, and the free concept summary are yours with no obligation to sign up for anything. Everything you can take home today is free.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= FREE RESOURCES / CLAIM ================= -->
+      <section class="free-sec" id="free">
+        <div class="wrap">
+          <p class="kicker">FREE STUFF</p>
+          <h2 class="sec-title">Free resources</h2>
+          <div class="free-card">
+            <p class="fc-title">The free two-page concept summary</p>
+            <p class="fc-body">Every formula that matters, on two printable pages. It's the map of the whole test — print it and practice beside it. It also comes free with your Step 1 assessment analysis.</p>
+            <form id="claim-form" novalidate>
+              <div class="field">
+                <label for="c-name">Your name</label>
+                <input id="c-name" type="text" autocomplete="name" />
+              </div>
+              <div class="field">
+                <label for="c-email">Email address</label>
+                <input id="c-email" type="email" autocomplete="email" />
+              </div>
+              <div class="field">
+                <label for="c-phone">Phone number</label>
+                <input id="c-phone" type="tel" autocomplete="tel" />
+              </div>
+              <div class="field">
+                <label for="c-date">Student's test date</label>
+                <select id="c-date"><option value="">Pick the test date</option><option value="March 6, 2027">March 6, 2027</option><option value="May 1, 2027">May 1, 2027</option><option value="June 5, 2027">June 5, 2027</option><option value="August 28, 2027">August 28, 2027</option><option value="September 18, 2027">September 18, 2027</option><option value="October 9, 2027">October 9, 2027</option><option value="November 6, 2027">November 6, 2027</option><option value="December 4, 2027">December 4, 2027</option><option value="March 4, 2028">March 4, 2028</option><option value="May 6, 2028">May 6, 2028</option><option value="June 3, 2028">June 3, 2028</option><option value="Not sure yet">Not sure yet</option></select>
+              </div>
+              <div class="field">
+                <label for="c-target">Pick your target math score</label>
+                <select id="c-target"><option value="">Pick your target math score</option><option value="400">400</option><option value="410">410</option><option value="420">420</option><option value="430">430</option><option value="440">440</option><option value="450">450</option><option value="460">460</option><option value="470">470</option><option value="480">480</option><option value="490">490</option><option value="500">500</option><option value="510">510</option><option value="520">520</option><option value="530">530</option><option value="540">540</option><option value="550">550</option><option value="560">560</option><option value="570">570</option><option value="580">580</option><option value="590">590</option><option value="600">600</option><option value="610">610</option><option value="620">620</option><option value="630">630</option><option value="640">640</option><option value="650">650</option><option value="660">660</option><option value="670">670</option><option value="680">680</option><option value="690">690</option><option value="700">700</option><option value="710">710</option><option value="720">720</option><option value="730">730</option><option value="740">740</option><option value="750">750</option><option value="760">760</option><option value="770">770</option><option value="780">780</option><option value="790">790</option><option value="800">800</option></select>
+              </div>
+              <div class="form-err" id="claim-err" role="alert"></div>
+              <button type="submit" class="btn-primary">Send me the free sheet</button>
+            </form>
+            <div class="form-ok" id="claim-ok">Done — your free two-page concept summary is on its way to your inbox. Print it and practice beside it.</div>
+            <div class="download-box" id="claim-download">
+              <p class="d-title">Your free two-page summary is ready.</p>
+              <p>Your claim was received. The summary is also emailed to you, but you do not have to wait for the email - open it right here:</p>
+              <p><a href="./assets/sheet.pdf" target="_blank" rel="noopener"><strong>Download your free two-page summary (PDF)</strong></a></p>
+              <p>Opens the two-page PDF in a new tab.</p>
+            </div>
+            <div class="social-block">
+              <p class="s-title">Free videos, every day</p>
+              <p>Follow us on social media for free videos every day.</p>
+              <div class="social-links">
+                <a href="https://www.instagram.com/outscoremath" target="_blank" rel="noopener">Instagram — @outscoremath</a>
+                <a href="https://www.youtube.com/@OutScoreMath" target="_blank" rel="noopener">YouTube — @OutScoreMath</a>
+                <a href="https://www.tiktok.com/@outscoremathacademy" target="_blank" rel="noopener">TikTok — @outscoremathacademy</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PARENT HUB ================= -->
+      <section class="parents-sec" id="parents">
+        <div class="wrap">
+          <p class="kicker">FOR PARENTS</p>
+          <h2 class="sec-title">The Parent Hub — learn the SAT alongside your teen</h2>
+          <p style="color:var(--dim);line-height:1.6;max-width:75ch">Free resources for parents: what the Digital SAT actually is, how the math score works, when to start, and how to help without adding pressure. No sign-up needed to read — this page is the resource.</p>
+          <div class="hub-grid">
+            <div class="hub-card">
+              <h3>What parents need to know about the Digital SAT</h3>
+              <p>The SAT is now fully digital and adaptive: your teen takes it on a laptop or tablet in the College Board's Bluebook app, and the questions adjust in difficulty based on how they answer. It's shorter than the old paper test, and a graphing calculator is built right into the app for the whole math section — no separate calculator to buy or bring.</p>
+            </div>
+            <div class="hub-card">
+              <h3>When your teen should start preparing</h3>
+              <p>Earlier is easier. Starting months ahead lets prep fit around school, sports, and life instead of crowding out all three — a little steady work beats a late scramble. The best first step is finding the gaps: our free assessment shows exactly which math concepts need work, so the plan starts in the right place.</p>
+            </div>
+            <div class="hub-card">
+              <h3>How the math score works</h3>
+              <p>SAT math is scored out of 800 — half of the total SAT score. A number alone doesn't say what to fix, so our free assessment goes further: it gives a predicted math score range for where your teen stands right now, plus the exact list of concepts with gaps, in the order to work on them.</p>
+            </div>
+            <div class="hub-card">
+              <h3>How to support your teen without pressure</h3>
+              <p>A short, repeatable routine — same time, a few times a week — beats long cramming sessions every time. Sit with them now and then to review missed questions together; understanding one miss is worth more than racing through ten new ones. And watch for burnout: tired, dreading practice, or losing sleep are signs to ease up, not push harder.</p>
+            </div>
+            <div class="hub-card">
+              <h3>Key dates and registration</h3>
+              <p>Students register for the SAT through their own College Board account — that's where the test date, test center, and registration deadlines live. Our Schedule lists the upcoming test dates and the workshop built for each one, so you can line prep up with the date your teen picks.</p>
+            </div>
+            <div class="hub-card">
+              <h3>Progress reports</h3>
+              <p>After your teen finishes the free assessment, we email you the full results — the predicted score range and the concept-by-concept breakdown. Progress reports that compare a retake to last time — what improved, what still needs work — are a benefit for students in a workshop or the SAT Math Academy: when a paying student retakes the assessment, their results email includes the comparison.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= FAQ ================= -->
+      <section class="faq-sec" id="faq">
+        <div class="wrap">
+          <p class="kicker">FAQ</p>
+          <h2 class="sec-title">Straight answers</h2>
+          <div class="faq-list" id="faq-list">
+            <div class="faq-item open">
+              <button type="button" class="faq-q" aria-expanded="true"><span>What are the 59 concepts?</span><span class="pm" aria-hidden="true">−</span></button>
+              <div class="faq-a"><p>We studied the SAT and distilled the whole SAT math section into 59 concepts — the specific concepts the test actually tests, in the order the test asks them. The SAT isn't just a regular test; it's a smart test: it returns to the same concepts again and again, dressed in new costumes. The two-page concept summary, the guide, and the workshops are built on those same 59 concepts — and the free assessment samples all 59 of them — so a student always knows exactly where they stand.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>Is the free two-page concept summary really free?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>Yes. Every formula that matters, on two printable pages — it's the map for the whole test. Print it and practice beside it. It also comes free with your Step 1 assessment analysis. The form just asks for an email so it can send you the file — no card, no catch.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>What do I get from the free assessment?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>A predicted score range for your teen's SAT math score, plus one full comprehensive concept analysis, emailed when your teen finishes: all 59 concepts accounted for — which concepts are solid, and exactly which concepts to focus on, in the order to fix them, each with what their wrong answers revealed. Attached is the free two-page concept summary — every formula that matters. It's yours to use with us, with another tutor, or on your own.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>Can my teen pause the assessment and come back?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>Yes — it's fully self-paced, with no hard timer and no clock running out. The 22 questions take about 30 minutes in one sitting, but there's no need to do them in one sitting: start now, pause anytime, and come back and finish — progress is saved against the email you start with, so if it takes two days, that's fine. The full analysis arrives when the last question is answered.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>Is anything for sale on this site right now?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>Yes — the SAT Math Academy is open for enrollment with a 3-day free trial. The Guide and the Desmos course are available by direct link.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>Will this predict my teen's SAT score?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>Yes — a range, not a single number: where your teen's SAT math score (out of 800) most likely sits right now. And the range comes with something more useful: the named list of the exact concepts and topics costing them points, in the order to fix them, based on which wrong answers they picked. Every wrong answer on it was built to expose one specific trap — that's how 22 questions can read all 59 concepts.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>Are purchases refundable?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>All purchases are non-refundable. We care about the success of your child, and we will do everything we can to make sure you enjoy your experience and your child gets the proper care they deserve — if something isn't working for your family, email us and we will work with you.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>Still have questions on how you can improve your child's score?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>Email us at outscoremath@gmail.com — we will respond within 24 to 48 hours.</p></div>
+            </div>
+          </div>
+          <p class="below-faq"><a href="#assessment">Take the free assessment</a> and claim your <a href="#free">free two-page guide</a>.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ================= GUIDE VIEW ================= -->
+    <main id="view-guide" hidden>
+      <div class="wrap">
+        <div class="guide-hero">
+          <p class="kicker">THE COMPLETE SAT MATH PDF GUIDE</p>
+          <h1>The whole SAT, in one PDF.</h1>
+          <p class="g-intro">Every concept, taught with the why — a small academy in your hands. Download it, keep it on your phone, and work through the test one concept at a time.</p>
+        </div>
+        <div class="guide-sec">
+          <h2>What’s inside</h2>
+          <ul class="inside-list">
+            <li><span class="ck" aria-hidden="true">✓</span><span>59 concepts explained step by step</span></li>
+            <li><span class="ck" aria-hidden="true">✓</span><span>235 worked examples</span></li>
+            <li><span class="ck" aria-hidden="true">✓</span><span>295 practice questions with work space</span></li>
+            <li><span class="ck" aria-hidden="true">✓</span><span>Step-by-step solutions</span></li>
+            <li><span class="ck" aria-hidden="true">✓</span><span>Desmos Moves</span></li>
+            <li><span class="ck" aria-hidden="true">✓</span><span>Top Traps</span></li>
+            <li><span class="ck" aria-hidden="true">✓</span><span>“Do I Know It?” refresher</span></li>
+          </ul>
+        </div>
+        <div class="guide-sec">
+          <h2>Take a look inside</h2>
+          <div class="sample-card">
+            <p class="s-tag">SAMPLE PAGE</p>
+            <h3>Linear equations — worked example</h3>
+            <p>Solve 2x + 5 = 17.
+
+Step 1 — undo the +5: 2x = 12.
+Step 2 — undo the ×2: x = 6.
+Check: 2(6) + 5 = 17.
+
+Why it works: an equation stays balanced when you do the same thing to both sides.</p>
+          </div>
+          <div class="sample-card blurred">
+            <p class="s-tag">PREVIEW — BLURRED</p>
+            <h3>Top Traps — sign errors</h3>
+            <p>The most common lost points in SAT math are sign slips...
+
+Trap 1 — distributing a minus across a bracket...
+
+Trap 2 — moving a term across the equals sign...</p>
+          </div>
+          <div class="sample-card greyed">
+            <p class="s-tag">PREVIEW — GREYED</p>
+            <h3>“Do I Know It?” — Quadratics refresher</h3>
+            <p>Can you factor x² + 5x + 6 without looking?
+
+Can you find the vertex of a parabola from its equation?
+
+Flip back to the concept page if any answer is a no.</p>
+          </div>
+        </div>
+        <div class="guide-buy">
+          <p class="gb-title">The Complete SAT Math PDF Guide — $37</p>
+          <p class="gb-sub">One-time · a PDF guide, emailed to you. Yours to keep.</p>
+          <button type="button" class="btn-primary" id="guide-buy-btn" style="border-radius:10px">Get the Guide — $37</button>
+          <p class="gb-note">Joining the Academy? The expanded $37 Guide is included free with any Academy plan. See <a href="/#products">SAT Math Academy</a>.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- ================= JOIN VIEW ================= -->
+    <main id="view-join" hidden>
+      <div class="join-wrap">
+        <h1>Join SAT Math Academy</h1>
+        <p>You're one step away. We save your details first, then show you what's inside and the plans.</p>
+        <div id="join-step1">
+          <form id="join-form" novalidate>
+            <label for="j-name">Your name</label>
+            <input id="j-name" type="text" autocomplete="name" />
+            <label for="j-email">Email address</label>
+            <input id="j-email" type="email" autocomplete="email" />
+            <label for="j-phone">Phone number</label>
+            <input id="j-phone" type="tel" autocomplete="tel" />
+            <label for="j-date">Student's SAT test date</label>
+            <select id="j-date"><option value="">Choose a test date</option><option value="March 6, 2027">March 6, 2027</option><option value="May 1, 2027">May 1, 2027</option><option value="June 5, 2027">June 5, 2027</option><option value="August 28, 2027">August 28, 2027</option><option value="September 18, 2027">September 18, 2027</option><option value="October 9, 2027">October 9, 2027</option><option value="November 6, 2027">November 6, 2027</option><option value="December 4, 2027">December 4, 2027</option><option value="March 4, 2028">March 4, 2028</option><option value="May 6, 2028">May 6, 2028</option><option value="June 3, 2028">June 3, 2028</option><option value="Not sure yet">Not sure yet</option></select>
+            <label for="j-grade">Student's grade level</label>
+            <select id="j-grade">
+              <option value="">Choose a grade level</option>
+              <option value="9th">9th</option>
+              <option value="10th">10th</option>
+              <option value="11th">11th</option>
+              <option value="12th">12th</option>
+              <option value="Other">Other</option>
+            </select>
+            <button class="btn-primary" type="submit" style="border-radius:999px">Continue — see what you're getting</button>
+            <p class="join-err" id="join-err" role="alert" hidden></p>
+          </form>
+        </div>
+        <div id="join-step2" hidden>
+          <h2>What you're getting</h2>
+          <ul class="join-stack">
+            <li>✓ Over 11 hours of long-form video lectures and lessons</li>
+            <li>✓ Practice bank — questions for all 59 concepts</li>
+            <li>✓ Every question with a full step-by-step solution</li>
+            <li>✓ Every question mapped to its concept</li>
+            <li>✓ Filter by concept and difficulty — drill exactly your gaps</li>
+            <li>✓ The Complete SAT Math PDF Guide</li>
+            <li>✓ Progress report when you retake the assessment</li>
+            <li>✓ Weekly progress report — practice done, questions right and wrong, and the concepts that still need work</li>
+            <li>✓ One login for the whole family</li>
+          </ul>
+        </div>
+        <div id="join-step3" hidden>
+          <h2>Choose your plan</h2>
+          <p>Every plan starts with a 3-day free trial — $0 charged today. Your plan starts on day 4 if you don't cancel, and it renews automatically until you cancel in your account.</p>
+          <div id="join-plans"></div>
+          <p class="join-note">You can cancel anytime in your account — no call or email needed — and your access continues to the end of the paid period.</p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="f-name">OutScore Math Academy</p>
+        <p>SAT math, one concept at a time — taught clearly, with the why behind every concept, never just the formula. Contact: outscoremath@gmail.com</p>
+        <p>Follow us on social media for free videos every day.</p>
+        <div class="social-links">
+          <a href="https://www.instagram.com/outscoremath" target="_blank" rel="noopener">Instagram — @outscoremath</a>
+          <a href="https://www.youtube.com/@OutScoreMath" target="_blank" rel="noopener">YouTube — @OutScoreMath</a>
+          <a href="https://www.tiktok.com/@outscoremathacademy" target="_blank" rel="noopener">TikTok — @outscoremathacademy</a>
+        </div>
+        <p>© OutScore Math Academy · outscoremath.com</p>
+        <p>From the OutScore Math Team.</p>
+        <p class="fineprint">This site and the guide are not affiliated with or endorsed by the College Board. Test-domain percentages are the College Board's published distribution for the Digital SAT math section. Fall 2027 test dates are anticipated and may move.</p>
+      </div>
+    </footer>
+
+    <div class="bottom-bars">
+      <a class="bb-assess" href="/?assess=1#assessment">Take the free SAT Math Assessment</a>
+      <a class="bb-claim" href="/?claim=1#free">Claim your free two-page summary</a>
+    </div>
+
+    <div id="dialog-root"></div>
+
+    <script src="./fold/assessment-data.js" defer></script>
+    <script src="./fold/fold.js" defer></script>
   </body>
 </html>

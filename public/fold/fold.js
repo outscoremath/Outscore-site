@@ -1,0 +1,903 @@
+/* fold.js — OutScore Math clean fold build, Dec 19, 2026.
+   All client behavior for the folded site in one file: router (/, /guide,
+   /join, /checkout/success), stack + FAQ accordions, claim form, the
+   22-question assessment (restore / run / score / results), join capture,
+   account + cart, and the checkout modal. Every server call uses the exact
+   wire format of the previous build: POST /actions {action, args}. */
+(function () {
+  "use strict";
+
+  /* ---------------- helpers ---------------- */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function postAction(name, args) {
+    var payload = { action: name, args: args || {} };
+    return fetch("/actions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { return (j && j.data) ? j.data : j; })
+      .catch(function (e) { return { ok: false, error: "network error", message: String(e && e.message || e) }; });
+  }
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function fmtDate(d) { return MONTHS[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); }
+  function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+  function fmtUSD(cents) { return "$" + (cents / 100).toFixed(0); }
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  /* ---------------- analytics beacon (replicates overrides34) ---------------- */
+  (function beacon() {
+    try {
+      function getId(key, store) {
+        var v = null;
+        try { v = store.getItem(key); } catch (e) {}
+        if (!v) {
+          v = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+          try { store.setItem(key, v); } catch (e) {}
+        }
+        return v;
+      }
+      var visitorId = getId("os_visitor_id", window.localStorage);
+      var sessionId = getId("os_session_id", window.sessionStorage);
+      function send(event, label, value) {
+        var payload = JSON.stringify({ action: "recordAnalyticsEvent", args: { visitorId: visitorId, sessionId: sessionId, event: event, path: window.location.pathname || "/", label: label || undefined, value: value == null ? undefined : value } });
+        if (navigator.sendBeacon) { navigator.sendBeacon("/actions", new Blob([payload], { type: "application/json" })); return; }
+        fetch("/actions", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true }).catch(function () {});
+        if (typeof window.gtag === "function") { try { window.gtag("event", event, { event_label: label || "" }); } catch (e) {} }
+      }
+      send("pageview");
+      document.addEventListener("click", function (e) {
+        var t = e.target && e.target.closest ? e.target.closest("a, button, [role='button'], input[type='submit']") : null;
+        if (!t) return;
+        var label = (t.getAttribute("aria-label") || t.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80);
+        if (label) send("click", label);
+      });
+      document.addEventListener("submit", function (e) {
+        var f = e.target;
+        var label = f && f.id === "assess-form" ? "assessment submit" : (f ? (f.getAttribute("aria-label") || f.id || "form submit") : "form submit");
+        send("submit", label);
+      });
+      setTimeout(function () { send("engagement-30s", null, 30); }, 30000);
+    } catch (e) {}
+  })();
+
+  /* ---------------- router ---------------- */
+  var path = window.location.pathname;
+  var isGuide = path === "/guide" || path === "/guide/";
+  var isJoin = path === "/join" || path === "/join/";
+  function showView() {
+    var home = $("#view-home"), guide = $("#view-guide"), join = $("#view-join");
+    if (isGuide) {
+      home.hidden = true; join.hidden = true; guide.hidden = false;
+      document.title = "The Complete SAT Math PDF Guide — OutScore Math Academy";
+    } else if (isJoin) {
+      home.hidden = true; guide.hidden = true; join.hidden = false;
+      document.title = "Join — OutScore Math";
+    } else {
+      guide.hidden = true; join.hidden = true; home.hidden = false;
+    }
+    if (isGuide || isJoin) {
+      // Section links must lead back to the homepage from the sub-pages.
+      $$(".main-nav a").forEach(function (a) {
+        var h = a.getAttribute("href");
+        if (h && h.charAt(0) === "#") a.setAttribute("href", "/" + h);
+      });
+      var brand = $(".brand");
+      if (brand) brand.setAttribute("href", "/");
+    }
+  }
+
+  /* ---------------- accordions (stack + FAQ) ---------------- */
+  function wireAccordions() {
+    $$(".stack-head").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var item = btn.closest(".stack-item");
+        var open = item.classList.toggle("open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        btn.querySelector(".chev").textContent = open ? "▴" : "▾";
+      });
+    });
+    $$(".faq-q").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var item = btn.closest(".faq-item");
+        var open = item.classList.toggle("open");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        btn.querySelector(".pm").textContent = open ? "−" : "+";
+      });
+    });
+  }
+
+  /* ---------------- shared form helpers ---------------- */
+  function showErr(id, msg) { var b = $(id); if (b) { b.textContent = msg; b.classList.add("show"); } }
+  function hideErr(id) { var b = $(id); if (b) { b.textContent = ""; b.classList.remove("show"); } }
+  function validPerson(name, email, phone) {
+    if (!name) return "Please add a name so we know who this is for.";
+    if (!EMAIL_RE.test(email)) return "Please enter a valid email address.";
+    if (phone.replace(/\D/g, "").length < 7) return "Please add a valid phone number — at least 7 digits.";
+    return null;
+  }
+
+  /* ---------------- claim form ---------------- */
+  function wireClaim() {
+    var form = $("#claim-form");
+    if (!form) return;
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      hideErr("#claim-err");
+      var name = $("#c-name").value.trim(), email = $("#c-email").value.trim(), phone = $("#c-phone").value.trim();
+      var testDate = $("#c-date").value, target = $("#c-target").value;
+      var bad = validPerson(name, email, phone);
+      if (bad) { showErr("#claim-err", bad); return; }
+      if (!testDate) { showErr("#claim-err", "Please pick the test date."); return; }
+      if (!target) { showErr("#claim-err", "Please pick your target math score."); return; }
+      var btn = form.querySelector("button[type='submit']");
+      btn.disabled = true;
+      postAction("submitLead", { kind: "sheet", name: name, email: email, phone: phone, testDate: testDate, targetScore: parseInt(target, 10) }).then(function (res) {
+        btn.disabled = false;
+        if (!res || res.ok === false) { showErr("#claim-err", "We couldn't save your claim just now — please try again."); return; }
+        $("#claim-ok").classList.add("show");
+        $("#claim-download").classList.add("show");
+        form.hidden = true;
+      });
+    });
+  }
+
+  /* ---------------- assessment ---------------- */
+  var A = null; // {name,email,phone,testDate,targetScore,answers[],current,restored}
+  function domainIndex(c) {
+    if ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 31].indexOf(c) !== -1) return 0;
+    if ((c >= 11 && c <= 30) || c === 57 || c === 58) return 1;
+    if ((c >= 44 && c <= 56) || c === 59) return 2;
+    return 3;
+  }
+  var CHECK_NOTE = "This concept travels with a concept on the same missed question, so it hasn't been proven either — on the real test they show up together. Check it too.";
+  function scoreAssessment(answers) {
+    var Q = window.OS_ASSESSMENT.questions, TITLES = window.OS_ASSESSMENT.titles;
+    var groups = [], score = 0;
+    Q.forEach(function (q, m) {
+      var x = answers[m];
+      if (x === q.correct) { score += 1; return; }
+      if (x === null || x === undefined) return;
+      var h = q.diag[x];
+      if (!h) return;
+      var items = h.concepts.map(function (c) { return { concept: c, kind: "focus", diagnosis: h.text }; });
+      if (!h.noAlso) {
+        var extra = {};
+        if (q.alsoRest) { q.cluster.forEach(function (f) { if (h.concepts.indexOf(f) === -1) extra[f] = 1; }); }
+        (q.alsoAlways || []).forEach(function (f) { if (h.concepts.indexOf(f) === -1) extra[f] = 1; });
+        var sorted = Object.keys(extra).map(Number).sort(function (a, b) { return domainIndex(a) - domainIndex(b) || a - b; });
+        sorted.forEach(function (f) { items.push({ concept: f, kind: "check", diagnosis: CHECK_NOTE }); });
+      }
+      var concepts = items.map(function (i) { return i.concept; });
+      var first = concepts.reduce(function (best, c) { return (domainIndex(c) < domainIndex(best) || (domainIndex(c) === domainIndex(best) && c < best)) ? c : best; }, concepts[0] !== undefined ? concepts[0] : 56);
+      groups.push({ key: [domainIndex(first), first], items: items });
+    });
+    groups.sort(function (a, b) { return a.key[0] - b.key[0] || a.key[1] - b.key[1]; });
+    var byConcept = {}, order = {}, seq = 0;
+    groups.forEach(function (g) { g.items.forEach(function (it) {
+      var cur = byConcept[it.concept];
+      if (!cur || (cur.kind === "check" && it.kind === "focus")) byConcept[it.concept] = it;
+      if (!(it.concept in order)) { /* keep first-seen order below */ }
+    }); });
+    groups.forEach(function (g) { g.items.forEach(function (it) { if (order[it.concept] === undefined) order[it.concept] = seq++; }); });
+    var fixList = Object.keys(byConcept).map(function (k) { return byConcept[k]; })
+      .sort(function (a, b) { return (order[a.concept] || 0) - (order[b.concept] || 0); });
+    var inFix = {};
+    fixList.forEach(function (f) { inFix[f.concept] = 1; });
+    var solid = Object.keys(TITLES).map(Number).filter(function (c) { return !inFix[c]; });
+    return { score: score, fixList: fixList, solid: solid };
+  }
+  function bandLabel(score) {
+    if (score >= 17) return "The foundations are solid.";
+    if (score >= 13) return "Close — with named gaps.";
+    if (score >= 8) return "Real gaps in the core concepts.";
+    return "Start with the foundations.";
+  }
+  function bandDetail(score) {
+    if (score >= 17) return "These questions were built at the hard end — if the traps mostly didn't catch them, what's left is polish, speed, and the harder concepts further down the list of 59.";
+    if (score >= 13) return "A small number of specific concepts are costing questions. They're listed below, and every one is fixable.";
+    if (score >= 8) return "The misses aren't random — they cluster in the concepts the test asks about most. That's actually good news: the fix list is short and ordered.";
+    return "The test's basic moves aren't automatic yet, so harder questions never get a fair chance. We start at the start — that's what the order of the 59 concepts is for.";
+  }
+  var saveTimer = null;
+  function saveProgress(immediate) {
+    if (!A) return;
+    var payload = { name: A.name, email: A.email, phone: A.phone, testDate: A.testDate, answers: A.answers, current: A.current };
+    if (immediate) { postAction("saveAssessmentProgress", payload); return; }
+    if (saveTimer) window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(function () { postAction("saveAssessmentProgress", payload); }, 700);
+  }
+  function renderQuestion() {
+    var Q = window.OS_ASSESSMENT.questions;
+    var runner = $("#assess-runner");
+    var i = A.current, q = Q[i];
+    var answered = A.answers.filter(function (x) { return x !== null && x !== undefined; }).length;
+    var html = "";
+    if (A.restored) {
+      html += '<div class="welcome-back">Welcome back — your saved progress is restored. You\'re on question ' + (i + 1) + ' of 22, with ' + answered + ' answered so far.</div>';
+      A.restored = false;
+    }
+    html += '<p class="q-head">Question ' + (i + 1) + ' of 22 · Topic: ' + esc(q.topic) + '</p>';
+    html += '<p class="q-progress">' + answered + ' of 22 answered · Progress saves automatically as you go — pause anytime and come back with the same email.</p>';
+    if (q.exhibit && window.OS_ASSESSMENT.exhibits[q.exhibit]) {
+      html += '<figure class="q-exhibit">' + window.OS_ASSESSMENT.exhibits[q.exhibit] + '</figure>';
+    }
+    html += '<p class="q-prompt">' + esc(q.prompt) + '</p>';
+    html += '<div class="opts" role="radiogroup" aria-label="Answer choices">';
+    q.options.forEach(function (opt, oi) {
+      html += '<button type="button" class="opt" role="radio" aria-checked="' + (A.answers[i] === oi ? "true" : "false") + '" data-opt="' + oi + '"><span class="letter">' + "ABCD"[oi] + '.</span><span>' + esc(opt) + '</span></button>';
+    });
+    html += '</div>';
+    html += '<div class="q-nav">';
+    if (i > 0) html += '<button type="button" class="btn-ghost" id="q-back">Back</button>';
+    if (i < Q.length - 1) {
+      html += '<button type="button" class="btn-primary" id="q-next" style="margin-top:0">Next question</button>';
+    } else {
+      var allAnswered = A.answers.every(function (x) { return x !== null && x !== undefined; });
+      html += '<button type="button" class="btn-primary" id="q-finish" style="margin-top:0" ' + (allAnswered ? "" : "disabled") + '>See my full analysis</button>';
+    }
+    html += '<button type="button" class="btn-ghost" id="q-pause">Pause — save &amp; come back later</button>';
+    html += '</div>';
+    if (A.answers[i] === null || A.answers[i] === undefined) {
+      html += '<p class="q-hint">Pick an answer to continue — a guess tells us more than a blank.</p>';
+    }
+    if (i === Q.length - 1 && A.answers.some(function (x) { return x === null || x === undefined; })) {
+      html += '<p class="q-hint">Some questions are still unanswered — use Back to reach them. The full analysis needs all 22.</p>';
+    }
+    html += '<div class="form-err" id="runner-err" role="alert"></div>';
+    runner.innerHTML = html;
+    $$(".opt", runner).forEach(function (b) {
+      b.addEventListener("click", function () {
+        A.answers[i] = parseInt(b.getAttribute("data-opt"), 10);
+        saveProgress(false);
+        renderQuestion();
+      });
+    });
+    var back = $("#q-back"), next = $("#q-next"), fin = $("#q-finish"), pause = $("#q-pause");
+    if (back) back.addEventListener("click", function () { A.current = Math.max(0, A.current - 1); saveProgress(false); renderQuestion(); });
+    if (next) next.addEventListener("click", function () { A.current = Math.min(21, A.current + 1); saveProgress(false); renderQuestion(); });
+    if (pause) pause.addEventListener("click", function () {
+      saveProgress(true);
+      $("#assess-runner").hidden = true;
+      $("#assess-start-box").hidden = false;
+      $("#assessment").scrollIntoView();
+    });
+    if (fin) fin.addEventListener("click", submitResults);
+  }
+  function submitResults() {
+    var E = scoreAssessment(A.answers);
+    var payload = { name: A.name, email: A.email, phone: A.phone, testDate: A.testDate, score: E.score, missedRules: E.fixList.map(function (f) { return f.concept; }), fixList: E.fixList };
+    if (A.targetScore) payload.targetScore = A.targetScore;
+    postAction("submitAssessment", payload).then(function (res) {
+      if (!res || res.ok === false) {
+        showErr("#runner-err", (res && (res.message || res.error)) || "We couldn't save your result — your answers are still on screen.");
+        return;
+      }
+      renderResults(E);
+    });
+  }
+  function renderResults(E) {
+    var TITLES = window.OS_ASSESSMENT.titles;
+    $("#assess-runner").hidden = true;
+    var box = $("#assess-results");
+    var html = '<p class="r-eyebrow">Your full comprehensive concept analysis</p>';
+    html += '<h3 class="r-score">' + E.score + ' out of 22 — ' + esc(bandLabel(E.score)) + '</h3>';
+    html += '<p>' + esc(A.name ? A.name + ", your" : "Your") + ' complete analysis — covering all 59 concepts — is on its way to ' + esc(A.email || "your inbox") + ', together with your predicted score range and the free two-page concept summary — every formula that matters, like a cheat sheet to study beside.</p>';
+    html += '<p>' + esc(bandDetail(E.score)) + '</p>';
+    if (E.fixList.length === 0) {
+      html += '<div class="all-solid">None of the traps caught you — every one of the 59 concepts came back solid on this check. What\'s left is polish, speed, and going deeper: the full summary attached to your email is the map.</div>';
+    } else {
+      html += '<h4 style="margin:20px 0 0;font-size:17px">Concepts to focus on — in the order to fix them</h4>';
+      html += '<p style="font-size:14.5px;color:var(--dim);margin:5px 0 0">So study time goes only to what\'s actually needed — no wasted time. Entries marked “check this one too” travel with a missed concept on the same question, so they haven\'t been proven either.</p>';
+      E.fixList.forEach(function (f, idx) {
+        html += '<div class="fix-item"><p class="f-title">' + (idx + 1) + '. Concept ' + f.concept + ' — ' + esc(TITLES[f.concept] || "") + (f.kind === "check" ? '<span class="check-badge">same question — check this one too</span>' : '') + '</p><p class="f-diag">' + esc(f.diagnosis) + '</p></div>';
+      });
+    }
+    html += '<details class="solid"><summary>Concepts that came back solid — ' + E.solid.length + ' of the 59</summary>';
+    if (E.solid.length === 0) {
+      html += '<p style="font-size:14.5px;color:var(--dim)">None of the 59 came back fully solid this time — that\'s what the fix list above is for, and it is ordered so the highest-value concepts come first.</p>';
+    } else {
+      html += '<ul>' + E.solid.map(function (c) { return '<li>Concept ' + c + ' — ' + esc(TITLES[c] || "") + '</li>'; }).join("") + '</ul>';
+    }
+    html += '</details>';
+    html += '<p style="font-size:14.5px;color:var(--dim)">This check names the concepts it can prove something about — all 59 of them. A few rest on a single step inside one question rather than a trap of their own; on your list those are marked “check this one too.”</p>';
+    html += '<p style="font-size:14.5px;color:var(--dim)">This was 22 questions — the hard versions. It doesn\'t measure everything — it finds the leaks that cost the most, first.</p>';
+    html += '<div class="next-step"><p class="ns-title">Your next step — all free</p><p class="ns-body">Your email carries this same full analysis and your predicted score range, with the free two-page concept summary attached — every formula that matters. Work the fix list one concept at a time, in order. Follow us on social media for free videos every day.</p><a class="btn-bright" href="#free">Get the free concept summary</a></div>';
+    box.innerHTML = html;
+    box.hidden = false;
+    box.scrollIntoView();
+  }
+  function wireAssessment() {
+    var form = $("#assess-form");
+    if (!form) return;
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      hideErr("#assess-err");
+      var name = $("#a-name").value.trim(), email = $("#a-email").value.trim(), phone = $("#a-phone").value.trim();
+      var testDate = $("#a-date").value, target = $("#a-target").value;
+      if (!name) { showErr("#assess-err", "Add a name first — the analysis is addressed to them."); return; }
+      var bad = validPerson(name, email, phone);
+      if (bad) { showErr("#assess-err", bad); return; }
+      if (!testDate) { showErr("#assess-err", "Please pick the SAT test date."); return; }
+      if (!target) { showErr("#assess-err", "Please pick your target math score."); return; }
+      var btn = form.querySelector("button[type='submit']");
+      btn.disabled = true;
+      postAction("getAssessmentProgress", { email: email }).then(function (res) {
+        btn.disabled = false;
+        var answers = [], current = 0, restored = false;
+        if (res && res.found && Array.isArray(res.answers) && res.answers.some(function (x) { return x !== null && x !== undefined; })) {
+          answers = res.answers.slice(0, 22);
+          while (answers.length < 22) answers.push(null);
+          current = Math.min(21, Math.max(0, res.current || 0));
+          restored = true;
+        } else {
+          for (var i = 0; i < 22; i++) answers.push(null);
+        }
+        A = { name: name, email: email, phone: phone, testDate: testDate, targetScore: parseInt(target, 10), answers: answers, current: current, restored: restored };
+        $("#assess-start-box").hidden = true;
+        $("#assess-results").hidden = true;
+        var runner = $("#assess-runner");
+        runner.hidden = false;
+        renderQuestion();
+        runner.scrollIntoView();
+      });
+    });
+  }
+
+  /* ---------------- join page ---------------- */
+  var JOIN_PLANS = [
+    { key: "monthly", label: "Monthly", price: "$49", per: "per month", detail: "$49 every month" },
+    { key: "quarterly", label: "Every 3 months", price: "$99", per: "every 3 months", detail: "$99 every 3 months" },
+    { key: "semiannual", label: "Every 6 months", price: "$149", per: "every 6 months", detail: "$149 every 6 months" },
+    { key: "annual", label: "1 year", price: "$199", per: "per year", detail: "$199 for 1 year" }
+  ];
+  var joinCaptured = null;
+  function wireJoin() {
+    var form = $("#join-form");
+    if (!form) return;
+    var pc = $("#join-plans");
+    JOIN_PLANS.forEach(function (p) {
+      var card = document.createElement("div");
+      card.className = "join-plan";
+      card.innerHTML = '<div class="jp-label">' + esc(p.label) + '</div><div class="jp-price">' + esc(p.price) + ' <span>' + esc(p.per) + '</span></div><p class="jp-detail">' + esc(p.detail) + '</p>';
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-primary";
+      btn.style.borderRadius = "999px";
+      btn.textContent = "Start my 3-day free trial";
+      btn.addEventListener("click", function () { openCheckout({ product: "academy", plan: p.key, upsell: null, email: joinCaptured ? joinCaptured.email : null }); });
+      card.appendChild(btn);
+      pc.appendChild(card);
+    });
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var err = $("#join-err");
+      function fail(msg) { err.hidden = false; err.textContent = msg; }
+      err.hidden = true;
+      var name = $("#j-name").value.trim(), email = $("#j-email").value.trim(), phone = $("#j-phone").value.trim();
+      var testDate = $("#j-date").value, grade = $("#j-grade").value;
+      if (!name || !email || !phone || !testDate || !grade) { fail("Please fill in every field so we can save your details."); return; }
+      if (!EMAIL_RE.test(email)) { fail("Please enter a valid email address."); return; }
+      var btn = form.querySelector("button[type='submit']");
+      btn.disabled = true;
+      postAction("submitLead", { kind: "join", name: name, email: email, phone: phone, testDate: testDate, grade: grade, source: "join" }).then(function (res) {
+        btn.disabled = false;
+        if (!res || res.ok === false) { fail("We couldn't save your details just now — please try again."); return; }
+        joinCaptured = { name: name, email: email, phone: phone, testDate: testDate, grade: grade };
+        try { sessionStorage.setItem("os_join_email", email); } catch (e) {}
+        $("#join-step1").hidden = true;
+        $("#join-step2").hidden = false;
+        $("#join-step3").hidden = false;
+        window.scrollTo(0, 0);
+      });
+    });
+  }
+
+  /* ---------------- account ---------------- */
+  function getAccount() {
+    try { var v = localStorage.getItem("os-account"); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+  }
+  function setAccount(a) {
+    try {
+      if (a) localStorage.setItem("os-account", JSON.stringify(a)); else localStorage.removeItem("os-account");
+    } catch (e) {}
+    refreshAccountUI();
+    refreshCartBadge();
+  }
+  function refreshAccountUI() {
+    var dot = $("#signed-dot");
+    if (dot) dot.hidden = !getAccount();
+  }
+
+  /* ---------------- cart ---------------- */
+  var GUIDE_ITEM = { packageKey: "guide", packageTitle: "The Complete SAT Math PDF Guide", priceLabel: "$37 one-time", priceCents: 3700 };
+  function getGuestCart() {
+    try { var v = localStorage.getItem("os-guest-cart"); return v ? JSON.parse(v) : []; } catch (e) { return []; }
+  }
+  function setGuestCart(items) {
+    try { localStorage.setItem("os-guest-cart", JSON.stringify(items)); } catch (e) {}
+    refreshCartBadge();
+  }
+  function cartCount() {
+    var a = getAccount();
+    if (a && a._cartCount !== undefined) return a._cartCount;
+    return getGuestCart().length;
+  }
+  function refreshCartBadge() {
+    var badge = $("#cart-badge");
+    if (!badge) return;
+    var a = getAccount();
+    if (a) {
+      postAction("getCart", { accountId: a.id }).then(function (res) {
+        var n = res && res.items ? res.items.length : 0;
+        badge.textContent = n; badge.hidden = n === 0;
+      });
+    } else {
+      var n = getGuestCart().length;
+      badge.textContent = n; badge.hidden = n === 0;
+    }
+  }
+  function addGuideToCart(done) {
+    var a = getAccount();
+    if (a) {
+      postAction("addToCart", { accountId: a.id, packageKey: GUIDE_ITEM.packageKey, packageTitle: GUIDE_ITEM.packageTitle, priceLabel: GUIDE_ITEM.priceLabel }).then(function () { refreshCartBadge(); done && done(); });
+    } else {
+      var items = getGuestCart();
+      if (!items.some(function (i) { return i.packageKey === GUIDE_ITEM.packageKey; })) { items.push(GUIDE_ITEM); setGuestCart(items); }
+      refreshCartBadge();
+      done && done();
+    }
+  }
+
+  /* ---------------- dialogs ---------------- */
+  var dialogRoot = null;
+  function openDialog(html, label) {
+    closeDialog();
+    dialogRoot = $("#dialog-root");
+    var ov = document.createElement("div");
+    ov.className = "overlay";
+    ov.innerHTML = '<div class="dialog" role="dialog" aria-modal="true" aria-label="' + esc(label || "Dialog") + '"><button type="button" class="close-x" aria-label="Close">×</button><div class="dialog-body"></div></div>';
+    ov.addEventListener("click", function (ev) { if (ev.target === ov) closeDialog(); });
+    $(".close-x", ov).addEventListener("click", closeDialog);
+    $(".dialog-body", ov).innerHTML = html;
+    dialogRoot.appendChild(ov);
+    return $(".dialog-body", ov);
+  }
+  function closeDialog() {
+    var r = $("#dialog-root");
+    if (r) r.innerHTML = "";
+  }
+
+  function openAccountDialog() {
+    var a = getAccount();
+    if (a) {
+      var body = openDialog(
+        '<h2>My account</h2>' +
+        '<p><strong>' + esc(a.name) + '</strong><br>' + esc(a.email) + '<br>Access: ' + esc(a.access || "Free account") + '</p>' +
+        '<button type="button" class="btn-secondary" id="acct-purchases">Purchases &amp; subscription</button>' +
+        '<button type="button" class="btn-secondary" id="acct-logout">Log out</button>',
+        "My account");
+      $("#acct-purchases", body).addEventListener("click", function () { openPurchases(a.email); });
+      $("#acct-logout", body).addEventListener("click", function () { setAccount(null); closeDialog(); });
+      return;
+    }
+    var body2 = openDialog(
+      '<h2>Log in or create a free account</h2>' +
+      '<p>A free account saves your cart and your purchases. It does not unlock paid content by itself.</p>' +
+      '<div id="acct-msg"></div>' +
+      '<label for="acct-name">Name (only for a new account)</label>' +
+      '<input id="acct-name" type="text" autocomplete="name" />' +
+      '<label for="acct-email">Email address</label>' +
+      '<input id="acct-email" type="email" autocomplete="email" />' +
+      '<label for="acct-pass">Password</label>' +
+      '<input id="acct-pass" type="password" autocomplete="current-password" />' +
+      '<div style="margin-top:14px">' +
+      '<button type="button" class="btn-secondary" id="acct-login">Log in</button>' +
+      '<button type="button" class="btn-secondary" id="acct-create">Create free account</button>' +
+      '</div>',
+      "Log in or create a free account");
+    function msg(t, isErr) { $("#acct-msg", body2).innerHTML = '<div class="' + (isErr ? "err-box" : "note-box") + '">' + esc(t) + '</div>'; }
+    function finish(res) {
+      if (res && res.ok && res.account) {
+        setAccount(res.account);
+        // Merge any guest cart into the account cart.
+        var guest = getGuestCart();
+        if (guest.length) {
+          var chain = Promise.resolve();
+          guest.forEach(function (gi) {
+            chain = chain.then(function () { return postAction("addToCart", { accountId: res.account.id, packageKey: gi.packageKey, packageTitle: gi.packageTitle, priceLabel: gi.priceLabel }); });
+          });
+          chain.then(function () { setGuestCart([]); refreshCartBadge(); });
+        }
+        closeDialog();
+        var pending = readPending();
+        if (pending) { clearPending(); removeFloatContinue(); openCheckout(pending); }
+      } else {
+        msg((res && res.error) || "That didn't work — please try again.", true);
+      }
+    }
+    $("#acct-login", body2).addEventListener("click", function () {
+      var email = $("#acct-email", body2).value.trim(), pass = $("#acct-pass", body2).value;
+      if (!EMAIL_RE.test(email) || !pass) { msg("Enter your email and password to log in.", true); return; }
+      postAction("logIn", { email: email, password: pass }).then(finish);
+    });
+    $("#acct-create", body2).addEventListener("click", function () {
+      var name = $("#acct-name", body2).value.trim(), email = $("#acct-email", body2).value.trim(), pass = $("#acct-pass", body2).value;
+      if (!name) { msg("Add your name to create the free account.", true); return; }
+      if (!EMAIL_RE.test(email)) { msg("Enter a valid email address.", true); return; }
+      if (!pass || pass.length < 6) { msg("Choose a password of at least 6 characters.", true); return; }
+      postAction("createAccount", { name: name, email: email, password: pass }).then(finish);
+    });
+  }
+
+  function openCartDialog() {
+    var a = getAccount();
+    function render(items) {
+      var html = '<h2>Your cart</h2>';
+      if (!items.length) {
+        html += '<p>Your cart is empty.</p>';
+        openDialog(html, "Your cart");
+        return;
+      }
+      var total = 0;
+      items.forEach(function (it) {
+        total += it.priceCents || 0;
+        html += '<div class="cart-item"><div><div class="ci-title">' + esc(it.packageTitle) + '</div><div class="ci-price">' + esc(it.priceLabel) + '</div></div>' +
+          '<button type="button" class="btn-secondary" data-remove="' + esc(it.id !== undefined ? it.id : it.packageKey) + '">Remove</button></div>';
+      });
+      if (total > 0) html += '<p class="cart-total">Total: ' + fmtUSD(total) + '</p>';
+      html += '<div style="margin-top:12px"><button type="button" class="btn-secondary" id="cart-checkout">Check out</button>';
+      if (!a) html += '<button type="button" class="btn-secondary" id="cart-checkout-guest">Check out as guest</button>';
+      html += '</div>';
+      var body = openDialog(html, "Your cart");
+      $$("[data-remove]", body).forEach(function (b) {
+        b.addEventListener("click", function () {
+          var key = b.getAttribute("data-remove");
+          if (a) {
+            postAction("removeFromCart", { accountId: a.id, itemId: parseInt(key, 10) }).then(function () { refreshCartBadge(); openCartDialog(); });
+          } else {
+            setGuestCart(getGuestCart().filter(function (i) { return i.packageKey !== key; }));
+            openCartDialog();
+          }
+        });
+      });
+      function goCheckout() {
+        var hasGuide = items.some(function (i) { return i.packageKey === "guide"; });
+        closeDialog();
+        if (hasGuide) openCheckout({ product: "guide", plan: null, upsell: null, email: a ? a.email : null });
+      }
+      var co = $("#cart-checkout", body); if (co) co.addEventListener("click", goCheckout);
+      var cg = $("#cart-checkout-guest", body); if (cg) cg.addEventListener("click", goCheckout);
+    }
+    if (a) {
+      postAction("getCart", { accountId: a.id }).then(function (res) {
+        var items = (res && res.items ? res.items : []).map(function (it) {
+          return { id: it.id, packageKey: it.packageKey, packageTitle: it.packageTitle, priceLabel: it.priceLabel, priceCents: it.packageKey === "guide" ? 3700 : 0 };
+        });
+        render(items);
+      });
+    } else {
+      render(getGuestCart());
+    }
+  }
+
+  /* ---------------- checkout (replicates overrides35) ---------------- */
+  var TRIAL_DAYS = 3;
+  var PLANS = {
+    monthly:    { key: "monthly",    label: "Monthly",         amount: 4900,  every: "month",     per: "$49/month" },
+    quarterly:  { key: "quarterly",  label: "Every 3 months",  amount: 9900,  every: "3 months",  per: "$99 every 3 months" },
+    semiannual: { key: "semiannual", label: "Every 6 months",  amount: 14900, every: "6 months",  per: "$149 every 6 months" },
+    annual:     { key: "annual",     label: "Every 12 months", amount: 19900, every: "12 months", per: "$199 every 12 months" }
+  };
+  var UPSELL = {
+    monthly:   { plan: "monthly",   extra: 1200, total: 4900, firstLabel: "first month $12" },
+    quarterly: { plan: "quarterly", extra: 6200, total: 9900, firstLabel: "first 3 months $62" }
+  };
+  var currentSel = null;
+  function storePending(sel) { try { sessionStorage.setItem("os35-pending", JSON.stringify(sel)); } catch (e) {} }
+  function readPending() { try { var v = sessionStorage.getItem("os35-pending"); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function clearPending() { try { sessionStorage.removeItem("os35-pending"); } catch (e) {} }
+  function planSummary(sel) {
+    if (sel.product === "academy") { var p = PLANS[sel.plan]; return "SAT Math Academy — " + esc(p.label) + " · " + fmtUSD(p.amount) + " every " + esc(p.every); }
+    if (sel.product === "guide" && sel.upsell) { var u = UPSELL[sel.upsell]; return "Guide $37 + Academy " + esc(u.firstLabel) + " — " + fmtUSD(u.total) + " today"; }
+    if (sel.product === "guide") { return "The Complete SAT Math PDF Guide — $37 one-time"; }
+    return "Desmos Course — price coming soon";
+  }
+  function disclosureHTML(sel) {
+    var start = fmtDate(addDays(new Date(), TRIAL_DAYS));
+    if (sel.product === "academy") {
+      var p = PLANS[sel.plan];
+      return "<strong>Before you pay, please read this.</strong><br>" +
+        "You get <strong>3 days free</strong>. You pay <strong>$0 today</strong>. " +
+        "A card is required now, through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link).<br>" +
+        "If you do not cancel, your " + esc(p.label) + " plan starts on <strong>" + start + "</strong> and you will be charged <strong>" + fmtUSD(p.amount) + "</strong>. " +
+        "It <strong>renews automatically every " + esc(p.every) + "</strong> at " + fmtUSD(p.amount) + " until you cancel.<br>" +
+        "To cancel, go to <strong>your account &gt; Purchases &amp; subscription &gt; Cancel</strong> — no call or email needed. " +
+        "If you cancel during the 3-day free trial, you pay nothing. If you cancel later, your access continues until the end of the period you have already paid for.";
+    }
+    if (sel.product === "guide" && sel.upsell) {
+      var u = UPSELL[sel.upsell]; var up = PLANS[u.plan];
+      return "<strong>Before you pay, please read this.</strong><br>" +
+        "One-time payment of <strong>" + fmtUSD(u.total) + "</strong> today: the Guide ($37) plus the Academy " + esc(u.firstLabel) + ". " +
+        "After that first period, the Academy <strong>renews automatically at " + fmtUSD(up.amount) + " every " + esc(up.every) + "</strong> until you cancel. " +
+        "The upsell first period is already discounted, so the 3-day free trial does not apply to it.<br>" +
+        "To cancel the Academy, go to <strong>your account &gt; Purchases &amp; subscription &gt; Cancel</strong> — no call or email needed. " +
+        "If you cancel, your Academy access continues until the end of the period you have already paid for. The Guide is yours to keep.";
+    }
+    if (sel.product === "guide") {
+      return "<strong>Before you pay, please read this.</strong><br>" +
+        "One-time payment of <strong>$37</strong> for The Complete SAT Math PDF Guide. This is <strong>not a subscription</strong> and it does not renew. " +
+        "The Guide unlocks Guide-only access in your Academy account; it does not unlock the full Academy. Payment is through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link).";
+    }
+    return "";
+  }
+  function payButtonLabel(sel) {
+    if (sel.product === "academy") {
+      var p = PLANS[sel.plan];
+      return "Start my 3-day free trial — I agree to pay " + p.per + " starting " + fmtDate(addDays(new Date(), TRIAL_DAYS)) + ", renewing automatically until I cancel in my account";
+    }
+    if (sel.product === "guide" && sel.upsell) {
+      var u = UPSELL[sel.upsell]; var up = PLANS[u.plan];
+      return "Pay " + fmtUSD(u.total) + " today — Guide $37 + Academy " + esc(u.firstLabel) + "; then " + fmtUSD(up.amount) + " every " + esc(up.every) + " until I cancel in my account";
+    }
+    if (sel.product === "guide") { return "Pay $37 — one-time payment for the Guide"; }
+    return "Continue";
+  }
+  function openCheckout(sel) {
+    currentSel = sel;
+    renderPlanStep();
+  }
+  function renderPlanStep() {
+    var sel = currentSel;
+    var html = '<p class="steps-line">Step 1 of 3 · Choose your plan</p>';
+    if (sel.product === "academy") {
+      html += "<h2>Start your 3-day free trial</h2><p>Choose a plan. You pay $0 today and your card is required now. Your plan starts on " + fmtDate(addDays(new Date(), TRIAL_DAYS)) + " if you do not cancel.</p>";
+      Object.keys(PLANS).forEach(function (k) {
+        var p = PLANS[k];
+        html += '<button type="button" class="plan-btn" data-plan="' + k + '" aria-checked="' + (sel.plan === k) + '"><b>' + esc(p.label) + '</b> — ' + fmtUSD(p.amount) + ' every ' + esc(p.every) + '</button>';
+      });
+      html += '<button type="button" class="btn-secondary" data-next="account">Continue</button>';
+    } else if (sel.product === "guide") {
+      html += "<h2>The Complete SAT Math PDF Guide — $37</h2><p>One-time payment. The Guide unlocks Guide-only access in your Academy account.</p>";
+      html += "<h3>Add the Academy at checkout?</h3>";
+      html += '<button type="button" class="plan-btn" data-upsell="" aria-checked="' + (!sel.upsell) + '"><b>Guide only</b> — $37 today</button>';
+      html += '<button type="button" class="plan-btn" data-upsell="monthly" aria-checked="' + (sel.upsell === "monthly") + '"><b>Add the Academy — first month $12 more</b> — $49 today, then $49/month</button>';
+      html += '<button type="button" class="plan-btn" data-upsell="quarterly" aria-checked="' + (sel.upsell === "quarterly") + '"><b>Add the Academy — first 3 months $62 more</b> — $99 today, then $99 every 3 months</button>';
+      html += '<button type="button" class="btn-secondary" data-next="account">Continue</button>';
+    } else {
+      html += "<h2>Desmos Course</h2><p>The Desmos course price has not been set yet. The owner sets the final price after reviewing the finished course. Checkout for the Desmos course opens when the price is set.</p>";
+      html += '<button type="button" class="btn-secondary" data-close="1">Close</button>';
+    }
+    var body = openDialog(html, "Checkout");
+    $$("[data-plan]", body).forEach(function (b) { b.addEventListener("click", function () { currentSel.plan = b.getAttribute("data-plan"); renderPlanStep(); }); });
+    $$("[data-upsell]", body).forEach(function (b) { b.addEventListener("click", function () { currentSel.upsell = b.getAttribute("data-upsell") || null; renderPlanStep(); }); });
+    $$("[data-next]", body).forEach(function (b) { b.addEventListener("click", renderAccountStep); });
+    $$("[data-close]", body).forEach(function (b) { b.addEventListener("click", closeDialog); });
+  }
+  function renderAccountStep() {
+    var a = getAccount();
+    var html = '<p class="steps-line">Step 2 of 3 · Your account</p><h2>Your OutScore account</h2>' +
+      '<p>Your purchase is linked to your OutScore account email, so the owner can set your Academy access for it. ' +
+      'Use the same email for your account and for this purchase.</p>';
+    if (a) {
+      html += '<p><strong>You are signed in.</strong> Continue to the payment step.</p>';
+      html += '<button type="button" class="btn-secondary" data-next="payment">Continue to payment</button>';
+    } else {
+      html += '<div class="note-box">If you do not have an OutScore account yet, create your free account first. ' +
+        'This checkout will wait for you — use the button below, create your account in the site’s own form, then come back here with the “Continue to checkout” button.</div>' +
+        '<button type="button" class="btn-secondary" id="co-create">Create your free account</button>' +
+        '<button type="button" class="btn-secondary" data-next="payment">I already have an account — continue</button>';
+    }
+    html += '<div id="co-acct-msg"></div>';
+    html += '<button type="button" class="btn-secondary" data-back="plan">Back</button>';
+    var body = openDialog(html, "Checkout");
+    var createBtn = $("#co-create", body);
+    if (createBtn) createBtn.addEventListener("click", function () {
+      storePending(currentSel);
+      closeDialog();
+      showFloatContinue();
+      openAccountDialog();
+    });
+    $$("[data-next]", body).forEach(function (b) { b.addEventListener("click", renderPaymentStep); });
+    $$("[data-back]", body).forEach(function (b) { b.addEventListener("click", renderPlanStep); });
+  }
+  function renderPaymentStep() {
+    var sel = currentSel;
+    var html = '<p class="steps-line">Step 3 of 3 · Payment</p><h2>Payment</h2>' +
+      '<p><strong>' + planSummary(sel) + '</strong></p>' +
+      '<label for="co-email">Email for this purchase</label>' +
+      '<input id="co-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(sel.email || (getAccount() ? getAccount().email : "")) + '" />' +
+      '<div class="disclosure">' + disclosureHTML(sel) + '</div>' +
+      '<button type="button" class="pay-btn" id="co-pay">' + esc(payButtonLabel(sel)) + '</button>' +
+      '<p style="font-size:13px;color:#5a6478">Secure checkout by Stripe. We accept cards, PayPal, Apple Pay, Google Pay and Link (the payment methods enabled on the Stripe account).</p>' +
+      '<div id="co-pay-msg"></div>' +
+      '<button type="button" class="btn-secondary" data-back="account">Back</button>';
+    var body = openDialog(html, "Checkout");
+    $$("[data-back]", body).forEach(function (b) { b.addEventListener("click", renderAccountStep); });
+    $("#co-pay", body).addEventListener("click", function () {
+      var email = ($("#co-email", body).value || "").trim();
+      var msg = $("#co-pay-msg", body);
+      if (!EMAIL_RE.test(email)) { msg.innerHTML = '<div class="err-box">Enter the email for this purchase so we can link it to your account.</div>'; return; }
+      var btn = $("#co-pay", body);
+      btn.disabled = true;
+      btn.textContent = "Opening secure checkout…";
+      postAction("createCheckoutSession", {
+        product: sel.product,
+        plan: sel.plan || null,
+        upsell: sel.upsell || null,
+        email: email,
+        success_url: location.origin + "/checkout/success?session_id={CHECKOUT_SESSION_ID}",
+        cancel_url: location.origin + "/?checkout=cancelled"
+      }).then(function (res) {
+        if (res && res.ok && res.url) { location.href = res.url; return; }
+        btn.disabled = false;
+        btn.textContent = payButtonLabel(sel);
+        if (res && res.error === "stripe_not_configured") {
+          msg.innerHTML = '<div class="note-box"><strong>Card payments are being connected.</strong><br>' +
+            'Stripe is the payment processor, and the owner is setting up the Stripe account and test keys. ' +
+            'No card was charged and no payment was taken. Your plan is saved here; ' +
+            'secure Stripe checkout (cards, PayPal, Apple Pay, Google Pay and Link) opens as soon as the keys are in. ' +
+            'If you already paid by another route, the owner can link your purchase from your email in the Academy Instructor view.</div>';
+          return;
+        }
+        msg.innerHTML = '<div class="err-box">Checkout could not be opened. ' + esc((res && res.message) || (res && res.error) || "Please try again.") + '</div>';
+      });
+    });
+  }
+
+  /* ---------------- purchases & receipt (replicates overrides35) ---------------- */
+  function orderBoxHTML(o, email, withCancel) {
+    var renewal = o.next_renewal ? fmtDate(new Date(o.next_renewal)) : "";
+    var html = '<div class="order-box"><p><strong>' + esc(o.product_label || o.product) + '</strong> · ' + fmtUSD(o.amount_cents) + ' · ' + esc(o.status) + '</p>';
+    if (renewal) html += '<p>Next renewal: <strong>' + esc(renewal) + ' — ' + fmtUSD(o.amount_cents) + '</strong></p>';
+    html += '<p>To cancel: use the Cancel button below — no call or email needed. Access continues until the end of the paid period.</p>';
+    if (withCancel && (o.status === "trialing" || o.status === "active")) {
+      html += '<button type="button" class="btn-secondary" data-cancel="' + esc(o.id) + '" data-email="' + esc(email) + '">Cancel this subscription</button>';
+    }
+    html += '</div>';
+    return html;
+  }
+  function wireCancelButtons(root, onDone) {
+    $$("[data-cancel]", root).forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!window.confirm("Cancel this subscription? Access continues until the end of the period you have already paid for. If you are still in the 3-day free trial, you pay nothing.")) return;
+        postAction("cancelSubscription", { order_id: b.getAttribute("data-cancel"), email: b.getAttribute("data-email") }).then(function (r) {
+          onDone(r);
+        });
+      });
+    });
+  }
+  function openPurchases(prefillEmail) {
+    var html = '<h2>Purchases &amp; subscription</h2>' +
+      '<p>Enter the email you bought with to see your purchases, your next renewal date, and to cancel from inside your account.</p>' +
+      '<label for="p-email">Email</label>' +
+      '<input id="p-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(prefillEmail || "") + '" />' +
+      '<button type="button" class="btn-secondary" id="p-view">View my purchases</button>' +
+      '<div id="p-list"></div>';
+    var body = openDialog(html, "Purchases and subscription");
+    $("#p-view", body).addEventListener("click", function () {
+      var email = ($("#p-email", body).value || "").trim();
+      var list = $("#p-list", body);
+      if (!EMAIL_RE.test(email)) { list.innerHTML = '<div class="err-box">Enter a valid email.</div>'; return; }
+      list.innerHTML = '<p>Loading…</p>';
+      postAction("getMyOrders", { email: email }).then(function (res) {
+        if (!res || !res.ok || !res.orders || res.orders.length === 0) {
+          list.innerHTML = '<div class="note-box">No purchases found for that email yet. Purchases appear here once a payment completes.</div>';
+          return;
+        }
+        list.innerHTML = res.orders.map(function (o) { return orderBoxHTML(o, email, true); }).join("");
+        wireCancelButtons(list, function (r) {
+          list.innerHTML = r && r.ok ? '<div class="note-box">Cancelled. ' + esc(r.message || "Your access continues until the end of the paid period.") + '</div>' : '<div class="err-box">Cancel did not go through: ' + esc((r && (r.message || r.error)) || "try again") + '</div>';
+        });
+      });
+    });
+  }
+  function renderReceipt(sessionId) {
+    var body = openDialog('<h2>Your receipt</h2><div id="receipt-box">Confirming your payment…</div><button type="button" class="btn-secondary" id="receipt-home">Back to the site</button>', "Receipt");
+    $("#receipt-home", body).addEventListener("click", function () { location.href = "/"; });
+    postAction("getOrderBySession", { session_id: sessionId }).then(function (res) {
+      var box = $("#receipt-box", body);
+      if (!box) return;
+      if (!res || !res.ok || !res.order) {
+        box.innerHTML = '<div class="note-box">We are still confirming your payment. If this message stays, your payment may still be processing — nothing is charged twice. Check your purchases from your account page, or contact the owner with your email.</div>';
+        return;
+      }
+      var o = res.order;
+      var amount = fmtUSD(o.amount_cents);
+      var when = o.created_at ? fmtDate(new Date(o.created_at)) : "";
+      var renewal = o.next_renewal ? fmtDate(new Date(o.next_renewal)) : "";
+      var trial = o.trial_end ? fmtDate(new Date(o.trial_end)) : "";
+      var html = '<div class="order-box"><p><strong>' + esc(o.product_label || o.product) + '</strong></p>' +
+        '<p>Amount: <strong>' + amount + '</strong> · Purchased: ' + esc(when) + '</p>';
+      if (trial) html += '<p>Free trial ends: ' + esc(trial) + '. Your plan starts then if you do not cancel.</p>';
+      if (renewal) html += '<p>Next renewal: <strong>' + esc(renewal) + ' — ' + amount + '</strong>. It renews automatically until you cancel.</p>';
+      html += '<p>To cancel: go to <strong>your account &gt; Purchases &amp; subscription &gt; Cancel</strong>. No call or email needed. ' +
+        'If you cancel during the free trial, you pay nothing. After a paid period starts, your access continues until the end of that period.</p>' +
+        '<p>Academy access for this purchase is set by the owner in the Academy Instructor view, using your email (' + esc(o.buyer_email) + ') and the scope for this product (' + esc(o.scope) + ').</p>' +
+        '<p><strong>Don\'t forget — if you haven\'t taken the free SAT Math Assessment yet, <a href="https://outscoremath.com/#assessment">take it here</a>.</strong> Make sure you use the same email you used to sign up — your assessment results attach to your Academy account by email, so the emails must match.</p></div>';
+      if (o.status === "trialing" || o.status === "active") {
+        html += '<button type="button" class="btn-secondary" data-cancel="' + esc(o.id) + '" data-email="' + esc(o.buyer_email) + '">Cancel this subscription</button><div id="receipt-cancel-msg"></div>';
+      }
+      box.innerHTML = html;
+      wireCancelButtons(box, function (r) {
+        var m = $("#receipt-cancel-msg", box);
+        if (m) m.innerHTML = r && r.ok ? '<div class="note-box">Cancelled. ' + esc(r.message || "Your access continues until the end of the paid period.") + '</div>' : '<div class="err-box">Cancel did not go through: ' + esc((r && (r.message || r.error)) || "try again") + '</div>';
+      });
+    });
+  }
+  function showFloatContinue() {
+    if ($(".float-continue")) return;
+    if (!readPending()) return;
+    var b = document.createElement("button");
+    b.className = "float-continue";
+    b.type = "button";
+    b.textContent = "Continue to checkout";
+    b.addEventListener("click", function () {
+      var sel = readPending();
+      clearPending();
+      b.remove();
+      if (sel) openCheckout(sel);
+    });
+    document.body.appendChild(b);
+  }
+  function removeFloatContinue() { var b = $(".float-continue"); if (b) b.remove(); }
+
+  /* ---------------- return URLs + direct-open forms ---------------- */
+  function handleReturnUrls() {
+    var q = new URLSearchParams(location.search);
+    var sid = q.get("session_id");
+    if (sid) { renderReceipt(sid); return; }
+    if (q.get("checkout") === "cancelled") {
+      var bar = document.createElement("div");
+      bar.className = "note-box";
+      bar.textContent = "Checkout cancelled — nothing was charged.";
+      bar.style.margin = "12px";
+      document.body.prepend(bar);
+    }
+  }
+  function handleDirectOpen() {
+    var q = new URLSearchParams(location.search);
+    var hash = location.hash;
+    function focusForm(formId, firstInput) {
+      var f = $(formId);
+      if (!f) return;
+      f.scrollIntoView();
+      var input = $(firstInput);
+      if (input) { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
+    }
+    if (q.get("assess") === "1" || hash === "#assess") focusForm("#assess-form", "#a-name");
+    if (q.get("claim") === "1" || hash === "#claim") focusForm("#claim-form", "#c-name");
+    // Bottom-bar links on the homepage itself: scroll instead of reloading.
+    $$(".bottom-bars a").forEach(function (aEl) {
+      aEl.addEventListener("click", function (ev) {
+        if (isGuide || isJoin) return; // let the link navigate home with the param
+        ev.preventDefault();
+        if (aEl.classList.contains("bb-assess")) focusForm("#assess-form", "#a-name");
+        else focusForm("#claim-form", "#c-name");
+      });
+    });
+  }
+
+  /* ---------------- init ---------------- */
+  function init() {
+    showView();
+    wireAccordions();
+    wireClaim();
+    wireAssessment();
+    wireJoin();
+    var acctBtn = $("#account-btn");
+    if (acctBtn) acctBtn.addEventListener("click", openAccountDialog);
+    var cartBtn = $("#cart-btn");
+    if (cartBtn) cartBtn.addEventListener("click", openCartDialog);
+    var guideBtn = $("#guide-buy-btn");
+    if (guideBtn) guideBtn.addEventListener("click", function () {
+      addGuideToCart(function () { openCartDialog(); });
+    });
+    refreshAccountUI();
+    refreshCartBadge();
+    handleReturnUrls();
+    handleDirectOpen();
+    if (readPending()) showFloatContinue();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();

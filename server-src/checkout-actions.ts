@@ -154,7 +154,7 @@ function toPublicOrder(row: any): any {
 export const getCheckoutConfig = defineAction({
   name: "getCheckoutConfig",
   description: "Public checkout configuration: whether Stripe is connected, the trial length, the payment methods Stripe Checkout offers, and the settled prices. Never returns a secret.",
-  schema: z.object({}),
+  request: z.object({}),
   handler: async () => ({
     ok: true,
     stripeConfigured: stripeConfigured(),
@@ -180,7 +180,7 @@ export const getCheckoutConfig = defineAction({
 export const createCheckoutSession = defineAction({
   name: "createCheckoutSession",
   description: "Creates a Stripe Checkout Session for the Academy (subscription with a 3-day free trial), the Guide ($37 one-time), or the Guide plus an Academy upsell. Prices come from the settled table in this file, never from the client.",
-  schema: z.object({
+  request: z.object({
     product: z.enum(["academy", "guide", "desmos"]),
     plan: z.string().nullable().optional(),
     upsell: z.string().nullable().optional(),
@@ -392,7 +392,7 @@ try { await queueReceiptEmail(db, rows[0]); } catch (e) { console.error("receipt
 export const getOrderBySession = defineAction({
   name: "getOrderBySession",
   description: "Receipt lookup: returns the order for a Stripe Checkout Session id. If the order is not recorded yet and Stripe is connected, it reads the session from Stripe and records it.",
-  schema: z.object({ session_id: z.string() }),
+  request: z.object({ session_id: z.string() }),
   handler: async (ctx: any, args: any) => {
     const db: Db = ctx.db();
     const rows = await db.select().from(orders).where(eq(orders.stripeSessionId, args.session_id)).limit(1);
@@ -411,7 +411,7 @@ export const getOrderBySession = defineAction({
 export const getMyOrders = defineAction({
   name: "getMyOrders",
   description: "Lists the purchases for a buyer email, newest first, with status and next renewal date. Used by the receipt and the account Purchases & subscription panel.",
-  schema: z.object({ email: z.string().email() }),
+  request: z.object({ email: z.string().email() }),
   handler: async (ctx: any, args: any) => {
     const db: Db = ctx.db();
     const rows = await db.select().from(orders).where(eq(orders.buyerEmail, args.email)).orderBy(desc(orders.createdAt)).limit(20);
@@ -422,7 +422,7 @@ export const getMyOrders = defineAction({
 export const cancelSubscription = defineAction({
   name: "cancelSubscription",
   description: "Cancels a subscription from inside the buyer's account. During the 3-day free trial it cancels immediately so nothing is charged; after a paid period starts it cancels at the end of the period, so access continues until then. If Stripe is not connected yet, the cancellation is recorded here and nothing will be charged.",
-  schema: z.object({ order_id: z.string(), email: z.string().email() }),
+  request: z.object({ order_id: z.string(), email: z.string().email() }),
   handler: async (ctx: any, args: any) => {
     const db: Db = ctx.db();
     const rows = await db.select().from(orders).where(eq(orders.id, args.order_id)).limit(1);
@@ -452,7 +452,7 @@ export const cancelSubscription = defineAction({
 export const getCheckoutOrders = defineAction({
   name: "getCheckoutOrders",
   description: "Owner-only list of all orders (buyer email, product, plan, purchase date, scope, trial end, next renewal) so the owner can set Academy access in the Academy Instructor view.",
-  schema: z.object({ owner_email: z.string().email() }),
+  request: z.object({ owner_email: z.string().email() }),
   handler: async (ctx: any, args: any) => {
     if (args.owner_email !== OWNER_EMAIL) return { ok: false, error: "forbidden", message: "Owner only." };
     const db: Db = ctx.db();
