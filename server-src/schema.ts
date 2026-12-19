@@ -8,7 +8,7 @@ export const leads = sqliteTable("leads", {
   phone: text("phone"),
   testDate: text("test_date"),
   source: text("source"),
-  grade:text("grade"),
+  grade:text("grade"), targetScore: integer("target_score"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),
@@ -35,7 +35,7 @@ export const assessmentResults = sqliteTable("assessment_results", {
   email: text("email").notNull(),
   phone: text("phone"),
   testDate: text("test_date"),
-  score: integer("score").notNull(),
+  score: integer("score").notNull(), targetScore: integer("target_score"),
   missedRules: text("missed_rules").notNull(),
   fixList: text("fix_list"), // JSON: [{concept, kind: "diagnosed"|"check", diagnosis}]
   createdAt: integer("created_at", { mode: "timestamp_ms" })
