@@ -186,7 +186,7 @@ footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
     try {
       var d = await callAction("getOwnerDashboard", { email: ownerEmail });
       render(d);
-      try{var lr=await callAction("listLeads",{email:ownerEmail});var ul=$("leads-list");ul.innerHTML="";(lr.leads||[]).forEach(function(r){var li=document.createElement("li");li.textContent=r.name+" | "+r.email+" | "+(r.phone||"-")+" | "+r.kind+" | test "+(r.testDate||"-")+" | grade "+(r.grade||"-");ul.appendChild(li);});$("leads-empty").hidden=(lr.leads||[]).length>0;}catch(e){}
+      try{var lr=await callAction("listLeads",{email:ownerEmail});var ul=$("leads-list");ul.innerHTML="";(lr.leads||[]).forEach(function(r){var li=document.createElement("li");li.textContent=r.name+" | "+r.email+" | "+(r.phone||"-")+" | "+r.kind+" | test "+(r.testDate||"-")+" | grade "+(r.grade||"-")+" | target "+(r.targetScore!=null?r.targetScore:"-");ul.appendChild(li);});$("leads-empty").hidden=(lr.leads||[]).length>0;}catch(e){}
       $("updated").textContent = "Updated " + fmtDate(d.generatedAt) + " (Eastern).";
     } catch (e) { $("page-error").textContent = "Could not load the dashboard: " + e.message; }
   }
