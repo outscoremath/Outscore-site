@@ -1,7 +1,9 @@
 /* fold.js — OutScore Math clean fold build, Dec 19, 2026.
    All client behavior for the folded site in one file: router (/, /guide,
    /join, /privacy, /terms — legal views added Dec 19, 2026 from the
-   owner-approved draft, sample only until the owner approves it),
+   owner-approved draft, sample only until the owner approves it —
+   and /desmos-course, the unlisted Desmos course page restored
+   Dec 19, 2026 from the pre-fold overrides36.js),
    /checkout/success), stack + FAQ accordions, claim form, the
    22-question assessment (restore / run / score / results), join capture,
    account + cart, and the checkout modal. Every server call uses the exact
@@ -68,25 +70,29 @@
   var isJoin = path === "/join" || path === "/join/";
   var isPrivacy = path === "/privacy" || path === "/privacy/";
   var isTerms = path === "/terms" || path === "/terms/";
+  var isDesmos = path === "/desmos-course" || path === "/desmos-course/";
   function showView() {
     var home = $("#view-home"), guide = $("#view-guide"), join = $("#view-join");
-    var privacy = $("#view-privacy"), terms = $("#view-terms");
+    var privacy = $("#view-privacy"), terms = $("#view-terms"), desmos = $("#view-desmos");
     if (isGuide) {
-      home.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; guide.hidden = false;
+      home.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; guide.hidden = false;
       document.title = "The Complete SAT Math PDF Guide — OutScore Math Academy";
     } else if (isJoin) {
-      home.hidden = true; guide.hidden = true; privacy.hidden = true; terms.hidden = true; join.hidden = false;
+      home.hidden = true; guide.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; join.hidden = false;
       document.title = "Join — OutScore Math";
     } else if (isPrivacy) {
-      home.hidden = true; guide.hidden = true; join.hidden = true; terms.hidden = true; privacy.hidden = false;
+      home.hidden = true; guide.hidden = true; join.hidden = true; terms.hidden = true; desmos.hidden = true; privacy.hidden = false;
       document.title = "Privacy Policy — OutScore Math Academy";
     } else if (isTerms) {
-      home.hidden = true; guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = false;
+      home.hidden = true; guide.hidden = true; join.hidden = true; privacy.hidden = true; desmos.hidden = true; terms.hidden = false;
       document.title = "Terms of Use — OutScore Math Academy";
+    } else if (isDesmos) {
+      home.hidden = true; guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = false;
+      document.title = "Desmos Course — OutScore Math";
     } else {
-      guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; home.hidden = false;
+      guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; home.hidden = false;
     }
-    if (isGuide || isJoin || isPrivacy || isTerms) {
+    if (isGuide || isJoin || isPrivacy || isTerms || isDesmos) {
       // Section links must lead back to the homepage from the sub-pages.
       $$(".main-nav a").forEach(function (a) {
         var h = a.getAttribute("href");
@@ -880,7 +886,7 @@
     // Bottom-bar links on the homepage itself: scroll instead of reloading.
     $$(".bottom-bars a").forEach(function (aEl) {
       aEl.addEventListener("click", function (ev) {
-        if (isGuide || isJoin) return; // let the link navigate home with the param
+        if (isGuide || isJoin || isDesmos) return; // let the link navigate home with the param
         ev.preventDefault();
         if (aEl.classList.contains("bb-assess")) focusForm("#assess-form", "#a-name");
         else focusForm("#claim-form", "#c-name");
@@ -902,6 +908,10 @@
     var guideBtn = $("#guide-buy-btn");
     if (guideBtn) guideBtn.addEventListener("click", function () {
       addGuideToCart(function () { openCartDialog(); });
+    });
+    var desmosBtn = $("#desmos-buy-btn");
+    if (desmosBtn) desmosBtn.addEventListener("click", function () {
+      openCheckout({ product: "desmos", plan: null, upsell: null });
     });
     refreshAccountUI();
     refreshCartBadge();
