@@ -18,12 +18,12 @@ const SHEET_PATH =
    goals/faceless-math-teaching-channel/files/logo/logo-ringstack-v8.png. */
 const LOGO_PATH =
   "/home/hatch/workspace/ts-spaces/outscore-math-academy-website/server/assets/outscore-logo.png";
-const LOGO_CID = "outscore-logo";
+export const LOGO_CID = "outscore-logo";
 
 /* Delivery kinds that go to customers and therefore carry the professional
    format (logo at top, academy signature at bottom). Owner notifications
    are internal and stay plain text, exactly as before. */
-const CUSTOMER_FACING_KINDS = new Set([
+export const CUSTOMER_FACING_KINDS = new Set([
   "sheet",
   "guide",
   "waitlist_confirmation",
@@ -52,20 +52,50 @@ function linkifyLine(escapedLine: string): string {
   );
 }
 
+/* Renders one paragraph of a stored body for the HTML part. A paragraph
+   made up entirely of standalone "Label: URL" lines is a link block: the
+   product doors (Academy / Guide / Desmos) become full-width navy buttons,
+   while a bare homepage link stays a quiet centered text link. Any other
+   paragraph renders as text with inline "Label: URL" fragments linkified;
+   the signature block (first line starts with "—") gets a gold divider
+   above it. Presentation only — the words never change. */
+function renderEmailParagraph(p: string): string {
+  const lines = p.split("\n");
+  const standalone = lines.map((line) => line.match(/^(.{1,140}?): (https?:\/\/[^\s]+)$/));
+  if (lines.length > 0 && standalone.every((m) => m !== null)) {
+    return lines
+      .map((_, i) => {
+        const m = standalone[i]!;
+        const label = escapeHtml(m[1]);
+        const url = escapeHtml(m[2]);
+        if (m[2] === "https://outscoremath.com" || m[2] === "https://outscoremath.com/") {
+          return `<div style="text-align:center; margin:4px 0 2px 0;"><a href="${url}" style="color:#5b6b84; text-decoration:underline; font-size:13px;">${label}</a></div>`;
+        }
+        return `<div style="margin:0 0 10px 0;"><a href="${url}" style="display:block; background-color:#1B2A4A; color:#ffffff; text-decoration:none; text-align:center; padding:12px 16px; border-radius:6px; font-size:15px; font-weight:bold;">${label}</a></div>`;
+      })
+      .join("\n");
+  }
+  const inner = lines.map((line) => linkifyLine(escapeHtml(line))).join("<br />\n");
+  if (p.startsWith("—")) {
+    return `<div style="border-top:2px solid #D97706; margin:22px 0 0 0; padding:14px 0 0 0;"><p style="margin:0;">${inner}</p></div>`;
+  }
+  return `<p style="margin:0 0 14px 0;">${inner}</p>`;
+}
+
 /* Renders a stored plain-text body as the HTML part of the professional
-   email format: the academy logo (inline, via its Content-ID) at the top,
-   then the body paragraphs in order — the signature block is the body's
-   final lines, so it lands at the bottom. The plain-text alternative part
-   sent alongside carries the same body and signature verbatim. */
-function buildEmailHtml(body: string): string {
+   email format: a navy header band carrying the academy logo (inline, via
+   its Content-ID) and the "OutScore Math Academy" wordmark, then the body
+   paragraphs inside a bordered white card — the signature block is the
+   body's final lines, so it lands at the bottom above a gold divider. The
+   plain-text alternative part sent alongside carries the same body and
+   signature verbatim. Table-based with inline styles only, max-width
+   600px, so it renders the same on phone and desktop mail clients. */
+export function buildEmailHtml(body: string): string {
   const paragraphs = body
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter((p) => p.length > 0)
-    .map(
-      (p) =>
-        `<p style="margin:0 0 14px 0;">${p.split("\n").map((line) => linkifyLine(escapeHtml(line))).join("<br />\n")}</p>`,
-    )
+    .map(renderEmailParagraph)
     .join("\n");
   return [
     "<!DOCTYPE html>",
@@ -75,10 +105,19 @@ function buildEmailHtml(body: string): string {
     '<meta name="viewport" content="width=device-width, initial-scale=1" />',
     "</head>",
     '<body style="margin:0; padding:0; background-color:#f6f7fa;">',
-    '<div style="max-width:600px; margin:0 auto; padding:28px 24px; background-color:#ffffff; font-family:Arial, Helvetica, sans-serif; font-size:15px; line-height:1.55; color:#101828;">',
-    `<img src="cid:${LOGO_CID}" alt="OutScore Math Academy" width="120" height="120" style="display:block; margin:0 auto 20px auto;" />`,
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f6f7fa;">',
+    '<tr><td align="center" style="padding:24px 12px;">',
+    '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%; max-width:600px; background-color:#ffffff; border:1px solid #d9dee7;">',
+    '<tr><td style="background-color:#1B2A4A; padding:22px 24px 20px 24px; text-align:center;">',
+    `<img src="cid:${LOGO_CID}" alt="OutScore Math Academy" width="84" height="84" style="display:block; margin:0 auto 10px auto;" />`,
+    '<div style="font-family:Arial, Helvetica, sans-serif; font-size:20px; font-weight:bold; color:#ffffff; letter-spacing:0.4px;">OutScore Math Academy</div>',
+    "</td></tr>",
+    '<tr><td style="padding:26px 28px 28px 28px; font-family:Arial, Helvetica, sans-serif; font-size:15px; line-height:1.55; color:#101828;">',
     paragraphs,
-    "</div>",
+    "</td></tr>",
+    "</table>",
+    "</td></tr>",
+    "</table>",
     "</body>",
     "</html>",
   ].join("\n");
@@ -285,6 +324,7 @@ function sheetDraft(name: string, email: string): DeliveryDraft {
       "Join the Academy here: https://outscore-academy.onrender.com",
       "Get the full printable Guide here: https://outscoremath.com/guide",
       "Our full Desmos course from A to Z — the only course you'll need to understand Desmos: https://outscoremath.com/desmos-course",
+      "Visit our homepage here: https://outscoremath.com",
       "",
       "— The OutScore Math Academy Team",
       "OutScore Math Academy",
