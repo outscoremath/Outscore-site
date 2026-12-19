@@ -1,5 +1,6 @@
 /* fold.css — OutScore Math clean fold build, Dec 19, 2026.
-   One stylesheet for the whole site (home, /guide, /join). Replaces the
+   One stylesheet for the whole site (home, /guide, /join; /privacy and
+   /terms styles added Dec 19, 2026). Replaces the
    app bundle CSS + overrides.css + all override-layer styles. */
 :root{
   --navy:#1B2A4A;
@@ -310,6 +311,17 @@ h1,h2,h3{font-family:var(--font-display)}
 .guide-buy .gb-title{font-size:20px;font-weight:800;margin:0}
 .guide-buy .gb-sub{color:var(--dim);margin:6px 0 0}
 .guide-buy .gb-note{margin:16px 0 0;line-height:1.6}
+
+/* ---------- legal pages (/privacy, /terms) — added Dec 19, 2026 ---------- */
+.legal-wrap{max-width:760px;margin:0 auto;padding:30px 0 10px}
+.legal-wrap h1{font-size:27px;line-height:1.2;margin:6px 0 4px;color:var(--navy)}
+@media(min-width:640px){.legal-wrap h1{font-size:32px}}
+.legal-wrap .legal-updated{color:var(--dim);font-size:14px;margin:0 0 20px}
+.legal-wrap h2{font-size:20px;margin:26px 0 8px;color:var(--navy)}
+.legal-wrap p{line-height:1.65;margin:0 0 12px}
+.legal-wrap ul{margin:0 0 14px;padding-left:22px}
+.legal-wrap li{line-height:1.6;margin-bottom:8px}
+.site-footer .footer-links a{font-weight:600}
 
 /* ---------- join page ---------- */
 .join-wrap{max-width:640px;margin:0 auto;padding:28px 18px 30px}

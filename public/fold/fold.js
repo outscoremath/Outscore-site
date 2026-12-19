@@ -1,6 +1,8 @@
 /* fold.js — OutScore Math clean fold build, Dec 19, 2026.
    All client behavior for the folded site in one file: router (/, /guide,
-   /join, /checkout/success), stack + FAQ accordions, claim form, the
+   /join, /privacy, /terms — legal views added Dec 19, 2026 from the
+   owner-approved draft, sample only until the owner approves it),
+   /checkout/success), stack + FAQ accordions, claim form, the
    22-question assessment (restore / run / score / results), join capture,
    account + cart, and the checkout modal. Every server call uses the exact
    wire format of the previous build: POST /actions {action, args}. */
@@ -64,18 +66,27 @@
   var path = window.location.pathname;
   var isGuide = path === "/guide" || path === "/guide/";
   var isJoin = path === "/join" || path === "/join/";
+  var isPrivacy = path === "/privacy" || path === "/privacy/";
+  var isTerms = path === "/terms" || path === "/terms/";
   function showView() {
     var home = $("#view-home"), guide = $("#view-guide"), join = $("#view-join");
+    var privacy = $("#view-privacy"), terms = $("#view-terms");
     if (isGuide) {
-      home.hidden = true; join.hidden = true; guide.hidden = false;
+      home.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; guide.hidden = false;
       document.title = "The Complete SAT Math PDF Guide — OutScore Math Academy";
     } else if (isJoin) {
-      home.hidden = true; guide.hidden = true; join.hidden = false;
+      home.hidden = true; guide.hidden = true; privacy.hidden = true; terms.hidden = true; join.hidden = false;
       document.title = "Join — OutScore Math";
+    } else if (isPrivacy) {
+      home.hidden = true; guide.hidden = true; join.hidden = true; terms.hidden = true; privacy.hidden = false;
+      document.title = "Privacy Policy — OutScore Math Academy";
+    } else if (isTerms) {
+      home.hidden = true; guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = false;
+      document.title = "Terms of Use — OutScore Math Academy";
     } else {
-      guide.hidden = true; join.hidden = true; home.hidden = false;
+      guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; home.hidden = false;
     }
-    if (isGuide || isJoin) {
+    if (isGuide || isJoin || isPrivacy || isTerms) {
       // Section links must lead back to the homepage from the sub-pages.
       $$(".main-nav a").forEach(function (a) {
         var h = a.getAttribute("href");
