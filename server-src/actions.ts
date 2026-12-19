@@ -642,7 +642,7 @@ export const Actions = {
       phone: z.string().trim().min(1).max(40),
       testDate: z.string().trim().max(40).optional(),
       source: z.string().trim().max(60).optional(),
-       grade:z.string().trim().max(20).optional(),
+       grade:z.string().trim().max(20).optional(), targetScore: z.number().int().min(0).max(800).optional(),
     }),
     response: okResponse,
     async handler(ctx, args): Promise<z.infer<typeof okResponse>> {
@@ -656,7 +656,7 @@ export const Actions = {
           phone: args.phone,
           testDate: args.testDate ?? null,
           source: args.source ?? null,
-           grade:args.grade??null,
+           grade:args.grade ?? null, targetScore: args.targetScore??null,
         })
         .returning({ id: schema.leads.id });
       const row = result[0];
@@ -744,7 +744,7 @@ export const Actions = {
       email: z.string().trim().email().max(200),
       phone: z.string().trim().min(1).max(40),
       testDate: z.string().trim().min(1).max(40),
-      score: z.number().int().min(0).max(22),
+      score: z.number().int().min(0).max(22), targetScore: z.number().int().min(0).max(800).optional(),
       missedRules: z.array(z.number().int().min(1).max(59)).max(59),
       fixList: z
         .array(
@@ -828,7 +828,7 @@ export const Actions = {
           email: args.email,
           phone: args.phone,
           testDate: args.testDate,
-          score: args.score,
+          score: args.score, targetScore: args.targetScore ?? null,
           missedRules: JSON.stringify(args.missedRules),
           fixList: JSON.stringify(args.fixList),
         })
@@ -837,7 +837,7 @@ export const Actions = {
       if (!row) throw new Error("submitAssessment: insert returned no rows");
       // Also record the lead so the follow-up sequence has one list.
       await db.insert(schema.leads).values({
-        kind: "assessment",
+        kind: "assessment", targetScore: args.targetScore ?? null,
         name: args.name,
         email: args.email,
         phone: args.phone,
@@ -999,7 +999,7 @@ export const Actions = {
           email: z.string(),
           phone: z.string().nullable(),
           testDate: z.string().nullable(),
-           grade:z.string().nullable(),
+           grade:z.string().nullable(), targetScore: z.number().nullable(),
           createdAt: z.string(),
         }),
       ),
@@ -1016,7 +1016,7 @@ export const Actions = {
           email: r.email,
           phone: r.phone,
           testDate: r.testDate,
-           grade:r.grade,
+           grade:r.grade, targetScore: r.targetScore,
           createdAt: r.createdAt.toISOString(),
         })),
       };
@@ -1034,7 +1034,7 @@ export const Actions = {
           email: z.string(),
           phone: z.string().nullable(),
           testDate: z.string().nullable(),
-          score: z.number(),
+          score: z.number(), targetScore: z.number().nullable(),
           createdAt: z.string(),
         }),
       ),
@@ -1050,7 +1050,7 @@ export const Actions = {
           email: r.email,
           phone: r.phone,
           testDate: r.testDate,
-          score: r.score,
+          score: r.score, targetScore: r.targetScore,
           createdAt: r.createdAt.toISOString(),
         })),
       };
