@@ -250,6 +250,22 @@ h1,h2,h3{font-family:var(--font-display)}
 .below-faq{max-width:900px;margin:22px 0 0;font-size:17px;font-weight:700;line-height:1.5}
 .below-faq a{color:var(--gold);text-decoration:none}
 .below-faq a:hover{text-decoration:underline}
+.stack-panel .stack-more{margin-top:10px}
+.stack-panel .stack-more a{color:var(--gold-bright);font-weight:600;text-decoration:none}
+.stack-panel .stack-more a:hover{text-decoration:underline}
+
+/* ---------- bonus singles (homepage end — preview added Dec 19, 2026) ---------- */
+.bonus-sec{padding:48px 0 0}
+.bonus-grid{display:grid;gap:12px}
+@media(min-width:768px){.bonus-grid{grid-template-columns:1fr 1fr}}
+.bonus-card{border:1px solid var(--border);border-radius:14px;background:var(--bg);padding:20px;scroll-margin-top:96px}
+.bonus-card h3{margin:0;font-size:18px;color:var(--navy)}
+.bonus-card p{font-size:15px;color:var(--dim);line-height:1.6;margin:9px 0 0}
+.bonus-card .bonus-price{font-weight:800;color:var(--ink);font-size:16px}
+.bonus-card .btn-ghost{margin-top:14px;text-decoration:none}
+.bonus-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5}
+.bonus-list li{display:flex;gap:9px}
+.bonus-list .ck{color:var(--teal);font-weight:800}
 
 /* ---------- footer ---------- */
 .site-footer{margin-top:56px;border-top:1px solid var(--border);background:var(--bg)}
