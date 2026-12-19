@@ -254,7 +254,7 @@ h1,h2,h3{font-family:var(--font-display)}
 .stack-panel .stack-more a{color:var(--gold-bright);font-weight:600;text-decoration:none}
 .stack-panel .stack-more a:hover{text-decoration:underline}
 
-/* ---------- bonus singles (homepage end — preview added Dec 19, 2026) ---------- */
+/* ---------- bonus singles (moved Dec 19, 2026: right after the Academy lead card) ---------- */
 .bonus-sec{padding:48px 0 0}
 .bonus-grid{display:grid;gap:12px}
 @media(min-width:768px){.bonus-grid{grid-template-columns:1fr 1fr}}
