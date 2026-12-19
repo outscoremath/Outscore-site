@@ -40,6 +40,18 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/* Link convention for stored bodies: a link is written in the plain text
+   as "Label: https://…" — the label is the sentence fragment right before
+   the colon. The plain-text part keeps that form verbatim, so the URL
+   survives as text; the HTML part turns it into a real anchor whose text
+   is the label, and drops the ": URL" tail. */
+function linkifyLine(escapedLine: string): string {
+  return escapedLine.replace(
+    /(^|[.?!] )([^.?!<>\n]{1,120}?): (https?:\/\/[^\s<]+)/g,
+    '$1<a href="$3" style="color:#1B2A4A; text-decoration:underline;">$2</a>',
+  );
+}
+
 /* Renders a stored plain-text body as the HTML part of the professional
    email format: the academy logo (inline, via its Content-ID) at the top,
    then the body paragraphs in order — the signature block is the body's
@@ -52,7 +64,7 @@ function buildEmailHtml(body: string): string {
     .filter((p) => p.length > 0)
     .map(
       (p) =>
-        `<p style="margin:0 0 14px 0;">${p.split("\n").map(escapeHtml).join("<br />\n")}</p>`,
+        `<p style="margin:0 0 14px 0;">${p.split("\n").map((line) => linkifyLine(escapeHtml(line))).join("<br />\n")}</p>`,
     )
     .join("\n");
   return [
@@ -268,7 +280,11 @@ function sheetDraft(name: string, email: string): DeliveryDraft {
       "",
       "Your free two-page concept summary is attached — two printable pages. Print it and practice beside it.",
       "",
-      "It's the map of the whole test. And if you want to know exactly which of the 59 concepts your teen is missing, the free SAT assessment on the OutScore Math Academy site names them — 22 questions, taken at your teen's own pace, with a full comprehensive concept analysis emailed at the end.",
+      "It's the map of the whole test. Want to know exactly which of the 59 concepts your teen is missing? Take the free assessment here: https://outscoremath.com/?assess=1 — 22 questions, taken at your teen's own pace, with a full comprehensive concept analysis emailed at the end.",
+      "",
+      "Join the Academy here: https://outscore-academy.onrender.com",
+      "Get the full printable Guide here: https://outscoremath.com/guide",
+      "Our full Desmos course from A to Z — the only course you'll need to understand Desmos: https://outscoremath.com/desmos-course",
       "",
       "— The OutScore Math Academy Team",
       "OutScore Math Academy",
