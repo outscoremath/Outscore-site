@@ -70,7 +70,7 @@ h1,h2,h3{font-family:var(--font-display)}
 .icon-btn .signed-dot{position:absolute;bottom:2px;right:2px;width:10px;height:10px;border-radius:999px;background:var(--green);border:2px solid var(--navy)}
 
 /* ---------- hero ---------- */
-.hero{padding:40px 0 8px}
+.hero{padding-top:40px;padding-bottom:8px} /* top/bottom only — side padding comes from .wrap (20px phone / 32px / 48px); the old shorthand zeroed the sides (fix Dec 19, 2026) */
 .hero-grid{display:grid;gap:28px}
 @media(min-width:1024px){.hero-grid{grid-template-columns:1.12fr .88fr;align-items:start}}
 .hero h1{font-size:42px;line-height:1.05;font-weight:800;letter-spacing:-.01em;margin:0;color:var(--navy)}
