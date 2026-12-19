@@ -250,9 +250,9 @@ h1,h2,h3{font-family:var(--font-display)}
 .below-faq{max-width:900px;margin:22px 0 0;font-size:17px;font-weight:700;line-height:1.5}
 .below-faq a{color:var(--gold);text-decoration:none}
 .below-faq a:hover{text-decoration:underline}
-.stack-panel .stack-more{margin-top:10px}
-.stack-panel .stack-more a{color:var(--gold-bright);font-weight:600;text-decoration:none}
-.stack-panel .stack-more a:hover{text-decoration:underline}
+.stack-item>.stack-more{margin:0;padding:2px 16px 14px 52px}
+.stack-item .stack-more a{color:var(--gold-bright);font-weight:600;text-decoration:none;font-size:15px}
+.stack-item .stack-more a:hover{text-decoration:underline}
 
 /* ---------- bonus singles (moved Dec 19, 2026: right after the Academy lead card) ---------- */
 .bonus-sec{padding:48px 0 0}
