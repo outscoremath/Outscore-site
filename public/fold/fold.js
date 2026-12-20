@@ -393,20 +393,44 @@
     var form = $("#join-form");
     if (!form) return;
     var pc = $("#join-plans");
+    /* Plan selector (owner ruling Dec 20, 2026, ~10:27 AM): ONE box of
+       radio rows replaces the three separate plan cards — she rejected a
+       "Join the Academy" button under every plan ("you can't say join the
+       academy, join the academy, join the academy"). Tap a row to pick
+       that plan; Every 6 months ($199) starts pre-selected; ONE
+       "Join the Academy" button under the box proceeds to the same
+       Academy checkout with the selected plan. */
+    var picker = document.createElement("div");
+    picker.className = "join-picker";
+    var selectedPlan = null;
+    function selectPlan(key) {
+      selectedPlan = key;
+      var rows = picker.querySelectorAll(".join-plan-row");
+      for (var i = 0; i < rows.length; i++) {
+        var on = rows[i].getAttribute("data-plan") === key;
+        if (on) rows[i].classList.add("selected"); else rows[i].classList.remove("selected");
+        rows[i].querySelector("input[type='radio']").checked = on;
+      }
+    }
     JOIN_PLANS.forEach(function (p) {
       if (p.hidden) return;
-      var card = document.createElement("div");
-      card.className = "join-plan";
-      card.innerHTML = '<div class="jp-label">' + esc(p.label) + '</div><div class="jp-price">' + esc(p.price) + ' <span>' + esc(p.per) + '</span></div><p class="jp-detail">' + esc(p.detail) + '</p>';
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn-primary";
-      btn.style.borderRadius = "999px";
-      btn.textContent = "Join the Academy";
-      btn.addEventListener("click", function () { openCheckout({ product: "academy", plan: p.key, upsell: null, email: joinCaptured ? joinCaptured.email : null }); });
-      card.appendChild(btn);
-      pc.appendChild(card);
+      var row = document.createElement("label");
+      row.className = "join-plan-row";
+      row.setAttribute("data-plan", p.key);
+      row.innerHTML = '<input type="radio" name="join-plan" value="' + esc(p.key) + '" /><span class="jpr-circle" aria-hidden="true"></span><span class="jpr-text">' + esc(p.label) + ' — ' + esc(p.price) + ' ' + esc(p.per) + '</span>';
+      row.addEventListener("click", function () { selectPlan(p.key); });
+      row.querySelector("input[type='radio']").addEventListener("change", function () { selectPlan(p.key); });
+      picker.appendChild(row);
     });
+    selectPlan("semiannual");
+    pc.appendChild(picker);
+    var joinBtn = document.createElement("button");
+    joinBtn.type = "button";
+    joinBtn.className = "btn-primary";
+    joinBtn.style.borderRadius = "999px";
+    joinBtn.textContent = "Join the Academy";
+    joinBtn.addEventListener("click", function () { openCheckout({ product: "academy", plan: selectedPlan, upsell: null, email: joinCaptured ? joinCaptured.email : null }); });
+    pc.appendChild(joinBtn);
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var err = $("#join-err");

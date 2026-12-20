@@ -371,6 +371,17 @@ h1,h2,h3{font-family:var(--font-display)}
 .join-plan .jp-price span{font-size:15px;font-weight:400}
 .join-plan .jp-detail{font-size:14px;color:#6b6259;margin:4px 0 0}
 .join-note{font-size:14px;color:#6b6259}
+.join-stack .jcheck{color:var(--green);font-weight:800;margin-right:8px}
+/* plan selector (Dec 20, 2026): one radio-row box + one Join button */
+.join-picker{border:1px solid #e0d9cf;border-radius:14px;overflow:hidden;margin:12px 0 4px}
+.join-picker .join-plan-row{display:flex;align-items:center;gap:12px;margin:0;padding:16px;cursor:pointer;border-bottom:1px solid #f0ebe3;position:relative;font-weight:600}
+.join-picker .join-plan-row:last-child{border-bottom:none}
+.join-picker .join-plan-row input[type="radio"]{position:absolute;opacity:0;width:1px;height:1px;padding:0;border:0;margin:0}
+.join-picker .jpr-circle{flex:none;width:22px;height:22px;border-radius:999px;border:2px solid #c9c2b8;background:#fff;position:relative}
+.join-picker .join-plan-row.selected{background:#fdf6ec}
+.join-picker .join-plan-row.selected .jpr-circle{border-color:var(--gold)}
+.join-picker .join-plan-row.selected .jpr-circle::after{content:"";position:absolute;left:4px;top:4px;width:10px;height:10px;border-radius:999px;background:var(--gold)}
+.join-picker .jpr-text{font-size:16px}
 .join-err{color:#b3261e;font-weight:600}
 
 /* ---------- offer box + tour pill (Dec 20, 2026) ---------- */
