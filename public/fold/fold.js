@@ -402,7 +402,7 @@
       btn.type = "button";
       btn.className = "btn-primary";
       btn.style.borderRadius = "999px";
-      btn.textContent = "Start my 3-day free trial";
+      btn.textContent = "Join the Academy";
       btn.addEventListener("click", function () { openCheckout({ product: "academy", plan: p.key, upsell: null, email: joinCaptured ? joinCaptured.email : null }); });
       card.appendChild(btn);
       pc.appendChild(card);
@@ -413,15 +413,15 @@
       function fail(msg) { err.hidden = false; err.textContent = msg; }
       err.hidden = true;
       var name = $("#j-name").value.trim(), email = $("#j-email").value.trim(), phone = $("#j-phone").value.trim();
-      var testDate = $("#j-date").value, grade = $("#j-grade").value;
-      if (!name || !email || !phone || !testDate || !grade) { fail("Please fill in every field so we can save your details."); return; }
+      var testDate = $("#j-date").value, grade = $("#j-grade").value, target = $("#j-target").value;
+      if (!name || !email || !phone || !testDate || !grade || !target) { fail("Please fill in every field so we can save your details."); return; }
       if (!EMAIL_RE.test(email)) { fail("Please enter a valid email address."); return; }
       var btn = form.querySelector("button[type='submit']");
       btn.disabled = true;
-      postAction("submitLead", { kind: "join", name: name, email: email, phone: phone, testDate: testDate, grade: grade, source: "join" }).then(function (res) {
+      postAction("submitLead", { kind: "join", name: name, email: email, phone: phone, testDate: testDate, grade: grade, targetScore: parseInt(target, 10), source: "join" }).then(function (res) {
         btn.disabled = false;
         if (!res || res.ok === false) { fail("We couldn't save your details just now — please try again."); return; }
-        joinCaptured = { name: name, email: email, phone: phone, testDate: testDate, grade: grade };
+        joinCaptured = { name: name, email: email, phone: phone, testDate: testDate, grade: grade, targetScore: parseInt(target, 10) };
         try { sessionStorage.setItem("os_join_email", email); } catch (e) {}
         $("#join-step1").hidden = true;
         $("#join-step2").hidden = false;
