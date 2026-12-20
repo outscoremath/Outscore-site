@@ -440,18 +440,40 @@
        checkout modal from here was removed; its original lines are
        preserved in git history and in the
        2026-12-20 pre-change snapshot.
-       Fields: the ones this checkout flow already collects before Stripe
-       (name + purchase email). The payment method and billing address
-       are entered on the secure Stripe checkout page itself, exactly as
-       in the modal flow - this site never sees a card number. */
+       Updated ~11:22 AM the same day (owner ruling, after she saw the
+       live form on her phone): EVERYTHING is collected on this page -
+       name, email, mailing address, and the payment information itself
+       through Stripe's embedded Payment Element (card data goes
+       straight to Stripe, never to this site's server, and the buyer is
+       NOT sent to a Stripe-hosted page). The blue "Before you pay"
+       disclosure box is GONE from this form; the full disclosure now
+       travels with the post-payment receipt email as fine print
+       (server-src/checkout-actions.ts), and the only line left here is
+       the short cancel note (cancelNoteHTML). Stripe keys are not
+       connected yet: until getCheckoutConfig reports a publishable key
+       and the server returns an embedded client secret, the payment
+       section renders an honest placeholder in place and Pay now keeps
+       the "payments are being connected - no card was charged" note. */
     var joinCo = $("#join-checkout");
+    var jcStripeCfg = null;
+    var jcEmbedded = null;
+    function loadStripeJs() {
+      return new Promise(function (resolve, reject) {
+        if (window.Stripe) { resolve(); return; }
+        var s = document.createElement("script");
+        s.src = "https://js.stripe.com/v3";
+        s.onload = function () { resolve(); };
+        s.onerror = function () { reject(new Error("stripe_js_failed")); };
+        document.head.appendChild(s);
+      });
+    }
     var renderJoinCheckout = function (keep) {
       if (!joinCo) return;
-      var prevName = keep && $("#jc-name", joinCo) ? $("#jc-name", joinCo).value : null;
-      var prevEmail = keep && $("#jc-email", joinCo) ? $("#jc-email", joinCo).value : null;
+      function prev(id) { var el = keep && $(id, joinCo); return el ? el.value : null; }
       var sel = { product: "academy", plan: selectedPlan, upsell: null };
-      var nameVal = prevName !== null ? prevName : (joinCaptured ? joinCaptured.name : "");
-      var emailVal = prevEmail !== null ? prevEmail : (joinCaptured ? joinCaptured.email : "");
+      var nameVal = prev("#jc-name") !== null ? prev("#jc-name") : (joinCaptured ? joinCaptured.name : "");
+      var emailVal = prev("#jc-email") !== null ? prev("#jc-email") : (joinCaptured ? joinCaptured.email : "");
+      var streetVal = prev("#jc-street") || "", cityVal = prev("#jc-city") || "", stateVal = prev("#jc-state") || "", zipVal = prev("#jc-zip") || "";
       joinCo.innerHTML =
         '<h2>Your information &amp; payment</h2>' +
         '<p><strong>' + planSummary(sel) + '</strong></p>' +
@@ -459,27 +481,86 @@
         '<input id="jc-name" type="text" autocomplete="name" value="' + esc(nameVal) + '" />' +
         '<label for="jc-email">Email for this purchase</label>' +
         '<input id="jc-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(emailVal) + '" />' +
-        '<p style="font-size:14px;color:#5a6478">Payment method and billing address are entered on the secure Stripe checkout page (cards, PayPal, Apple Pay, Google Pay and Link) when you tap the pay button below.</p>' +
-        '<div class="disclosure">' + disclosureHTML(sel) + '</div>' +
+        '<label for="jc-street">Mailing address</label>' +
+        '<input id="jc-street" type="text" autocomplete="street-address" placeholder="Street address" value="' + esc(streetVal) + '" />' +
+        '<div class="jc-addr-row">' +
+        '<span><label for="jc-city">City</label><input id="jc-city" type="text" autocomplete="address-level2" value="' + esc(cityVal) + '" /></span>' +
+        '<span><label for="jc-state">State</label><input id="jc-state" type="text" autocomplete="address-level1" value="' + esc(stateVal) + '" /></span>' +
+        '<span><label for="jc-zip">ZIP</label><input id="jc-zip" type="text" autocomplete="postal-code" value="' + esc(zipVal) + '" /></span>' +
+        '</div>' +
+        '<h3>Payment information</h3>' +
+        '<div id="jc-payment-box" class="jc-payment-box"><p class="jc-payment-placeholder">Secure payment entry by Stripe will appear here once payments are connected. No card can be charged yet.</p></div>' +
+        '<p style="font-size:14px;color:#5a6478">Your payment is processed securely by Stripe.</p>' +
+        '<p class="cancel-note">' + cancelNoteHTML(sel) + '</p>' +
         '<button type="button" class="pay-btn" id="jc-pay">' + esc(payButtonLabel(sel)) + '</button>' +
         '<div id="jc-pay-msg"></div>';
       $("#jc-pay", joinCo).addEventListener("click", function () { submitJoinPay(sel); });
+      initJoinPayment(sel);
     };
+    /* Activates the on-page Stripe payment section when the keys land:
+       getCheckoutConfig must report stripeConfigured + a publishable
+       key; then a checkout session is created with ui_mode "embedded"
+       and Stripe's embedded checkout mounts into #jc-payment-box (card
+       data goes straight to Stripe; the buyer never leaves this page).
+       Until then this is a no-op and the placeholder stays. */
+    function initJoinPayment(sel) {
+      var box = $("#jc-payment-box", joinCo);
+      if (!box) return;
+      postAction("getCheckoutConfig", {}).then(function (cfg) {
+        jcStripeCfg = cfg;
+        if (!cfg || !cfg.stripeConfigured || !cfg.publishableKey) return;
+        box.innerHTML = '<p class="jc-payment-placeholder">Secure payment entry by Stripe loads with the pay button below.</p>';
+      }).catch(function () {});
+    }
     function submitJoinPay(sel) {
+      var name = ($("#jc-name", joinCo).value || "").trim();
       var email = ($("#jc-email", joinCo).value || "").trim();
+      var street = ($("#jc-street", joinCo).value || "").trim();
+      var city = ($("#jc-city", joinCo).value || "").trim();
+      var state = ($("#jc-state", joinCo).value || "").trim();
+      var zip = ($("#jc-zip", joinCo).value || "").trim();
       var msg = $("#jc-pay-msg", joinCo);
       if (!EMAIL_RE.test(email)) { msg.innerHTML = '<div class="err-box">Enter the email for this purchase so we can link it to your account.</div>'; return; }
+      if (!name || !street || !city || !state || !zip) { msg.innerHTML = '<div class="err-box">Enter your name and mailing address so we have them with your order.</div>'; return; }
       var btn = $("#jc-pay", joinCo);
       btn.disabled = true;
       btn.textContent = "Opening secure checkout\u2026";
+      /* Save the mailing address with the lead data, like the other
+         fields (it also rides with the checkout session below and is
+         stored on the order). */
+      if (joinCaptured && joinCaptured.phone) {
+        postAction("submitLead", { kind: "join", name: name, email: email, phone: joinCaptured.phone, testDate: joinCaptured.testDate, grade: joinCaptured.grade, targetScore: joinCaptured.targetScore, source: "join_checkout", addressStreet: street, addressCity: city, addressState: state, addressZip: zip }).catch(function () {});
+      }
       postAction("createCheckoutSession", {
         product: sel.product,
         plan: sel.plan || null,
         upsell: null,
         email: email,
+        name: name,
+        address_street: street,
+        address_city: city,
+        address_state: state,
+        address_zip: zip,
+        ui_mode: "embedded",
         success_url: location.origin + "/checkout/success?session_id={CHECKOUT_SESSION_ID}",
         cancel_url: location.origin + "/?checkout=cancelled"
       }).then(function (res) {
+        if (res && res.ok && res.client_secret && jcStripeCfg && jcStripeCfg.publishableKey) {
+          loadStripeJs().then(function () {
+            var box = $("#jc-payment-box", joinCo);
+            box.innerHTML = "";
+            jcEmbedded = window.Stripe(jcStripeCfg.publishableKey).initEmbeddedCheckout({ clientSecret: res.client_secret });
+            jcEmbedded.mount(box);
+            btn.disabled = false;
+            btn.textContent = payButtonLabel(sel);
+            msg.innerHTML = '<div class="note-box">Enter your payment information in the secure Stripe form above to finish joining.</div>';
+          }).catch(function () {
+            btn.disabled = false;
+            btn.textContent = payButtonLabel(sel);
+            msg.innerHTML = '<div class="err-box">The secure payment form could not load. Please try again.</div>';
+          });
+          return;
+        }
         if (res && res.ok && res.url) { location.href = res.url; return; }
         btn.disabled = false;
         btn.textContent = payButtonLabel(sel);
@@ -751,6 +832,37 @@
     if (!src) return "";
     return '<div class="co-summary"><h3>' + title + '</h3>' + src.outerHTML + '</div>';
   }
+  /* Short plain-text block that replaced the blue disclosure box near
+     the pay button (owner rulings, Dec 20, 2026, ~11:22 AM live call,
+     wording amended ~11:26 AM): no box, no border - the full disclosure
+     text now travels with the post-payment receipt email as fine print
+     (server-src/checkout-actions.ts, queueReceiptEmail). Her wording:
+     "cancel future renewals anytime", never "cancel anytime", and this
+     one block replaces BOTH the old blue box and the separate gray
+     cancel line that used to sit under the pay button (no duplicate).
+     For one-time products there is no subscription to cancel, so the
+     line is the final-sale pointer instead. */
+  function cancelNoteHTML(sel) {
+    if (sel.product === "academy") {
+      var p = PLANS[sel.plan];
+      return "You pay " + fmtUSD(p.amount) + " today. It renews automatically every " + esc(p.every) + " at " + fmtUSD(p.amount) + " until you cancel. " +
+        "Cancel future renewals anytime in your account &gt; Purchases &amp; subscription &gt; Cancel — no call or email needed. " +
+        "Your access continues until the end of the period you have already paid for.";
+    }
+    if (sel.product === "guide" && sel.upsell) {
+      var u = UPSELL[sel.upsell]; var up = PLANS[u.plan];
+      return "You pay " + fmtUSD(u.total) + " today: the Guide ($37) plus the Academy " + esc(u.firstLabel) + ". After that first period, the Academy renews automatically at " + fmtUSD(up.amount) + " every " + esc(up.every) + " until you cancel. " +
+        "Cancel future renewals anytime in your account &gt; Purchases &amp; subscription &gt; Cancel — no call or email needed. " +
+        "Your Academy access continues until the end of the period you have already paid for. The Guide is yours to keep.";
+    }
+    return 'All sales are final — see the <a href="/refund-policy">Refund Policy</a> in the footer.';
+  }
+  /* disclosureHTML: the full "Before you pay, please read this." box.
+     No longer rendered anywhere on the site (owner ruling, Dec 20,
+     2026, ~11:22 AM) - its text moved to the receipt email as fine
+     print. Kept defined here so the exact wording stays in source next
+     to the checkout code; the email copy lives in
+     server-src/checkout-actions.ts. */
   function disclosureHTML(sel) {
     if (sel.product === "academy") {
       var p = PLANS[sel.plan];
@@ -783,7 +895,7 @@
   function payButtonLabel(sel) {
     if (sel.product === "academy") {
       var p = PLANS[sel.plan];
-      return "Pay now"; /* Dec 20, 2026 (~11:12 AM, owner ruling): the Academy pay button reads plainly "Pay now" - no other label. The renewal consent lives in the disclosure directly above the button. */
+      return "Pay now"; /* Dec 20, 2026 (~11:12 AM, owner ruling): the Academy pay button reads plainly "Pay now" - no other label. The renewal disclosure lives in the receipt email as fine print (Dec 20, ~11:22 AM ruling); the short cancel note sits directly above the button. */
     }
     if (sel.product === "guide" && sel.upsell) {
       var u = UPSELL[sel.upsell]; var up = PLANS[u.plan];
@@ -870,7 +982,7 @@
       '<p><strong>' + planSummary(sel) + '</strong></p>' +
       '<label for="co-email">Email for this purchase</label>' +
       '<input id="co-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(sel.email || (getAccount() ? getAccount().email : "")) + '" />' +
-      '<div class="disclosure">' + disclosureHTML(sel) + '</div>' +
+      '<p class="cancel-note">' + cancelNoteHTML(sel) + '</p>' +
       '<button type="button" class="pay-btn" id="co-pay">' + esc(payButtonLabel(sel)) + '</button>' +
       '<p style="font-size:13px;color:#5a6478">Secure checkout by Stripe. We accept cards, PayPal, Apple Pay, Google Pay and Link (the payment methods enabled on the Stripe account).</p>' +
       '<div id="co-pay-msg"></div>' +

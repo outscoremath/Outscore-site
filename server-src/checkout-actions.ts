@@ -7,7 +7,8 @@
 // schema.ts, so this file survives a future Hatch artifact sync.
 //
 // Stripe is the processor (owner ruling, Dec 17, 2026). Checkout runs on
-// Stripe Checkout (hosted): cards, PayPal, Apple Pay, Google Pay and Link are
+// Stripe Checkout (hosted for the Guide/Desmos modals; EMBEDDED on the
+// /join page since the Dec 20, 2026 ~11:22 AM ruling): cards, PayPal, Apple Pay, Google Pay and Link are
 // the payment methods enabled on the Stripe account — enable them in the
 // Stripe Dashboard payment settings and verify PayPal eligibility there.
 // This module calls the Stripe REST API directly (no Stripe SDK dependency),
@@ -35,6 +36,17 @@
 // recorded in the orders table (buyer email, product, plan, purchase date,
 // scope, trial end, next renewal) for the owner to act on in the Academy
 // Instructor view. Nothing here fakes an automatic Academy entitlement.
+//
+// Dec 20, 2026 (owner ruling, ~11:22 AM live call): the /join checkout
+// collects everything ON the page — name, email, mailing address (stored
+// on the order, and on the join lead via submitLead), and the payment
+// itself through Stripe's EMBEDDED checkout (ui_mode=embedded: the
+// client mounts Stripe's form on /join with the returned client_secret;
+// card data goes straight to Stripe and the buyer never leaves the
+// page). The blue "Before you pay" disclosure box came off the page;
+// its full text now travels with the receipt email below as fine print.
+// The hosted-page flow (returning a session url) remains as the
+// fallback for the Guide/Desmos modal checkouts.
 import { defineAction, z, type ActionsModule } from "@hatch/space-sdk";
 import { desc, eq } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
@@ -73,6 +85,11 @@ export const orders = sqliteTable(
     amountCents: integer("amount_cents").notNull(),
     currency: text("currency").notNull().default("usd"),
     status: text("status").notNull().default("checkout_started"),
+    buyerName: text("buyer_name"),
+    addressStreet: text("address_street"),
+    addressCity: text("address_city"),
+    addressState: text("address_state"),
+    addressZip: text("address_zip"),
     stripeSessionId: text("stripe_session_id"),
     stripeSubscriptionId: text("stripe_subscription_id"),
     stripeCustomerId: text("stripe_customer_id"),
@@ -101,13 +118,53 @@ export const emailDeliveries = sqliteTable("email_deliveries", {
   sentAt: integer("sent_at"),
 });
 const ASSESSMENT_URL = "https://outscoremath.com/#assessment";
+/* The fine print for the receipt email (owner ruling, Dec 20, 2026,
+   ~11:22 AM): the full "Before you pay, please read this." disclosure
+   that used to sit in a blue box on the checkout page now travels with
+   this post-payment email instead. Plain-text mirror of the page's old
+   disclosureHTML wording, per product.
+   ACADEMY CONFLICT, left for the owner: the standalone-Academy
+   disclosure opens "You pay $X today", but the server still starts the
+   3-day trial (trial_period_days - a separate pending ruling), so this
+   email's own first line says $0 was charged today. The "pay today"
+   sentence is therefore NOT repeated in the Academy fine print below;
+   the renewal / cancel-path / access-continues sentences (which do not
+   conflict) are included. Trial mechanics and the trial line above are
+   untouched. */
+function receiptFinePrint(row: any): string {
+  const cancelPath = "your account > Purchases & subscription > Cancel";
+  if (row.product === "academy") {
+    const plan = ACADEMY_PLANS[row.plan || ""] || ACADEMY_PLANS.monthly;
+    const amt = "$" + Math.round(plan.amount / 100);
+    const every = plan.months === 1 ? "month" : plan.months + " months";
+    return "Fine print: It renews automatically every " + every + " at " + amt + " until you cancel. To cancel, go to " + cancelPath + " - no call or email needed. If you cancel, your access continues until the end of the period you have already paid for.";
+  }
+  if (row.product === "guide" && row.scope === "guide_plus_academy") {
+    const up = UPSELL[row.plan || ""];
+    if (up) {
+      const plan = ACADEMY_PLANS[up.plan];
+      const firstPeriod = up.plan === "monthly" ? "first month" : "first 3 months";
+      const every = plan.months === 1 ? "month" : plan.months + " months";
+      return "Fine print: One-time payment of $" + Math.round(up.total / 100) + " today: the Guide ($37) plus the Academy " + firstPeriod + " $" + Math.round(up.extra / 100) + ". After that first period, the Academy renews automatically at $" + Math.round(plan.amount / 100) + " every " + every + " until you cancel. To cancel the Academy, go to " + cancelPath + " - no call or email needed. If you cancel, your Academy access continues until the end of the period you have already paid for. The Guide is yours to keep.";
+    }
+  }
+  if (row.product === "guide") {
+    return "Fine print: One-time payment of $37 for The Complete SAT Math PDF Guide. This is not a subscription and it does not renew. The Guide unlocks Guide-only access in your Academy account; it does not unlock the full Academy. Payment is processed securely by Stripe.";
+  }
+  if (row.product === "desmos") {
+    return "Fine print: One-time payment of $19 for the Desmos Course. This is not a subscription and it does not renew. The course unlocks Desmos-only access in your Academy account; it does not unlock the full Academy. Payment is processed securely by Stripe.";
+  }
+  return "";
+}
 async function queueReceiptEmail(db: Db, row: any): Promise<void> {
   const email = row && row.buyerEmail;
   if (!email) return;
   const amount = "$" + Math.round((row.amountCents || 0) / 100);
   const next = row.nextRenewal ? new Date(row.nextRenewal).toDateString() : "n/a";
   const first = row.status === "trialing" && row.trialEnd ? "Your 3-day free trial started today - $0 was charged. Your first charge of " + amount + " is on " + new Date(row.trialEnd).toDateString() + "." : "Amount paid today: " + amount + ".";
+  const finePrint = receiptFinePrint(row);
   const lines = ["Thank you for joining OutScore Math!", "", row.productLabel || "SAT Math Academy", first, "Next renewal: " + next + " - " + amount + ", renewing automatically until you cancel.", "How to cancel: sign in to your OutScore Math account and open \"Purchases & subscription\" to cancel. No call or email needed, and your access continues to the end of the paid period.", "", "Don't forget - if you haven't taken the free SAT Math Assessment yet, take it here: " + ASSESSMENT_URL, "Make sure you use the same email you used to sign up (" + email + ") - your assessment results attach to your Academy account by email, so the emails must match."];
+  if (finePrint) lines.push("", finePrint);
   await db.insert(emailDeliveries).values({ kind: "receipt", recipient: email, subject: "Your OutScore Math receipt - " + (row.productLabel || "SAT Math Academy"), body: lines.join("\n"), attachSheet: 0, status: "queued", error: null, createdAt: Date.now(), sentAt: null });
 }
 
@@ -140,6 +197,11 @@ function toPublicOrder(row: any): any {
     id: row.id,
     created_at: row.createdAt,
     buyer_email: row.buyerEmail,
+    buyer_name: row.buyerName || null,
+    address_street: row.addressStreet || null,
+    address_city: row.addressCity || null,
+    address_state: row.addressState || null,
+    address_zip: row.addressZip || null,
     product: row.product,
     product_label: row.productLabel,
     plan: row.plan,
@@ -161,6 +223,7 @@ export const getCheckoutConfig = defineAction({
   handler: async () => ({
     ok: true,
     stripeConfigured: stripeConfigured(),
+    publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || null,
     trialDays: TRIAL_DAYS,
     paymentMethods: ["card", "paypal", "apple_pay", "google_pay", "link"],
     prices: {
@@ -182,12 +245,18 @@ export const getCheckoutConfig = defineAction({
 
 export const createCheckoutSession = defineAction({
   name: "createCheckoutSession",
-  description: "Creates a Stripe Checkout Session for the Academy (subscription with a 3-day free trial), the Guide ($37 one-time), the Desmos course ($19 one-time), or the Guide plus an Academy upsell. Prices come from the settled table in this file, never from the client.",
+  description: "Creates a Stripe Checkout Session for the Academy (subscription with a 3-day free trial), the Guide ($37 one-time), the Desmos course ($19 one-time), or the Guide plus an Academy upsell. Prices come from the settled table in this file, never from the client. With ui_mode=embedded (the /join page) it returns a client_secret for Stripe's on-page embedded form instead of a hosted url; buyer name and mailing address are stored on the order.",
   request: z.object({
     product: z.enum(["academy", "guide", "desmos"]),
     plan: z.string().nullable().optional(),
     upsell: z.string().nullable().optional(),
     email: z.string().email(),
+    name: z.string().max(200).nullable().optional(),
+    address_street: z.string().max(200).nullable().optional(),
+    address_city: z.string().max(100).nullable().optional(),
+    address_state: z.string().max(100).nullable().optional(),
+    address_zip: z.string().max(20).nullable().optional(),
+    ui_mode: z.string().max(20).nullable().optional(),
     success_url: z.string(),
     cancel_url: z.string(),
   }),
@@ -286,13 +355,27 @@ export const createCheckoutSession = defineAction({
       };
     }
     params.set("mode", mode);
-    params.set("success_url", args.success_url);
-    params.set("cancel_url", args.cancel_url);
+    const embedded = args.ui_mode === "embedded";
+    if (embedded) {
+      // Embedded checkout (Dec 20, 2026 ruling): Stripe's form mounts on
+      // our page; success_url carries the {CHECKOUT_SESSION_ID} return
+      // target, sent to Stripe as return_url.
+      params.set("ui_mode", "embedded");
+      params.set("return_url", args.success_url);
+    } else {
+      params.set("success_url", args.success_url);
+      params.set("cancel_url", args.cancel_url);
+    }
     params.set("customer_email", args.email);
     params.set("metadata[product]", args.product);
     params.set("metadata[plan]", planKey || "");
     params.set("metadata[upsell]", args.upsell || "");
     params.set("metadata[scope]", scope);
+    params.set("metadata[buyer_name]", args.name || "");
+    params.set("metadata[address_street]", args.address_street || "");
+    params.set("metadata[address_city]", args.address_city || "");
+    params.set("metadata[address_state]", args.address_state || "");
+    params.set("metadata[address_zip]", args.address_zip || "");
     let session: any;
     try {
       session = await stripeFetch("/checkout/sessions", params);
@@ -303,6 +386,11 @@ export const createCheckoutSession = defineAction({
       id: crypto.randomUUID(),
       createdAt: now.getTime(),
       buyerEmail: args.email,
+      buyerName: args.name || null,
+      addressStreet: args.address_street || null,
+      addressCity: args.address_city || null,
+      addressState: args.address_state || null,
+      addressZip: args.address_zip || null,
       product: args.product,
       productLabel,
       plan: planKey,
@@ -317,6 +405,9 @@ export const createCheckoutSession = defineAction({
       nextRenewal,
       cancelledAt: null,
     });
+    if (embedded) {
+      return { ok: true, client_secret: session.client_secret, session_id: session.id, amount_today_cents: amountToday };
+    }
     return { ok: true, url: session.url, session_id: session.id, amount_today_cents: amountToday };
   },
 });
@@ -372,11 +463,16 @@ async function recordOrderFromSession(db: Db, session: any): Promise<any> {
     } catch (e) {}
   }
   const buyerEmail = session.customer_email || (session.customer_details && session.customer_details.email) || "";
+  const buyerName = meta.buyer_name || null;
+  const addressStreet = meta.address_street || null;
+  const addressCity = meta.address_city || null;
+  const addressState = meta.address_state || null;
+  const addressZip = meta.address_zip || null;
   const customerId = typeof session.customer === "string" ? session.customer : null;
   const existing = await db.select().from(orders).where(eq(orders.stripeSessionId, session.id)).limit(1);
   if (existing.length > 0) {
     const row = existing[0];
-    await db.update(orders).set({ status, stripeSubscriptionId: subscriptionId, stripeCustomerId: customerId || row.stripeCustomerId, trialEnd, nextRenewal }).where(eq(orders.id, row.id));
+    await db.update(orders).set({ status, stripeSubscriptionId: subscriptionId, stripeCustomerId: customerId || row.stripeCustomerId, trialEnd, nextRenewal, buyerName: buyerName || row.buyerName, addressStreet: addressStreet || row.addressStreet, addressCity: addressCity || row.addressCity, addressState: addressState || row.addressState, addressZip: addressZip || row.addressZip }).where(eq(orders.id, row.id));
     const updated = await db.select().from(orders).where(eq(orders.id, row.id)).limit(1);
     return toPublicOrder(updated[0]);
   }
@@ -385,6 +481,11 @@ async function recordOrderFromSession(db: Db, session: any): Promise<any> {
     id,
     createdAt: now,
     buyerEmail,
+    buyerName,
+    addressStreet,
+    addressCity,
+    addressState,
+    addressZip,
     product,
     productLabel,
     plan: planKey,

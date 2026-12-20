@@ -699,6 +699,8 @@ export const Actions = {
       testDate: z.string().trim().max(40).optional(),
       source: z.string().trim().max(60).optional(),
        grade:z.string().trim().max(20).optional(), targetScore: z.number().int().min(0).max(800).optional(),
+      addressStreet: z.string().trim().max(200).optional(), addressCity: z.string().trim().max(100).optional(),
+      addressState: z.string().trim().max(100).optional(), addressZip: z.string().trim().max(20).optional(),
     }),
     response: okResponse,
     async handler(ctx, args): Promise<z.infer<typeof okResponse>> {
@@ -713,6 +715,8 @@ export const Actions = {
           testDate: args.testDate ?? null,
           source: args.source ?? null,
            grade:args.grade ?? null, targetScore: args.targetScore??null,
+          addressStreet: args.addressStreet ?? null, addressCity: args.addressCity ?? null,
+          addressState: args.addressState ?? null, addressZip: args.addressZip ?? null,
         })
         .returning({ id: schema.leads.id });
       const row = result[0];
