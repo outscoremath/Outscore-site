@@ -777,7 +777,7 @@
   function payButtonLabel(sel) {
     if (sel.product === "academy") {
       var p = PLANS[sel.plan];
-      return "Pay " + fmtUSD(p.amount) + " today — I agree to pay " + p.per + ", renewing automatically until I cancel in my account";
+      return "Pay now"; /* Dec 20, 2026 (~11:12 AM, owner ruling): the Academy pay button reads plainly "Pay now" - no other label. The renewal consent lives in the disclosure directly above the button. */
     }
     if (sel.product === "guide" && sel.upsell) {
       var u = UPSELL[sel.upsell]; var up = PLANS[u.plan];
