@@ -71,15 +71,32 @@
   var isPrivacy = path === "/privacy" || path === "/privacy/";
   var isTerms = path === "/terms" || path === "/terms/";
   var isDesmos = path === "/desmos-course" || path === "/desmos-course/";
+  /* Per-view SEO meta (Dec 19, 2026): the static <head> carries the
+     homepage title/description; each view swaps in its own description
+     alongside its document.title. Text is built only from the settled,
+     on-page facts for that view — no trial mention, no guarantees. */
+  var HOME_TITLE = "SAT Math Prep — OutScore Math Academy | Free SAT Math Assessment";
+  var META_DESCS = {
+    home: "Self-paced SAT math prep: 59 concepts on video, 2,000+ practice questions with step-by-step solutions, and a free SAT math assessment. Plans from $49/month.",
+    guide: "The Complete SAT Math PDF Guide — all 59 concepts explained step by step, 235 worked examples, 295 practice questions with step-by-step solutions. $37 one-time.",
+    join: "Join OutScore Math Academy — self-paced SAT math prep: 59 concepts on video, 2,000+ practice questions with step-by-step solutions. Plans from $49/month.",
+    desmos: "Learn SAT Math with Desmos, the calculator built into the test: every button from absolute zero, word problems as graphs, hardest questions step by step. $19 one-time."
+  };
+  function setMetaDesc(text) {
+    var m = document.querySelector('meta[name="description"]');
+    if (m) m.setAttribute("content", text);
+  }
   function showView() {
     var home = $("#view-home"), guide = $("#view-guide"), join = $("#view-join");
     var privacy = $("#view-privacy"), terms = $("#view-terms"), desmos = $("#view-desmos");
     if (isGuide) {
       home.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; guide.hidden = false;
       document.title = "The Complete SAT Math PDF Guide — OutScore Math Academy";
+      setMetaDesc(META_DESCS.guide);
     } else if (isJoin) {
       home.hidden = true; guide.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; join.hidden = false;
       document.title = "Join — OutScore Math";
+      setMetaDesc(META_DESCS.join);
     } else if (isPrivacy) {
       home.hidden = true; guide.hidden = true; join.hidden = true; terms.hidden = true; desmos.hidden = true; privacy.hidden = false;
       document.title = "Privacy Policy — OutScore Math Academy";
@@ -89,8 +106,11 @@
     } else if (isDesmos) {
       home.hidden = true; guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = false;
       document.title = "Desmos Course — OutScore Math";
+      setMetaDesc(META_DESCS.desmos);
     } else {
       guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; home.hidden = false;
+      document.title = HOME_TITLE;
+      setMetaDesc(META_DESCS.home);
     }
     if (isGuide || isJoin || isPrivacy || isTerms || isDesmos) {
       // Section links must lead back to the homepage from the sub-pages.
