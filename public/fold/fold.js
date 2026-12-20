@@ -883,7 +883,7 @@
     if (sel.product === "guide") {
       return "<strong>Before you pay, please read this.</strong><br>" +
         "One-time payment of <strong>$37</strong> for The Complete SAT Math PDF Guide. This is <strong>not a subscription</strong> and it does not renew. " +
-        "The Guide unlocks Guide-only access in your Academy account; it does not unlock the full Academy. Payment is through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link).";
+        "The Guide opens inside the Academy, in the Guide section; it does not unlock the full Academy. Payment is through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link).";
     }
     if (sel.product === "desmos") {
       return "<strong>Before you pay, please read this.</strong><br>" +
@@ -905,119 +905,153 @@
     if (sel.product === "desmos") { return "Pay $19 — one-time payment for the Desmos Course"; }
     return "Continue";
   }
-  var coSkipPlan = false;
+  /* Single-window checkout (owner ruling, Dec 20, 2026, ~11:30 AM live
+     call): every checkout on this site is now ONE window with no steps -
+     the Guide and Desmos checkouts work exactly like the Academy join.
+     The old 3-step modal (plan step -> "Your account" step -> payment
+     step) is gone; its lines are preserved in git history and in the
+     2026-12-20 pre-single-window snapshot. Per the same ruling, nobody
+     creates an account before paying: the "Create your free account"
+     account step was removed from ALL checkout flows, and the
+     post-payment receipt email tells the buyer to create their Academy
+     account with the same email they paid with. The window collects
+     name, email and mailing address on the page, then the payment
+     information itself through Stripe's embedded checkout (same pattern
+     as the /join form in build 6dcc71b): card data goes straight to
+     Stripe and the buyer never leaves this window. Until the Stripe
+     keys land, the payment section renders the honest placeholder and
+     Pay keeps the "payments are being connected" note. */
+  var coStripeCfg = null;
+  var coEmbedded = null;
+  function loadCoStripeJs() {
+    return new Promise(function (resolve, reject) {
+      if (window.Stripe) { resolve(); return; }
+      var s = document.createElement("script");
+      s.src = "https://js.stripe.com/v3";
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error("stripe_js_failed")); };
+      document.head.appendChild(s);
+    });
+  }
   function openCheckout(sel) {
     currentSel = sel;
-    /* Dec 20, 2026 (owner ruling): when the Academy checkout opens with a
-       plan already chosen (the /join picker passes it), the plan-choice
-       step is skipped - the buyer lands on the account step and the
-       steps are renumbered out of 2. Guide/Desmos and plan-less Academy
-       opens keep their choice step, with neutral wording. */
-    coSkipPlan = sel.product === "academy" && Boolean(sel.plan);
-    if (coSkipPlan) renderAccountStep(); else renderPlanStep();
+    /* Academy opens carry a plan already (the /join picker chose it);
+       the semiannual default only guards a plan-less resume. */
+    if (sel.product === "academy" && !sel.plan) sel.plan = "semiannual";
+    renderCheckout();
   }
-  function coStepLabel(n) {
-    return "Step " + (coSkipPlan ? n - 1 : n) + " of " + (coSkipPlan ? 2 : 3);
-  }
-  function renderPlanStep() {
+  function renderCheckout() {
     var sel = currentSel;
-    var html = '<p class="steps-line">Step 1 of 3 · Choose your plan</p>';
-    if (sel.product === "academy") {
-      html += "<h2>Choose your plan</h2><p>Pick the plan that fits. It renews automatically until you cancel in your account.</p>";
-      Object.keys(PLANS).forEach(function (k) {
-        var p = PLANS[k];
-        if (p.hidden) return;
-        html += '<button type="button" class="plan-btn" data-plan="' + k + '" aria-checked="' + (sel.plan === k) + '"><b>' + esc(p.label) + '</b> — ' + fmtUSD(p.amount) + ' every ' + esc(p.every) + '</button>';
-      });
-      html += '<button type="button" class="btn-secondary" data-next="account">Continue</button>';
-    } else if (sel.product === "guide") {
-      html += "<h2>The Complete SAT Math PDF Guide — $37</h2><p>One-time payment. The Guide unlocks Guide-only access in your Academy account.</p>";
-      html += "<h3>Add the Academy at checkout?</h3>";
-      html += '<button type="button" class="plan-btn" data-upsell="" aria-checked="' + (!sel.upsell) + '"><b>Guide only</b> — $37 today</button>';
-      html += '<button type="button" class="plan-btn" data-upsell="monthly" aria-checked="' + (sel.upsell === "monthly") + '"><b>Add the Academy — first month $12 more</b> — $49 today, then $49/month</button>';
-      html += '<button type="button" class="plan-btn" data-upsell="quarterly" aria-checked="' + (sel.upsell === "quarterly") + '"><b>Add the Academy — first 3 months $82 more</b> — $119 today, then $119 every 3 months</button>';
-      html += '<button type="button" class="btn-secondary" data-next="account">Continue</button>';
-    } else {
-      html += "<h2>Desmos Course — $19</h2><p>One-time payment. The course unlocks Desmos-only access in your Academy account.</p>";
-      html += '<button type="button" class="btn-secondary" data-next="account">Continue</button>';
-    }
-    html += summaryHTML(sel);
-    var body = openDialog(html, "Checkout");
-    $$("[data-plan]", body).forEach(function (b) { b.addEventListener("click", function () { currentSel.plan = b.getAttribute("data-plan"); renderPlanStep(); }); });
-    $$("[data-upsell]", body).forEach(function (b) { b.addEventListener("click", function () { currentSel.upsell = b.getAttribute("data-upsell") || null; renderPlanStep(); }); });
-    $$("[data-next]", body).forEach(function (b) { b.addEventListener("click", renderAccountStep); });
-    $$("[data-close]", body).forEach(function (b) { b.addEventListener("click", closeDialog); });
-  }
-  function renderAccountStep() {
     var a = getAccount();
-    var html = '<p class="steps-line">' + coStepLabel(2) + ' · Your account</p><h2>Your OutScore account</h2>' +
-      '<p>Your purchase is linked to your OutScore account email, so the owner can set your Academy access for it. ' +
-      'Use the same email for your account and for this purchase.</p>';
-    if (a) {
-      html += '<p><strong>You are signed in.</strong> Continue to the payment step.</p>';
-      html += '<button type="button" class="btn-secondary" data-next="payment">Continue to payment</button>';
+    var html = "<h2>Checkout</h2>";
+    if (sel.product === "guide") {
+      html += '<p><strong id="co-summary">' + planSummary(sel) + "</strong></p>";
+      html += "<p>One-time payment. The Guide opens inside the Academy, in the Guide section.</p>";
+      html += "<h3>Add the Academy at checkout?</h3>";
+      html += '<button type="button" class="plan-btn" data-upsell="" aria-checked="' + (!sel.upsell) + '">Just the Guide — $37, one payment.</button>';
+      html += '<button type="button" class="plan-btn" data-upsell="monthly" aria-checked="' + (sel.upsell === "monthly") + '">Guide + Academy, monthly — $49 today ($12 more), then $49 a month.</button>';
+      html += '<button type="button" class="plan-btn" data-upsell="quarterly" aria-checked="' + (sel.upsell === "quarterly") + '">Guide + Academy, every 3 months — $119 today ($82 more), then $119 every 3 months.</button>';
     } else {
-      html += '<div class="note-box">If you do not have an OutScore account yet, create your free account first. ' +
-        'This checkout will wait for you — use the button below, create your account in the site’s own form, then come back here with the “Continue to checkout” button.</div>' +
-        '<button type="button" class="btn-secondary" id="co-create">Create your free account</button>' +
-        '<button type="button" class="btn-secondary" data-next="payment">I already have an account — continue</button>';
+      html += '<p><strong id="co-summary">' + planSummary(sel) + "</strong></p>";
     }
-    html += '<div id="co-acct-msg"></div>';
-    if (!coSkipPlan) html += '<button type="button" class="btn-secondary" data-back="plan">Back</button>';
-    html += summaryHTML(currentSel);
-    var body = openDialog(html, "Checkout");
-    var createBtn = $("#co-create", body);
-    if (createBtn) createBtn.addEventListener("click", function () {
-      storePending(currentSel);
-      closeDialog();
-      showFloatContinue();
-      openAccountDialog();
-    });
-    $$("[data-next]", body).forEach(function (b) { b.addEventListener("click", renderPaymentStep); });
-    $$("[data-back]", body).forEach(function (b) { b.addEventListener("click", renderPlanStep); });
-  }
-  function renderPaymentStep() {
-    var sel = currentSel;
-    var html = '<p class="steps-line">' + coStepLabel(3) + ' · Payment</p><h2>Payment</h2>' +
-      '<p><strong>' + planSummary(sel) + '</strong></p>' +
+    html += '<label for="co-name">Your name</label>' +
+      '<input id="co-name" type="text" autocomplete="name" value="' + esc(sel.name || (a ? a.name : "")) + '" />' +
       '<label for="co-email">Email for this purchase</label>' +
-      '<input id="co-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(sel.email || (getAccount() ? getAccount().email : "")) + '" />' +
-      '<p class="cancel-note">' + cancelNoteHTML(sel) + '</p>' +
-      '<button type="button" class="pay-btn" id="co-pay">' + esc(payButtonLabel(sel)) + '</button>' +
-      '<p style="font-size:13px;color:#5a6478">Secure checkout by Stripe. We accept cards, PayPal, Apple Pay, Google Pay and Link (the payment methods enabled on the Stripe account).</p>' +
-      '<div id="co-pay-msg"></div>' +
-      '<button type="button" class="btn-secondary" data-back="account">Back</button>';
+      '<input id="co-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(sel.email || (a ? a.email : "")) + '" />' +
+      '<label for="co-street">Mailing address</label>' +
+      '<input id="co-street" type="text" autocomplete="street-address" placeholder="Street address" value="' + esc(sel.addressStreet || "") + '" />' +
+      '<div class="jc-addr-row">' +
+      '<span><label for="co-city">City</label><input id="co-city" type="text" autocomplete="address-level2" value="' + esc(sel.addressCity || "") + '" /></span>' +
+      '<span><label for="co-state">State</label><input id="co-state" type="text" autocomplete="address-level1" value="' + esc(sel.addressState || "") + '" /></span>' +
+      '<span><label for="co-zip">ZIP</label><input id="co-zip" type="text" autocomplete="postal-code" value="' + esc(sel.addressZip || "") + '" /></span>' +
+      "</div>" +
+      "<h3>Payment information</h3>" +
+      '<div id="co-payment-box" class="jc-payment-box"><p class="jc-payment-placeholder">Secure payment entry by Stripe will appear here once payments are connected. No card can be charged yet.</p></div>' +
+      '<p style="font-size:14px;color:#5a6478">Your payment is processed securely by Stripe.</p>' +
+      '<p class="cancel-note" id="co-note">' + cancelNoteHTML(sel) + "</p>" +
+      '<button type="button" class="pay-btn" id="co-pay">' + esc(payButtonLabel(sel)) + "</button>" +
+      '<div id="co-pay-msg"></div>';
     html += summaryHTML(sel);
     var body = openDialog(html, "Checkout");
-    $$("[data-back]", body).forEach(function (b) { b.addEventListener("click", renderAccountStep); });
-    $("#co-pay", body).addEventListener("click", function () {
-      var email = ($("#co-email", body).value || "").trim();
-      var msg = $("#co-pay-msg", body);
-      if (!EMAIL_RE.test(email)) { msg.innerHTML = '<div class="err-box">Enter the email for this purchase so we can link it to your account.</div>'; return; }
-      var btn = $("#co-pay", body);
-      btn.disabled = true;
-      btn.textContent = "Opening secure checkout…";
-      postAction("createCheckoutSession", {
-        product: sel.product,
-        plan: sel.plan || null,
-        upsell: sel.upsell || null,
-        email: email,
-        success_url: location.origin + "/checkout/success?session_id={CHECKOUT_SESSION_ID}",
-        cancel_url: location.origin + "/?checkout=cancelled"
-      }).then(function (res) {
-        if (res && res.ok && res.url) { location.href = res.url; return; }
-        btn.disabled = false;
-        btn.textContent = payButtonLabel(sel);
-        if (res && res.error === "stripe_not_configured") {
-          msg.innerHTML = '<div class="note-box"><strong>Card payments are being connected.</strong><br>' +
-            'Stripe is the payment processor, and the owner is setting up the Stripe account and test keys. ' +
-            'No card was charged and no payment was taken. Your plan is saved here; ' +
-            'secure Stripe checkout (cards, PayPal, Apple Pay, Google Pay and Link) opens as soon as the keys are in. ' +
-            'If you already paid by another route, the owner can link your purchase from your email in the Academy Instructor view.</div>';
-          return;
-        }
-        msg.innerHTML = '<div class="err-box">Checkout could not be opened. ' + esc((res && res.message) || (res && res.error) || "Please try again.") + '</div>';
-      });
+    function refreshDynamic() {
+      var s = $("#co-summary", body); if (s) s.textContent = planSummary(currentSel);
+      var n = $("#co-note", body); if (n) n.innerHTML = cancelNoteHTML(currentSel);
+      var p = $("#co-pay", body); if (p) p.textContent = payButtonLabel(currentSel);
+      $$("[data-upsell]", body).forEach(function (b) { b.setAttribute("aria-checked", String((currentSel.upsell || "") === b.getAttribute("data-upsell"))); });
+    }
+    $$("[data-upsell]", body).forEach(function (b) { b.addEventListener("click", function () { currentSel.upsell = b.getAttribute("data-upsell") || null; refreshDynamic(); }); });
+    $("#co-pay", body).addEventListener("click", function () { submitCoPay(body); });
+    initCoPayment();
+  }
+  /* Same activation as the /join form: once getCheckoutConfig reports
+     Stripe configured with a publishable key, the pay click creates the
+     session with ui_mode "embedded" and Stripe's form mounts into
+     #co-payment-box. Until then this only records the config. */
+  function initCoPayment() {
+    postAction("getCheckoutConfig", {}).then(function (cfg) {
+      coStripeCfg = cfg;
+      if (!cfg || !cfg.stripeConfigured || !cfg.publishableKey) return;
+      var box = $("#co-payment-box");
+      if (box) box.innerHTML = '<p class="jc-payment-placeholder">Secure payment entry by Stripe loads with the pay button below.</p>';
+    }).catch(function () {});
+  }
+  function submitCoPay(body) {
+    var sel = currentSel;
+    var name = ($("#co-name", body).value || "").trim();
+    var email = ($("#co-email", body).value || "").trim();
+    var street = ($("#co-street", body).value || "").trim();
+    var city = ($("#co-city", body).value || "").trim();
+    var state = ($("#co-state", body).value || "").trim();
+    var zip = ($("#co-zip", body).value || "").trim();
+    var msg = $("#co-pay-msg", body);
+    if (!EMAIL_RE.test(email)) { msg.innerHTML = '<div class="err-box">Enter the email for this purchase so we can link it to your account.</div>'; return; }
+    if (!name || !street || !city || !state || !zip) { msg.innerHTML = '<div class="err-box">Enter your name and mailing address so we have them with your order.</div>'; return; }
+    sel.name = name; sel.email = email; sel.addressStreet = street; sel.addressCity = city; sel.addressState = state; sel.addressZip = zip;
+    var btn = $("#co-pay", body);
+    btn.disabled = true;
+    btn.textContent = "Opening secure checkout…";
+    postAction("createCheckoutSession", {
+      product: sel.product,
+      plan: sel.plan || null,
+      upsell: sel.upsell || null,
+      email: email,
+      name: name,
+      address_street: street,
+      address_city: city,
+      address_state: state,
+      address_zip: zip,
+      ui_mode: "embedded",
+      success_url: location.origin + "/checkout/success?session_id={CHECKOUT_SESSION_ID}",
+      cancel_url: location.origin + "/?checkout=cancelled"
+    }).then(function (res) {
+      if (res && res.ok && res.client_secret && coStripeCfg && coStripeCfg.publishableKey) {
+        loadCoStripeJs().then(function () {
+          var box = $("#co-payment-box", body);
+          box.innerHTML = "";
+          coEmbedded = window.Stripe(coStripeCfg.publishableKey).initEmbeddedCheckout({ clientSecret: res.client_secret });
+          coEmbedded.mount(box);
+          btn.disabled = false;
+          btn.textContent = payButtonLabel(sel);
+          msg.innerHTML = '<div class="note-box">Enter your payment information in the secure Stripe form above to finish checking out.</div>';
+        }).catch(function () {
+          btn.disabled = false;
+          btn.textContent = payButtonLabel(sel);
+          msg.innerHTML = '<div class="err-box">The secure payment form could not load. Please try again.</div>';
+        });
+        return;
+      }
+      if (res && res.ok && res.url) { location.href = res.url; return; }
+      btn.disabled = false;
+      btn.textContent = payButtonLabel(sel);
+      if (res && res.error === "stripe_not_configured") {
+        msg.innerHTML = '<div class="note-box"><strong>Card payments are being connected.</strong><br>' +
+          'Stripe is the payment processor, and the owner is setting up the Stripe account and test keys. ' +
+          'No card was charged and no payment was taken. Your plan is saved here; ' +
+          'secure Stripe checkout (cards, PayPal, Apple Pay, Google Pay and Link) opens as soon as the keys are in. ' +
+          'If you already paid by another route, the owner can link your purchase from your email in the Academy Instructor view.</div>';
+        return;
+      }
+      msg.innerHTML = '<div class="err-box">Checkout could not be opened. ' + esc((res && res.message) || (res && res.error) || "Please try again.") + '</div>';
     });
   }
 

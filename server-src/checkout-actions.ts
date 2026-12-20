@@ -164,6 +164,14 @@ async function queueReceiptEmail(db: Db, row: any): Promise<void> {
   const first = row.status === "trialing" && row.trialEnd ? "Your 3-day free trial started today - $0 was charged. Your first charge of " + amount + " is on " + new Date(row.trialEnd).toDateString() + "." : "Amount paid today: " + amount + ".";
   const finePrint = receiptFinePrint(row);
   const lines = ["Thank you for joining OutScore Math!", "", row.productLabel || "SAT Math Academy", first, "Next renewal: " + next + " - " + amount + ", renewing automatically until you cancel.", "How to cancel: sign in to your OutScore Math account and open \"Purchases & subscription\" to cancel. No call or email needed, and your access continues to the end of the paid period.", "", "Don't forget - if you haven't taken the free SAT Math Assessment yet, take it here: " + ASSESSMENT_URL, "Make sure you use the same email you used to sign up (" + email + ") - your assessment results attach to your Academy account by email, so the emails must match."];
+  /* Dec 20, 2026 (owner ruling, ~11:30 AM live call): nobody creates an
+     account before paying anymore, so the Guide and Desmos receipts tell
+     the buyer to create their Academy account with the SAME email after
+     paying - the purchase is tied to that email. (The Academy receipt
+     needs no such line; the Academy welcome flow covers it.) */
+  if (row.product === "guide" || row.product === "desmos") {
+    lines.push("", "To access your " + (row.product === "guide" ? "Guide" : "course") + ", create your Academy account using this same email address (" + email + ") - your purchase is tied to this email.");
+  }
   if (finePrint) lines.push("", finePrint);
   await db.insert(emailDeliveries).values({ kind: "receipt", recipient: email, subject: "Your OutScore Math receipt - " + (row.productLabel || "SAT Math Academy"), body: lines.join("\n"), attachSheet: 0, status: "queued", error: null, createdAt: Date.now(), sentAt: null });
 }
