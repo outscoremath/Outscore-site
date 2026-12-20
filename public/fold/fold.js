@@ -643,6 +643,20 @@
     if (sel.product === "desmos") { return "Desmos Course — $19 one-time"; }
     return "";
   }
+  /* What's-included summary shown underneath the checkout when the
+     buyer came from a homepage BONUS box (owner ruling, Dec 20, 2026):
+     any "Get" button goes straight to checkout — no double pitch. The
+     substance of the /guide and /desmos-course pages is cloned live
+     from those views so it can never drift from them, and shown under
+     the checkout as a reminder of what they're getting. */
+  function summaryHTML(sel) {
+    if (!sel.summary) return "";
+    var src = null, title = "";
+    if (sel.product === "guide") { src = $("#view-guide .inside-list"); title = "The Complete SAT Math PDF Guide \u2014 what you\u2019re getting"; }
+    if (sel.product === "desmos") { src = $("#view-desmos .desmos-parts"); title = "Desmos Course \u2014 what you\u2019re getting"; }
+    if (!src) return "";
+    return '<div class="co-summary"><h3>' + title + '</h3>' + src.outerHTML + '</div>';
+  }
   function disclosureHTML(sel) {
     var start = fmtDate(addDays(new Date(), TRIAL_DAYS));
     if (sel.product === "academy") {
@@ -715,6 +729,7 @@
       html += "<h2>Desmos Course — $19</h2><p>One-time payment. The course unlocks Desmos-only access in your Academy account.</p>";
       html += '<button type="button" class="btn-secondary" data-next="account">Continue</button>';
     }
+    html += summaryHTML(sel);
     var body = openDialog(html, "Checkout");
     $$("[data-plan]", body).forEach(function (b) { b.addEventListener("click", function () { currentSel.plan = b.getAttribute("data-plan"); renderPlanStep(); }); });
     $$("[data-upsell]", body).forEach(function (b) { b.addEventListener("click", function () { currentSel.upsell = b.getAttribute("data-upsell") || null; renderPlanStep(); }); });
@@ -737,6 +752,7 @@
     }
     html += '<div id="co-acct-msg"></div>';
     html += '<button type="button" class="btn-secondary" data-back="plan">Back</button>';
+    html += summaryHTML(currentSel);
     var body = openDialog(html, "Checkout");
     var createBtn = $("#co-create", body);
     if (createBtn) createBtn.addEventListener("click", function () {
@@ -759,6 +775,7 @@
       '<p style="font-size:13px;color:#5a6478">Secure checkout by Stripe. We accept cards, PayPal, Apple Pay, Google Pay and Link (the payment methods enabled on the Stripe account).</p>' +
       '<div id="co-pay-msg"></div>' +
       '<button type="button" class="btn-secondary" data-back="account">Back</button>';
+    html += summaryHTML(sel);
     var body = openDialog(html, "Checkout");
     $$("[data-back]", body).forEach(function (b) { b.addEventListener("click", renderAccountStep); });
     $("#co-pay", body).addEventListener("click", function () {
@@ -943,6 +960,18 @@
     var desmosBtn = $("#desmos-buy-btn");
     if (desmosBtn) desmosBtn.addEventListener("click", function () {
       openCheckout({ product: "desmos", plan: null, upsell: null });
+    });
+    /* BONUS boxes (owner ruling, Dec 20, 2026): the "Get" buttons skip
+       the pitch pages and open checkout directly, with the
+       what's-included summary underneath the checkout. The /guide and
+       /desmos-course pages themselves are unchanged for direct arrivals. */
+    var bonusGuideBtn = $("#bonus-guide-get");
+    if (bonusGuideBtn) bonusGuideBtn.addEventListener("click", function () {
+      openCheckout({ product: "guide", plan: null, upsell: null, summary: "guide" });
+    });
+    var bonusDesmosBtn = $("#bonus-desmos-get");
+    if (bonusDesmosBtn) bonusDesmosBtn.addEventListener("click", function () {
+      openCheckout({ product: "desmos", plan: null, upsell: null, summary: "desmos" });
     });
     refreshAccountUI();
     refreshCartBadge();

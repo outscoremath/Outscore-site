@@ -80,7 +80,7 @@
           <a href="#faq">Frequently Asked Questions</a>
         </nav>
         <div class="header-actions">
-          <a href="https://outscore-academy.onrender.com" class="btn-join-top">Join the Academy</a>
+          <a href="/join" class="btn-join-top">Join the Academy</a>
           <button type="button" class="icon-btn" id="account-btn" aria-label="Log in or create a free account">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span class="signed-dot" id="signed-dot" hidden></span>
@@ -144,14 +144,15 @@
         <div class="wrap">
           <h2 class="sec-title">What's included in the Academy</h2>
 
-          <div class="price-card">
+          <div class="offer-box">
+            <div class="price-card">
             <p class="pc-title">SAT Math Academy</p>
             <p class="pc-selfpaced">(self-paced)</p>
             <p class="pc-starting">Starting at</p>
             <p class="pc-price">$49</p>
             <p class="pc-monthly">monthly</p>
             <p class="pc-plans">$49 monthly · $119 every three months · $199 every six months</p>
-            <a class="pc-join" href="https://outscore-academy.onrender.com">Join the Academy</a>
+            <a class="pc-join" href="/join">Join the Academy</a>
           </div>
 
           <div class="stack" id="stack">
@@ -204,6 +205,8 @@
             <p class="c2">A month of everything above is $49.</p>
           </div>
           <p class="stack-foot">* Plans renew until cancelled. Cancel anytime inside your own account — no phone call or email needed. Access continues to the end of the paid period, with no further charges after cancelling.</p>
+            <p class="tour-line"><a class="tour-pill" href="https://outscore-academy.onrender.com">Still not sure? Tour the Academy for free.</a></p>
+          </div>
         </div>
       </section>
 
@@ -216,7 +219,7 @@
             <h3>SAT Math Academy</h3>
             <p class="price-line">Every concept in depth, at your teen’s own pace — $49</p>
             <p class="body">Here’s how a student actually uses it. The free assessment finds the gaps. Then they watch the long-form video lectures for exactly those concepts — only the ones the assessment highlighted, skipping what they already know — at their own pace. Then they filter the practice questions to just those gap concepts and practice: questions taken SAT-style, as if sitting the real test, and when one comes back wrong, they get a full step-by-step explanation — they’re not just practicing; we explain it for them. Practice until it sticks. Everything in one place — teaching your student every single concept. Pick the length that fits the test date — $49/month as a subscription that renews monthly until you cancel.</p>
-            <a class="btn-gold" href="https://outscore-academy.onrender.com">Join the Academy</a>
+            <a class="btn-gold" href="/join">Join the Academy</a>
           </div>
 
       <!-- ================= BONUS SINGLES ================= -->
@@ -240,7 +243,7 @@
                 <li><span class="ck" aria-hidden="true">✓</span><span>“Do I Know It?” refresher</span></li>
               </ul>
               <p class="bonus-price">$37 one-time</p>
-              <a class="btn-gold" href="/guide">Get the Guide</a>
+              <button type="button" class="btn-gold" id="bonus-guide-get">Get the Guide</button>
             </div>
             <div class="bonus-card" id="bonus-desmos">
               <h3>BONUS: Just want the Desmos course?</h3>
@@ -254,7 +257,7 @@
                 <li><span class="ck" aria-hidden="true">✓</span><span>Finale — Top 10 Hardest SAT Questions, Solved with Desmos</span></li>
               </ul>
               <p class="bonus-price">$19 one-time</p>
-              <a class="btn-gold" href="/desmos-course">Get the course</a>
+              <button type="button" class="btn-gold" id="bonus-desmos-get">Get the course</button>
             </div>
           </div>
       </div>
@@ -475,7 +478,7 @@
               <div class="faq-a"><p>Email us at outscoremath@gmail.com — we will respond within 24 to 48 hours.</p></div>
             </div>
           </div>
-          <p class="below-faq"><a href="#assessment">Take the free assessment</a> and claim your <a href="#free">free two-page guide</a>.</p>
+          <p class="below-faq"><a href="#assessment">Start with the free SAT Math Assessment</a> and claim your <a href="#free">free two-page guide</a>.</p>
         </div>
       </section>
 
@@ -719,7 +722,7 @@ Flip back to the concept page if any answer is a no.</p>
     </footer>
 
     <div class="bottom-bars">
-      <a class="bb-assess" href="/?assess=1#assessment">Take the free SAT Math Assessment</a>
+      <a class="bb-assess" href="/?assess=1#assessment">Start with the free SAT Math Assessment</a>
       <a class="bb-claim" href="/?claim=1#free">Claim your free two-page summary</a>
     </div>
 
