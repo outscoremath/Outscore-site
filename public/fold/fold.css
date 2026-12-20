@@ -375,6 +375,7 @@ h1,h2,h3{font-family:var(--font-display)}
 /* plan selector (Dec 20, 2026): one radio-row box; the checkout form
    sits inline directly underneath it (no button, no popup) */
 .join-picker{border:1px solid #e0d9cf;border-radius:14px;overflow:hidden;margin:12px 0 4px}
+.join-picker h2.join-picker-title{margin:0;padding:16px 16px 6px;font-size:20px}
 .join-picker .join-plan-row{display:flex;align-items:center;gap:12px;margin:0;padding:16px;cursor:pointer;border-bottom:1px solid #f0ebe3;position:relative;font-weight:600}
 .join-picker .join-plan-row:last-child{border-bottom:none}
 .join-picker .join-plan-row input[type="radio"]{position:absolute;opacity:0;width:1px;height:1px;padding:0;border:0;margin:0}
@@ -388,7 +389,10 @@ h1,h2,h3{font-family:var(--font-display)}
 .jc-payment-placeholder{font-size:14px;color:#5a6478;margin:0;line-height:1.55}
 .jc-addr-row{display:flex;gap:10px;flex-wrap:wrap}
 .jc-addr-row span{flex:1 1 100px}
-.join-checkout{margin-top:20px;border-top:1px solid #f0ebe3;padding-top:6px}
+/* Box 2 (owner ruling, Dec 20, 2026, ~11:45 AM live call): the
+   "Your information & payment" section is its own card box, styled
+   like the picker box above it - the two boxes are the /join layout. */
+.join-checkout{margin:16px 0 4px;border:1px solid #e0d9cf;border-radius:14px;padding:6px 16px 18px}
 .join-checkout h2{margin-top:14px}
 .join-err{color:#b3261e;font-weight:600}
 

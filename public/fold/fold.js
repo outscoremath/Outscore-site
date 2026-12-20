@@ -410,6 +410,17 @@
        "What you're getting" list sits underneath the form, last. */
     var picker = document.createElement("div");
     picker.className = "join-picker";
+    /* Box 1 (owner ruling, Dec 20, 2026, ~11:45 AM live call): the
+       "Choose your plan" heading lives INSIDE the picker box, at its
+       top, above the three plan rows, so heading + options read as one
+       unit. (The heading used to sit in the page markup above the box,
+       with a "Your plan renews automatically..." line under it - that
+       line was removed in the ~11:44 AM ruling; it duplicates the
+       renewal block above Pay now.) */
+    var pickerTitle = document.createElement("h2");
+    pickerTitle.className = "join-picker-title";
+    pickerTitle.textContent = "Choose your plan";
+    picker.appendChild(pickerTitle);
     var selectedPlan = null;
     function selectPlan(key) {
       selectedPlan = key;
@@ -476,7 +487,13 @@
       var streetVal = prev("#jc-street") || "", cityVal = prev("#jc-city") || "", stateVal = prev("#jc-state") || "", zipVal = prev("#jc-zip") || "";
       joinCo.innerHTML =
         '<h2>Your information &amp; payment</h2>' +
-        '<p><strong>' + planSummary(sel) + '</strong></p>' +
+        /* No plan-summary line inside this section (owner ruling, Dec
+           20, 2026, ~11:42 AM live call): the plan picker directly
+           above already names the plan and its price, so repeating
+           "SAT Math Academy - Every 6 months - $199 every 6 months"
+           here was redundant. The Guide/Desmos/Academy MODAL checkouts
+           keep their summary line - it is their only product
+           identification. */
         '<label for="jc-name">Your name</label>' +
         '<input id="jc-name" type="text" autocomplete="name" value="' + esc(nameVal) + '" />' +
         '<label for="jc-email">Email for this purchase</label>' +
@@ -542,7 +559,7 @@
         address_state: state,
         address_zip: zip,
         ui_mode: "embedded",
-        success_url: location.origin + "/checkout/success?session_id={CHECKOUT_SESSION_ID}",
+        success_url: location.origin + "/?session_id={CHECKOUT_SESSION_ID}",
         cancel_url: location.origin + "/?checkout=cancelled"
       }).then(function (res) {
         if (res && res.ok && res.client_secret && jcStripeCfg && jcStripeCfg.publishableKey) {
@@ -857,6 +874,15 @@
     }
     return 'All sales are final — see the <a href="/refund-policy">Refund Policy</a> in the footer.';
   }
+  /* Guide delivery line (owner rulings, Dec 20, 2026, ~11:31-11:35 AM
+     live call): Guide-only is NOT delivered through the Academy - the
+     complete Guide PDF is emailed to the buyer after checkout. With an
+     Academy upsell the Guide PDF is still emailed directly; only the
+     Academy part opens in the buyer's Academy account. */
+  function guideDeliveryLine(sel) {
+    if (sel.upsell) return "The complete Guide PDF is emailed to you after checkout — and the Academy opens in your Academy account (the receipt email walks you through creating it with this same email).";
+    return "One-time payment. The complete Guide PDF is emailed to you after checkout.";
+  }
   /* disclosureHTML: the full "Before you pay, please read this." box.
      No longer rendered anywhere on the site (owner ruling, Dec 20,
      2026, ~11:22 AM) - its text moved to the receipt email as fine
@@ -883,7 +909,7 @@
     if (sel.product === "guide") {
       return "<strong>Before you pay, please read this.</strong><br>" +
         "One-time payment of <strong>$37</strong> for The Complete SAT Math PDF Guide. This is <strong>not a subscription</strong> and it does not renew. " +
-        "The Guide opens inside the Academy, in the Guide section; it does not unlock the full Academy. Payment is through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link).";
+        "The complete Guide PDF is emailed to you after checkout; it does not unlock the Academy. Payment is through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link).";
     }
     if (sel.product === "desmos") {
       return "<strong>Before you pay, please read this.</strong><br>" +
@@ -946,7 +972,7 @@
     var html = "<h2>Checkout</h2>";
     if (sel.product === "guide") {
       html += '<p><strong id="co-summary">' + planSummary(sel) + "</strong></p>";
-      html += "<p>One-time payment. The Guide opens inside the Academy, in the Guide section.</p>";
+      html += '<p id="co-guide-line">' + guideDeliveryLine(sel) + "</p>";
       html += "<h3>Add the Academy at checkout?</h3>";
       html += '<button type="button" class="plan-btn" data-upsell="" aria-checked="' + (!sel.upsell) + '">Just the Guide — $37, one payment.</button>';
       html += '<button type="button" class="plan-btn" data-upsell="monthly" aria-checked="' + (sel.upsell === "monthly") + '">Guide + Academy, monthly — $49 today ($12 more), then $49 a month.</button>';
@@ -975,6 +1001,7 @@
     var body = openDialog(html, "Checkout");
     function refreshDynamic() {
       var s = $("#co-summary", body); if (s) s.textContent = planSummary(currentSel);
+      var g = $("#co-guide-line", body); if (g) g.textContent = guideDeliveryLine(currentSel);
       var n = $("#co-note", body); if (n) n.innerHTML = cancelNoteHTML(currentSel);
       var p = $("#co-pay", body); if (p) p.textContent = payButtonLabel(currentSel);
       $$("[data-upsell]", body).forEach(function (b) { b.setAttribute("aria-checked", String((currentSel.upsell || "") === b.getAttribute("data-upsell"))); });
@@ -1021,7 +1048,7 @@
       address_state: state,
       address_zip: zip,
       ui_mode: "embedded",
-      success_url: location.origin + "/checkout/success?session_id={CHECKOUT_SESSION_ID}",
+      success_url: location.origin + "/?session_id={CHECKOUT_SESSION_ID}",
       cancel_url: location.origin + "/?checkout=cancelled"
     }).then(function (res) {
       if (res && res.ok && res.client_secret && coStripeCfg && coStripeCfg.publishableKey) {
@@ -1118,12 +1145,32 @@
       var renewal = o.next_renewal ? fmtDate(new Date(o.next_renewal)) : "";
       /* Dec 20, 2026: the free-period end date is no longer shown on the
          receipt (owner ruling - that offer is not made on this website). */
-      var html = '<div class="order-box"><p><strong>' + esc(o.product_label || o.product) + '</strong></p>' +
+      /* Post-payment confirmation (owner ruling, Dec 20, 2026,
+         ~11:31 AM live call): a successful payment lands on "Order
+         confirmed. Your order number is [number]. Check your email for
+         next steps." The number is the order's own id from the orders
+         table, returned by getOrderBySession for this Stripe session -
+         the same record the receipt email is queued from. This dialog
+         renders on the post-payment return (a real completed payment):
+         both checkout flows return the buyer to /?session_id=... -
+         the return target moved off /checkout/success in this build
+         because index.html loads its assets with relative paths, which
+         cannot resolve from a nested path, so the success page could
+         never have run this code. While Stripe is unconfigured no
+         payment can complete, so the pay click keeps the "being
+         connected" note instead. */
+      var html = '<div class="order-box"><p><strong>Order confirmed.</strong> Your order number is <strong>' + esc(o.id) + '</strong>. <strong>Check your email for next steps.</strong></p>' +
+        '<p><strong>' + esc(o.product_label || o.product) + '</strong></p>' +
         '<p>Amount: <strong>' + amount + '</strong> · Purchased: ' + esc(when) + '</p>';
       if (renewal) html += '<p>Next renewal: <strong>' + esc(renewal) + ' — ' + amount + '</strong>. It renews automatically until you cancel.</p>';
       html += '<p>To cancel: go to <strong>your account &gt; Purchases &amp; subscription &gt; Cancel</strong>. No call or email needed. ' +
         'If you cancel, your access continues until the end of the period you have already paid for.</p>' +
-        '<p>Academy access for this purchase is set by the owner in the Academy Instructor view, using your email (' + esc(o.buyer_email) + ') and the scope for this product (' + esc(o.scope) + ').</p>' +
+        /* Guide-only is emailed the PDF directly (owner ruling, Dec 20,
+           2026, ~11:31 AM) - the Instructor-view line only applies to
+           purchases that unlock something inside the Academy. */
+        (o.product === "guide" && o.scope !== "guide_plus_academy"
+          ? '<p>Your complete Guide PDF is emailed to you at ' + esc(o.buyer_email) + ' — you do not need an Academy account for the Guide.</p>'
+          : '<p>Academy access for this purchase is set by the owner in the Academy Instructor view, using your email (' + esc(o.buyer_email) + ') and the scope for this product (' + esc(o.scope) + ').</p>') +
         '<p><strong>Don\'t forget — if you haven\'t taken the free SAT Math Assessment yet, <a href="https://outscoremath.com/#assessment">take it here</a>.</strong> Make sure you use the same email you used to sign up — your assessment results attach to your Academy account by email, so the emails must match.</p></div>';
       if (o.status === "trialing" || o.status === "active") {
         html += '<button type="button" class="btn-secondary" data-cancel="' + esc(o.id) + '" data-email="' + esc(o.buyer_email) + '">Cancel this subscription</button><div id="receipt-cancel-msg"></div>';

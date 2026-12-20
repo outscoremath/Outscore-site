@@ -37,6 +37,13 @@
 // scope, trial end, next renewal) for the owner to act on in the Academy
 // Instructor view. Nothing here fakes an automatic Academy entitlement.
 //
+// Dec 20, 2026 (owner rulings, ~11:31-11:35 AM live call): Guide-only is
+// NOT delivered through the Academy - the buyer is emailed the complete
+// Guide PDF directly (see the BLOCKER note in queueReceiptEmail: the full
+// Guide PDF file and a delivery mechanism for it do not exist in this
+// codebase yet). Desmos still unlocks inside the Academy. The Academy
+// receipt carries the create-account + assessment (Top Priorities) steps.
+//
 // Dec 20, 2026 (owner ruling, ~11:22 AM live call): the /join checkout
 // collects everything ON the page — name, email, mailing address (stored
 // on the order, and on the join lead via submitLead), and the payment
@@ -145,11 +152,11 @@ function receiptFinePrint(row: any): string {
       const plan = ACADEMY_PLANS[up.plan];
       const firstPeriod = up.plan === "monthly" ? "first month" : "first 3 months";
       const every = plan.months === 1 ? "month" : plan.months + " months";
-      return "Fine print: One-time payment of $" + Math.round(up.total / 100) + " today: the Guide ($37) plus the Academy " + firstPeriod + " $" + Math.round(up.extra / 100) + ". After that first period, the Academy renews automatically at $" + Math.round(plan.amount / 100) + " every " + every + " until you cancel. To cancel the Academy, go to " + cancelPath + " - no call or email needed. If you cancel, your Academy access continues until the end of the period you have already paid for. The Guide is yours to keep.";
+      return "Fine print: One-time payment of $" + Math.round(up.total / 100) + " today: the Guide ($37) plus the Academy " + firstPeriod + " $" + Math.round(up.extra / 100) + ". After that first period, the Academy renews automatically at $" + Math.round(plan.amount / 100) + " every " + every + " until you cancel. To cancel the Academy, go to " + cancelPath + " - no call or email needed. If you cancel, your Academy access continues until the end of the period you have already paid for. The Guide PDF is emailed to you directly after checkout, and it is yours to keep.";
     }
   }
   if (row.product === "guide") {
-    return "Fine print: One-time payment of $37 for The Complete SAT Math PDF Guide. This is not a subscription and it does not renew. The Guide unlocks Guide-only access in your Academy account; it does not unlock the full Academy. Payment is processed securely by Stripe.";
+    return "Fine print: One-time payment of $37 for The Complete SAT Math PDF Guide. This is not a subscription and it does not renew. The complete Guide PDF is emailed to you after checkout; it is not delivered through the Academy. Payment is processed securely by Stripe.";
   }
   if (row.product === "desmos") {
     return "Fine print: One-time payment of $19 for the Desmos Course. This is not a subscription and it does not renew. The course unlocks Desmos-only access in your Academy account; it does not unlock the full Academy. Payment is processed securely by Stripe.";
@@ -163,14 +170,46 @@ async function queueReceiptEmail(db: Db, row: any): Promise<void> {
   const next = row.nextRenewal ? new Date(row.nextRenewal).toDateString() : "n/a";
   const first = row.status === "trialing" && row.trialEnd ? "Your 3-day free trial started today - $0 was charged. Your first charge of " + amount + " is on " + new Date(row.trialEnd).toDateString() + "." : "Amount paid today: " + amount + ".";
   const finePrint = receiptFinePrint(row);
-  const lines = ["Thank you for joining OutScore Math!", "", row.productLabel || "SAT Math Academy", first, "Next renewal: " + next + " - " + amount + ", renewing automatically until you cancel.", "How to cancel: sign in to your OutScore Math account and open \"Purchases & subscription\" to cancel. No call or email needed, and your access continues to the end of the paid period.", "", "Don't forget - if you haven't taken the free SAT Math Assessment yet, take it here: " + ASSESSMENT_URL, "Make sure you use the same email you used to sign up (" + email + ") - your assessment results attach to your Academy account by email, so the emails must match."];
-  /* Dec 20, 2026 (owner ruling, ~11:30 AM live call): nobody creates an
-     account before paying anymore, so the Guide and Desmos receipts tell
-     the buyer to create their Academy account with the SAME email after
-     paying - the purchase is tied to that email. (The Academy receipt
-     needs no such line; the Academy welcome flow covers it.) */
-  if (row.product === "guide" || row.product === "desmos") {
-    lines.push("", "To access your " + (row.product === "guide" ? "Guide" : "course") + ", create your Academy account using this same email address (" + email + ") - your purchase is tied to this email.");
+  const isSubscription = row.product === "academy" || row.scope === "guide_plus_academy";
+  const lines = ["Thank you for joining OutScore Math!", "", row.productLabel || "SAT Math Academy", first];
+  if (isSubscription) {
+    lines.push("Next renewal: " + next + " - " + amount + ", renewing automatically until you cancel.", "How to cancel: sign in to your OutScore Math account and open \"Purchases & subscription\" to cancel. No call or email needed, and your access continues to the end of the paid period.");
+  }
+  /* Dec 20, 2026 (owner rulings, ~11:31-11:35 AM live call) - per-product
+     next steps. Nobody creates an account before paying; what happens
+     after paying differs by product:
+     - GUIDE-ONLY is NOT delivered through the Academy: "Guide buyers
+       don't have to be inside the Academy - you're just going to email
+       them the PDF." The receipt says the complete Guide PDF is emailed
+       to the buyer directly and carries NO create-account line.
+       BLOCKER (reported, not invented around): the full Guide PDF file
+       does not exist anywhere in this codebase (only the free two-page
+       summary, assets/sheet.pdf) and the mail worker can only attach
+       that summary - which must NEVER be sent as the paid Guide. Until
+       the owner supplies the Guide PDF and an attach/deliver flag is
+       added, the receipt copy follows the ruling but the PDF itself
+       cannot actually ride with any email yet.
+     - GUIDE + ACADEMY upsell: the Guide PDF is still emailed directly;
+       only the Academy part needs the account (payment email).
+     - ACADEMY: the receipt explicitly carries the create-account line
+       and the assessment step (start with the free assessment, same
+       email - it builds Top Priorities; the Academy's Top Priorities
+       empty state points to the assessment as well).
+     - DESMOS: numbered next steps - create the account with the same
+       email (or sign in if they already have one), open the Desmos
+       Series, full course access.
+     One-time products no longer print the "Next renewal / How to
+     cancel" subscription lines above (they do not renew). */
+  if (row.product === "guide" && row.scope !== "guide_plus_academy") {
+    lines.push("", "Your complete Guide PDF is emailed to you at this address (" + email + ") - you do not need an Academy account for the Guide.");
+  } else if (row.product === "desmos") {
+    lines.push("", "Your next steps:", "1. Create your Academy account using this same email address (" + email + ") - your purchase is tied to this email. If you already have an account, just sign in.", "2. Open the Desmos Series inside the Academy.", "3. You have access to the full Desmos course.");
+  } else {
+    lines.push("", "To access your Academy, create your account using this same email address (" + email + ") - your purchase is tied to this email.");
+    if (row.product === "guide") {
+      lines.push("Your complete Guide PDF is also emailed to you at this address - you do not need the Academy for the Guide.");
+    }
+    lines.push("", "Start with the free SAT Math assessment using this same email - it builds your Top Priorities: " + ASSESSMENT_URL);
   }
   if (finePrint) lines.push("", finePrint);
   await db.insert(emailDeliveries).values({ kind: "receipt", recipient: email, subject: "Your OutScore Math receipt - " + (row.productLabel || "SAT Math Academy"), body: lines.join("\n"), attachSheet: 0, status: "queued", error: null, createdAt: Date.now(), sentAt: null });
