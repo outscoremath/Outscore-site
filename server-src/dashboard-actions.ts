@@ -15,11 +15,21 @@
 //     of the account that signed in (the password itself is checked by the
 //     existing logIn action); this action only answers when that email is
 //     the owner's (outscoremath@gmail.com).
+//
+// Dec 19, 2026 (owner spec): getOwnerDashboard also accepts an optional
+// Eastern date range (fromDate/toDate) and returns a `range` block —
+// range visits, peak-traffic hours, a bounce/no-click view, bought vs
+// didn't-buy, and the assessment funnel with drop-offs — and the clicks,
+// carts, assessment, and leads sections are computed for that range too.
+// The fixed today/7-day/30-day visit cards and the all-time mail counts
+// stay as they were. No schema change: everything derives from the
+// existing analytics_events, orders, leads, carts, and assessment tables.
 
 import { defineAction, z, type ActionsModule } from "@hatch/space-sdk";
-import { desc, gte } from "drizzle-orm";
+import { and, desc, gte, lt } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import * as schema from "./schema";
+import { orders as ordersTable } from "./checkout-actions";
 
 export const OWNER_EMAIL = "outscoremath@gmail.com";
 
@@ -64,6 +74,68 @@ function minusDays(ymd: string, n: number): string {
   return `${yy}-${mm}-${dd}`;
 }
 
+// First millisecond (epoch ms) of an Eastern calendar day ("YYYY-MM-DD").
+// The Eastern offset is read from Intl at the candidate instant and the
+// guess is refined, so DST transition days still land on true local
+// midnight. Used to turn the dashboard's date-range picks into exact
+// [fromMs, toMs) bounds.
+function easternStartOfDayMs(ymd: string): number {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const utcMidnight = Date.UTC(y, m - 1, d);
+  const partsFmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  let start = utcMidnight;
+  for (let i = 0; i < 3; i++) {
+    const parts = partsFmt.formatToParts(new Date(start));
+    const get = (t: string) =>
+      Number(parts.find((p) => p.type === t)?.value ?? 0);
+    const wallAsUtc = Date.UTC(
+      get("year"),
+      get("month") - 1,
+      get("day"),
+      get("hour") % 24,
+      get("minute"),
+      get("second"),
+    );
+    const offset = wallAsUtc - Math.floor(start / 1000) * 1000;
+    const next = utcMidnight - offset;
+    if (next === start) break;
+    start = next;
+  }
+  return start;
+}
+
+const hourFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  hour: "numeric",
+  hourCycle: "h23",
+});
+function easternHour(ms: number): number {
+  const h = Number(hourFmt.format(new Date(ms)));
+  return Number.isFinite(h) ? h % 24 : 0;
+}
+function hourLabel(hour: number): string {
+  if (hour === 0) return "12 AM";
+  if (hour === 12) return "12 PM";
+  return hour < 12 ? `${hour} AM` : `${hour - 12} PM`;
+}
+
+// Drizzle timestamp_ms columns come back as Date objects; plain integer
+// columns come back as numbers. Normalize either to epoch ms.
+function toMs(v: unknown): number {
+  if (v instanceof Date) return v.getTime();
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
 const recordAnalyticsEvent = defineAction({
   description:
     "Records one first-party analytics event (pageview, click, engagement seconds, checkout step) for the owner dashboard.",
@@ -94,8 +166,18 @@ const recordAnalyticsEvent = defineAction({
 });
 const getOwnerDashboard = defineAction({
   description:
-    "Owner-only dashboard aggregates: visits, clicks, time on site, trials and purchases, abandoned carts, the assessment funnel, leads, and mail queue status. Pass the email of the account that signed in; only the owner's email is answered.",
-  request: z.object({ email: z.string().email() }),
+    "Owner-only dashboard aggregates: visits, clicks, time on site, trials and purchases, abandoned carts, the assessment funnel, leads, and mail queue status. Pass the email of the account that signed in; only the owner's email is answered. Optional fromDate/toDate (Eastern calendar days, YYYY-MM-DD, inclusive) drive the range sections; the default range is the last 30 Eastern days.",
+  request: z.object({
+    email: z.string().email(),
+    fromDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    toDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+  }),
   response: z.object({
     generatedAt: z.number(),
     mailConfigured: z.boolean(),
@@ -129,8 +211,63 @@ const getOwnerDashboard = defineAction({
         packageTitle: z.string(),
         priceLabel: z.string(),
         createdAt: z.number(),
+        ageDays: z.number(),
       }),
     ),
+    range: z.object({
+      fromDate: z.string(),
+      toDate: z.string(),
+      pageviews: z.number(),
+      uniqueVisitors: z.number(),
+      sessions: z.number(),
+      stayed30Sessions: z.number(),
+      stayed30Pct: z.number(),
+      recordedSeconds: z.number(),
+      peakHours: z.array(
+        z.object({
+          hour: z.number(),
+          label: z.string(),
+          pageviews: z.number(),
+        }),
+      ),
+      bounce: z.object({
+        sessions: z.number(),
+        bouncedSessions: z.number(),
+        bouncePct: z.number(),
+        bouncedAvgRecordedSeconds: z.number(),
+        bouncedStayed30Pct: z.number(),
+      }),
+      sales: z.object({
+        trials: z.number(),
+        purchases: z.number(),
+        revenueCents: z.number(),
+        checkoutsStarted: z.number(),
+        buyers: z.number(),
+        leadsNotBought: z.number(),
+        finishersNotBought: z.number(),
+      }),
+      funnel: z.array(
+        z.object({
+          key: z.string(),
+          label: z.string(),
+          count: z.number(),
+          pctOfPrev: z.number(),
+          dropPct: z.number(),
+          note: z.string(),
+        }),
+      ),
+      leads: z.object({
+        total: z.number(),
+        waitlist: z.number(),
+        sheet: z.number(),
+        guide: z.number(),
+        assessment: z.number(),
+        join: z.number(),
+        other: z.number(),
+      }),
+      cartsCount: z.number(),
+      cartsTotalOpen: z.number(),
+    }),
     assessment: z.object({
       started: z.number(),
       completed: z.number(),
@@ -181,6 +318,20 @@ const getOwnerDashboard = defineAction({
     const db = ctx.db();
     const now = Date.now();
     const todayStr = easternDate(now);
+
+    // Selected range (owner spec, Dec 19, 2026): Eastern calendar days,
+    // inclusive on both ends, as exact [fromMs, toMs) epoch bounds.
+    // Default: the last 30 Eastern days, matching the old fixed windows.
+    let rangeFromDate = args.fromDate ?? minusDays(todayStr, 29);
+    let rangeToDate = args.toDate ?? todayStr;
+    if (rangeFromDate > rangeToDate) {
+      const swap = rangeFromDate;
+      rangeFromDate = rangeToDate;
+      rangeToDate = swap;
+    }
+    const rangeFromMs = easternStartOfDayMs(rangeFromDate);
+    const rangeToMs = easternStartOfDayMs(minusDays(rangeToDate, -1));
+    const inRange = (ms: number) => ms >= rangeFromMs && ms < rangeToMs;
     const last7 = new Set(
       Array.from({ length: 7 }, (_, i) => minusDays(todayStr, i)),
     );
@@ -198,6 +349,73 @@ const getOwnerDashboard = defineAction({
       .orderBy(desc(analyticsEvents.createdAt))
       .limit(20000);
 
+    // Events inside the selected range, fetched on their own bounds so a
+    // custom range is never clipped by the fixed 31-day window above.
+    const rangeEvents = await db
+      .select()
+      .from(analyticsEvents)
+      .where(
+        and(
+          gte(analyticsEvents.createdAt, rangeFromMs),
+          lt(analyticsEvents.createdAt, rangeToMs),
+        ),
+      )
+      .orderBy(desc(analyticsEvents.createdAt))
+      .limit(50000);
+    const rangePageviews = rangeEvents.filter((e) => e.event === "pageview");
+    const rangeSessions = new Set(rangePageviews.map((e) => e.sessionId));
+
+    // Peak traffic: pageviews by Eastern hour of day, all 24 hours.
+    const byHour = new Array<number>(24).fill(0);
+    for (const e of rangePageviews) byHour[easternHour(e.createdAt)] += 1;
+    const peakHours = byHour.map((count, hour) => ({
+      hour,
+      label: hourLabel(hour),
+      pageviews: count,
+    }));
+
+    // Sessions in range, grouped from every event type. The beacon's only
+    // engagement signal is a single "engagement-30s" event (value 30) fired
+    // once per page load after 30 visible seconds, so recorded engagement
+    // per session is 0 or 30 — the bounce numbers below are labeled as
+    // exactly that, never as a measured average visit length.
+    type SessionAgg = { pageviews: number; clicks: number; engSeconds: number };
+    const bySession = new Map<string, SessionAgg>();
+    for (const e of rangeEvents) {
+      const s = bySession.get(e.sessionId) ?? {
+        pageviews: 0,
+        clicks: 0,
+        engSeconds: 0,
+      };
+      if (e.event === "pageview") s.pageviews += 1;
+      else if (e.event === "click") s.clicks += 1;
+      else if (e.event === "engagement-30s" && typeof e.value === "number")
+        s.engSeconds += e.value;
+      bySession.set(e.sessionId, s);
+    }
+    const sessionAggs = [...bySession.values()].filter((s) => s.pageviews > 0);
+    const stayed30 = sessionAggs.filter((s) => s.engSeconds >= 30);
+    const bouncedAggs = sessionAggs.filter(
+      (s) => s.pageviews === 1 && s.clicks === 0,
+    );
+    const pct1 = (part: number, whole: number) =>
+      whole ? Math.round((1000 * part) / whole) / 10 : 0;
+    const bounce = {
+      sessions: sessionAggs.length,
+      bouncedSessions: bouncedAggs.length,
+      bouncePct: pct1(bouncedAggs.length, sessionAggs.length),
+      bouncedAvgRecordedSeconds: bouncedAggs.length
+        ? Math.round(
+            bouncedAggs.reduce((sum, s) => sum + s.engSeconds, 0) /
+              bouncedAggs.length,
+          )
+        : 0,
+      bouncedStayed30Pct: pct1(
+        bouncedAggs.filter((s) => s.engSeconds >= 30).length,
+        bouncedAggs.length,
+      ),
+    };
+
     const pageviews = events.filter((e) => e.event === "pageview");
     const inWindow = (set: Set<string>) =>
       pageviews.filter((e) => set.has(easternDate(e.createdAt)));
@@ -212,9 +430,8 @@ const getOwnerDashboard = defineAction({
     ).size;
 
     const clickCounts = new Map<string, number>();
-    for (const e of events) {
+    for (const e of rangeEvents) {
       if (e.event !== "click") continue;
-      if (!last30.has(easternDate(e.createdAt))) continue;
       const k = (e.label || "(no label)").slice(0, 80);
       clickCounts.set(k, (clickCounts.get(k) ?? 0) + 1);
     }
@@ -232,9 +449,9 @@ const getOwnerDashboard = defineAction({
       ? Math.round(totalSeconds / engagementSessions)
       : 0;
 
-    // Assessment funnel: started = distinct emails with a progress row or a
-    // result; completed = results rows. A progress row with no matching
-    // result is a started-but-not-finished assessment.
+    // Assessment data: progress rows (in-progress state, keyed by email),
+    // result rows (finished assessments), and the mail queue. The range
+    // filtering happens just below.
     const progress = await db.select().from(schema.assessmentProgress);
     const results = await db
       .select()
@@ -247,12 +464,18 @@ const getOwnerDashboard = defineAction({
     const completedEmails = new Set(
       results.map((r) => (r.email || "").toLowerCase()),
     );
+    // Range view (owner spec, Dec 19, 2026): a starter counts in the range
+    // when their progress row was last active in it; a finisher counts when
+    // their result was recorded in it. completedEmails stays all-time so
+    // "started but not finished" still means "no result, ever".
+    const rangeResults = results.filter((r) => inRange(toMs(r.createdAt)));
+    const rangeProgress = progress.filter((p) => inRange(toMs(p.updatedAt)));
     const startedEmails = new Set([
-      ...progress.map((p) => (p.email || "").toLowerCase()),
-      ...completedEmails,
+      ...rangeProgress.map((p) => (p.email || "").toLowerCase()),
+      ...rangeResults.map((r) => (r.email || "").toLowerCase()),
     ]);
     const started = startedEmails.size;
-    const completed = results.length;
+    const completed = rangeResults.length;
     const completionRate = started ? Math.round((100 * completed) / started) : 0;
 
     const resultEmailByAddress = new Map<string, string>();
@@ -261,7 +484,17 @@ const getOwnerDashboard = defineAction({
       const key = (d.recipient || "").toLowerCase();
       if (!resultEmailByAddress.has(key)) resultEmailByAddress.set(key, d.status);
     }
-    const startedNotFinished = progress
+    // Assessment results-email counts inside the range (the Mail card
+    // below stays all-time: its queued count is a current backlog).
+    const rangeAssessmentMail = { sent: 0, queued: 0, failed: 0 };
+    for (const d of deliveries) {
+      if (d.kind !== "assessment_results") continue;
+      if (!inRange(toMs(d.createdAt))) continue;
+      if (d.status === "sent") rangeAssessmentMail.sent += 1;
+      else if (d.status === "queued") rangeAssessmentMail.queued += 1;
+      else if (d.status === "failed") rangeAssessmentMail.failed += 1;
+    }
+    const startedNotFinished = rangeProgress
       .filter((p) => !completedEmails.has((p.email || "").toLowerCase()))
       .sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt))
       .slice(0, 25)
@@ -271,7 +504,7 @@ const getOwnerDashboard = defineAction({
         current: Number(p.current) || 0,
         updatedAt: Number(p.updatedAt) || 0,
       }));
-    const completedList = results.slice(0, 25).map((r) => ({
+    const completedList = rangeResults.slice(0, 25).map((r) => ({
       name: r.name || "",
       email: r.email || "",
       score: Number(r.score) || 0,
@@ -325,8 +558,31 @@ const getOwnerDashboard = defineAction({
       else leads.other += 1;
     }
 
-    // Abandoned carts: every saved cart, joined to the account that owns it
-    // so the owner sees whose it is. Checkout is not live yet, so every
+    // Leads inside the selected range, same by-kind split.
+    const rangeLeadRows = leadRows.filter((l) => inRange(toMs(l.createdAt)));
+    const rangeLeads = {
+      total: rangeLeadRows.length,
+      waitlist: 0,
+      sheet: 0,
+      guide: 0,
+      assessment: 0,
+      join: 0,
+      other: 0,
+    };
+    for (const l of rangeLeadRows) {
+      if (l.kind === "waitlist") rangeLeads.waitlist += 1;
+      else if (l.kind === "sheet") rangeLeads.sheet += 1;
+      else if (l.kind === "guide") rangeLeads.guide += 1;
+      else if (l.kind === "assessment") rangeLeads.assessment += 1;
+      else if (l.kind === "join") rangeLeads.join += 1;
+      else rangeLeads.other += 1;
+    }
+
+    // Abandoned carts: saved carts created in the selected range, joined
+    // to the account that owns it so the owner sees whose it is, with the
+    // cart's age in whole days. cartsTotalOpen keeps every open cart (any
+    // date) visible as a count so an old cart never silently disappears
+    // when a short range is picked. Checkout is not live yet, so every
     // open cart is a cart that never finished.
     const accountRows = await db.select().from(schema.accounts);
     const byAccountId = new Map(accountRows.map((a) => [a.id, a]));
@@ -334,16 +590,142 @@ const getOwnerDashboard = defineAction({
       .select()
       .from(schema.carts)
       .orderBy(desc(schema.carts.createdAt));
-    const abandonedCarts = cartRows.map((c) => {
-      const a = byAccountId.get(c.accountId);
+    const abandonedCarts = cartRows
+      .filter((c) => inRange(toMs(c.createdAt)))
+      .map((c) => {
+        const a = byAccountId.get(c.accountId);
+        const createdMs = toMs(c.createdAt);
+        return {
+          name: a?.name || "(unknown)",
+          email: a?.email || "",
+          packageTitle: c.packageTitle || "",
+          priceLabel: c.priceLabel || "",
+          createdAt: createdMs,
+          ageDays: Math.max(0, Math.floor((now - createdMs) / 86400000)),
+        };
+      });
+
+    // Orders (Phase 3 checkout table). A purchase = status paid or active
+    // (money in); trialing = a free trial running, $0 charged so far;
+    // checkout_started = reached checkout and never finished. Revenue
+    // counts purchases only. Buyers are matched to leads and assessment
+    // finishers by email — a buyer who paid with a different email than
+    // they signed up with is not linked, and the counts say so on the card.
+    const orderRows = await db.select().from(ordersTable);
+    const isPurchase = (s: string) => s === "paid" || s === "active";
+    const rangeOrders = orderRows.filter((o) => inRange(toMs(o.createdAt)));
+    const rangePurchases = rangeOrders.filter((o) => isPurchase(o.status));
+    const rangeSales = {
+      trials: rangeOrders.filter((o) => o.status === "trialing").length,
+      purchases: rangePurchases.length,
+      revenueCents: rangePurchases.reduce(
+        (sum, o) => sum + (Number(o.amountCents) || 0),
+        0,
+      ),
+      checkoutsStarted: rangeOrders.filter(
+        (o) => o.status === "checkout_started",
+      ).length,
+      buyers: 0,
+      leadsNotBought: 0,
+      finishersNotBought: 0,
+    };
+    const buyerEmails = new Set(
+      rangeOrders
+        .filter((o) => isPurchase(o.status) || o.status === "trialing")
+        .map((o) => (o.buyerEmail || "").toLowerCase())
+        .filter(Boolean),
+    );
+    rangeSales.buyers = buyerEmails.size;
+    const rangeFinisherEmails = new Set(
+      rangeResults.map((r) => (r.email || "").toLowerCase()).filter(Boolean),
+    );
+    const leadOrFinisher = new Set([
+      ...rangeLeadRows.map((l) => (l.email || "").toLowerCase()),
+      ...rangeFinisherEmails,
+    ]);
+    rangeSales.leadsNotBought = [...leadOrFinisher].filter(
+      (e) => e && !buyerEmails.has(e),
+    ).length;
+    rangeSales.finishersNotBought = [...rangeFinisherEmails].filter(
+      (e) => !buyerEmails.has(e),
+    ).length;
+    const allPurchases = orderRows.filter((o) => isPurchase(o.status));
+    const allTrials = orderRows.filter((o) => o.status === "trialing").length;
+    const salesAllTime = {
+      trials: allTrials,
+      purchases: allPurchases.length,
+      conversion:
+        allPurchases.length + allTrials
+          ? Math.round(
+              (100 * allPurchases.length) / (allPurchases.length + allTrials),
+            )
+          : 0,
+      note: orderRows.length
+        ? "All-time totals from the orders table. The range numbers above are the ones that move with the date picker."
+        : "Checkout is not live yet, so there are no trials or purchases to count. These numbers will start flowing when checkout opens.",
+    };
+
+    // Assessment funnel for the range, with step-to-step drop-offs. Each
+    // step is counted on its own in the window (not a tracked cohort: the
+    // site does not link a summary claim to the assessment that prompted
+    // it), and the claimed step counts every summary claim in the range,
+    // from any visitor — both limits are labeled on the card.
+    const funnelCounts = [
+      {
+        key: "started",
+        label: "Started the assessment",
+        count: started,
+        note: "Distinct emails with assessment activity in the range.",
+      },
+      {
+        key: "finished",
+        label: "Finished the assessment",
+        count: completed,
+        note: "",
+      },
+      {
+        key: "claimed",
+        label: "Claimed the free two-page summary",
+        count: rangeLeads.sheet,
+        note: "Counts every summary claim in the range, from any visitor — claims are not linked to a finisher in the site's records.",
+      },
+      {
+        key: "joined",
+        label: "Joined (paid, or started the free trial)",
+        count: rangeSales.buyers,
+        note: "Distinct buyer emails in the range, matched by email.",
+      },
+    ];
+    const funnel = funnelCounts.map((s, i) => {
+      const prev = i === 0 ? s.count : funnelCounts[i - 1].count;
+      const pctOfPrev = prev ? Math.round((100 * s.count) / prev) : 0;
       return {
-        name: a?.name || "(unknown)",
-        email: a?.email || "",
-        packageTitle: c.packageTitle || "",
-        priceLabel: c.priceLabel || "",
-        createdAt: Number(c.createdAt) || 0,
+        key: s.key,
+        label: s.label,
+        count: s.count,
+        pctOfPrev: i === 0 ? 100 : pctOfPrev,
+        dropPct: i === 0 ? 0 : 100 - pctOfPrev,
+        note: s.note,
       };
     });
+
+    const rangeOut = {
+      fromDate: rangeFromDate,
+      toDate: rangeToDate,
+      pageviews: rangePageviews.length,
+      uniqueVisitors: new Set(rangePageviews.map((e) => e.visitorId)).size,
+      sessions: rangeSessions.size,
+      stayed30Sessions: stayed30.length,
+      stayed30Pct: pct1(stayed30.length, sessionAggs.length),
+      recordedSeconds: sessionAggs.reduce((sum, s) => sum + s.engSeconds, 0),
+      peakHours,
+      bounce,
+      sales: rangeSales,
+      funnel,
+      leads: rangeLeads,
+      cartsCount: abandonedCarts.length,
+      cartsTotalOpen: cartRows.length,
+    };
 
     return {
       generatedAt: now,
@@ -367,20 +749,16 @@ const getOwnerDashboard = defineAction({
         sessionsMeasured: engagementSessions,
         totalSeconds,
       },
-      sales: {
-        trials: 0,
-        purchases: 0,
-        conversion: 0,
-        note: "Checkout is not live yet, so there are no trials or purchases to count. These numbers will start flowing when checkout opens.",
-      },
+      sales: salesAllTime,
       abandonedCarts,
+      range: rangeOut,
       assessment: {
         started,
         completed,
         completionRate,
-        resultsSent: mail.assessmentSent,
-        resultsQueued: mail.assessmentQueued,
-        resultsFailed: mail.assessmentFailed,
+        resultsSent: rangeAssessmentMail.sent,
+        resultsQueued: rangeAssessmentMail.queued,
+        resultsFailed: rangeAssessmentMail.failed,
         startedNotFinished,
         completedList,
       },

@@ -6,6 +6,12 @@
 <!-- via the getOwnerDashboard action (first-party analytics + leads + carts + -->
 <!-- assessment funnel + mail queue). US-state geography lives in Google -->
 <!-- Analytics once the GA4 property is created (see the Analytics section). -->
+<!-- Dec 19, 2026 (owner spec): a date-range picker (Today / Yesterday / -->
+<!-- Last 7 days / Last 30 days / This week / This month / custom) drives -->
+<!-- every section through getOwnerDashboard's fromDate/toDate; new cards -->
+<!-- show peak traffic by hour and the landed-and-left (bounce) view, the -->
+<!-- sales card shows bought-vs-didn't for the range, carts carry an age, -->
+<!-- and the assessment card carries the funnel with drop-off percents. -->
 <html lang="en-US">
 <head>
 <meta charset="utf-8">
@@ -44,6 +50,15 @@ ol,ul{margin:0;padding-left:22px}
 li{margin:2px 0}
 footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:13px}
 [hidden]{display:none!important}
+.range-btns{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.range-btns button.active{background:#111;color:#fff;border-color:#111}
+.range-custom{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.range-custom label{font-weight:600;font-size:13px}
+.range-custom input{width:auto;margin:4px 0 0}
+.bar-row{display:grid;grid-template-columns:52px 1fr 56px;gap:10px;align-items:center;margin:3px 0;font-size:13px}
+.bar-track{background:var(--bg);border:1px solid var(--line);border-radius:5px;height:14px;overflow:hidden}
+.bar-fill{background:#111;height:100%}
+.bar-n{text-align:right;font-weight:600}
 </style>
 </head>
 <body>
@@ -73,45 +88,86 @@ footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
     </p>
 
     <div class="card">
+      <h2>Date range</h2>
+      <p class="sub">Pick a window and every section below recalculates for it — a single day, a week summary, a month summary, or any custom stretch. Days are Eastern.</p>
+      <div class="range-btns" id="range-btns">
+        <button type="button" class="secondary" data-preset="today">Today</button>
+        <button type="button" class="secondary" data-preset="yesterday">Yesterday</button>
+        <button type="button" class="secondary" data-preset="last7">Last 7 days</button>
+        <button type="button" class="secondary" data-preset="last30">Last 30 days</button>
+        <button type="button" class="secondary" data-preset="week">This week</button>
+        <button type="button" class="secondary" data-preset="month">This month</button>
+      </div>
+      <div class="range-custom">
+        <label for="range-from">From<input id="range-from" type="date"></label>
+        <label for="range-to">To<input id="range-to" type="date"></label>
+        <button type="button" id="range-apply">Apply custom range</button>
+      </div>
+      <p class="muted" id="range-label" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="card">
       <h2>Visits</h2>
-      <p class="sub">First-party counts from this site. Counting started Dec 17, 2026, the day tracking was installed — visits before that are not in these numbers.</p>
+      <p class="sub">First-party counts from this site, for the selected range. Counting started Dec 17, 2026, the day tracking was installed — visits before that are not in these numbers.</p>
       <div class="grid" id="visits-grid"></div>
       <p class="muted" id="visits-note"></p>
     </div>
 
     <div class="card">
       <h2>Time on site</h2>
-      <p class="sub">Average time a visitor spends with the site open, from the engagement heartbeat (30 seconds while the page is visible).</p>
+      <p class="sub">The site records one heartbeat per page view when the page has been open and visible for 30 seconds — it does not record exact minutes. So this card shows how many visits lasted at least 30 seconds, not an average visit length.</p>
       <div class="grid" id="time-grid"></div>
     </div>
 
     <div class="card">
-      <h2>Top clicks — last 30 days</h2>
-      <p class="sub">What visitors actually tap on the homepage.</p>
+      <h2>Peak traffic — by hour</h2>
+      <p class="sub">Pageviews in the selected range by hour of day (Eastern) — when the site is busiest, at a glance.</p>
+      <div id="peak-hours"></div>
+      <p class="muted" id="peak-note"></p>
+    </div>
+
+    <div class="card">
+      <h2>Landed and left</h2>
+      <p class="sub">Sessions that saw exactly one page and clicked nothing — the visitors who landed and left. A session is one browser-tab visit; the count comes from grouping that session's pageview and click records.</p>
+      <div class="grid" id="bounce-grid"></div>
+      <p class="muted" id="bounce-note"></p>
+    </div>
+
+    <div class="card">
+      <h2>Top clicks — selected range</h2>
+      <p class="sub">What visitors actually tap on the homepage, in the selected range.</p>
       <ol id="clicks-list"></ol>
-      <p class="muted" id="clicks-empty" hidden>No clicks recorded yet.</p>
+      <p class="muted" id="clicks-empty" hidden>No clicks recorded in this range.</p>
     </div>
 
     <div class="card">
       <h2>Trials &amp; purchases</h2>
-      <p class="sub">Who is buying and who is not.</p>
+      <p class="sub">Who bought in the selected range — and who signed up or finished the assessment and did not buy. Buyers are matched by email; someone who paid with a different email than they signed up with is not linked.</p>
       <div class="grid" id="sales-grid"></div>
       <p class="muted" id="sales-note"></p>
+      <p class="muted" id="sales-alltime"></p>
     </div>
     <div class="card">
       <h2>Abandoned carts</h2>
-      <p class="sub">Saved carts with no completed purchase. Checkout is not live yet, so every saved cart is still waiting — when checkout opens, these are the people to follow up with first.</p>
-      <p class="muted" id="carts-empty" hidden>No saved carts.</p>
+      <p class="sub">Saved carts with no completed purchase, created in the selected range, with each cart's age. Checkout is not live yet, so every saved cart is still waiting — when checkout opens, these are the people to follow up with first.</p>
+      <div class="grid" id="carts-grid" style="margin-bottom:12px"></div>
+      <p class="muted" id="carts-empty" hidden>No saved carts in this range.</p>
       <table id="carts-table">
-        <thead><tr><th>Name</th><th>Email</th><th>Package</th><th>Price</th><th>Saved</th></tr></thead>
+        <thead><tr><th>Name</th><th>Email</th><th>Package</th><th>Price</th><th>Saved</th><th>Age</th></tr></thead>
         <tbody id="carts-body"></tbody>
       </table>
     </div>
 
     <div class="card">
       <h2>Assessment funnel</h2>
-      <p class="sub">Who took the free SAT Math Assessment, who finished it, and whether their results email reached them.</p>
+      <p class="sub">Who took the free SAT Math Assessment, who finished it, and whether their results email reached them — all for the selected range.</p>
       <div class="grid" id="assessment-grid"></div>
+      <h3 style="font-size:15px;margin:16px 0 6px">The funnel — where people drop off</h3>
+      <p class="muted">Each step is counted on its own in the range (the site does not track one person through every step), so read the drop-offs as a health check, not an exact headcount of the same people.</p>
+      <table id="funnel-table">
+        <thead><tr><th>Step</th><th>People</th><th>% of previous step</th><th>Drop-off</th></tr></thead>
+        <tbody id="funnel-body"></tbody>
+      </table>
       <h3 style="font-size:15px;margin:16px 0 6px">Started but not finished</h3>
       <p class="muted" id="started-empty" hidden>Nobody is partway through an assessment.</p>
       <ul id="started-list"></ul>
@@ -122,8 +178,9 @@ footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
 
     <div class="card">
       <h2>Leads</h2>
-      <p class="sub">Everyone who left details on the site, by what they signed up for.</p>
+      <p class="sub">Everyone who left details on the site in the selected range, by what they signed up for. The recent-leads list under the counts is all-time.</p>
       <div class="grid" id="leads-grid"></div>
+      <p class="muted" id="leads-note"></p>
       <h3>Recent leads</h3>
       <p class="muted" id="leads-empty" hidden>No leads yet.</p>
       <ul id="leads-list"></ul>
@@ -170,7 +227,6 @@ footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
     try { return new Date(ms).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); }
     catch (e) { return new Date(ms).toLocaleString("en-US"); }
   }
-  function fmtDur(s){ s = Math.round(s || 0); if (s < 60) return s + "s"; return Math.floor(s / 60) + "m " + (s % 60) + "s"; }
   function stat(n, l){ return "<div class=\"stat\"><div class=\"n\">" + n + "</div><div class=\"l\">" + l + "</div></div>"; }
   async function callAction(action, args){
     var res = await fetch("/actions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: action, args: args || {} }) });
@@ -179,50 +235,116 @@ footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
     return json ? json.data : null;
   }
   var ownerEmail = null;
+  // Date range (Dec 19, 2026): Eastern calendar days as YYYY-MM-DD strings.
+  // The default is the last 30 days, matching what the dashboard showed
+  // before the picker existed.
+  function easternToday(){
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
+    catch (e) { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  }
+  function shiftYmd(ymd, n){
+    var p = ymd.split("-").map(Number);
+    var t = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n));
+    return t.getUTCFullYear() + "-" + String(t.getUTCMonth() + 1).padStart(2, "0") + "-" + String(t.getUTCDate()).padStart(2, "0");
+  }
+  var rangeFrom = shiftYmd(easternToday(), -29);
+  var rangeTo = easternToday();
+  function presetRange(name){
+    var t = easternToday();
+    if (name === "today") return [t, t];
+    if (name === "yesterday") return [shiftYmd(t, -1), shiftYmd(t, -1)];
+    if (name === "last7") return [shiftYmd(t, -6), t];
+    if (name === "week") { var p = t.split("-").map(Number); var dow = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay(); return [shiftYmd(t, -dow), t]; }
+    if (name === "month") return [t.slice(0, 8) + "01", t];
+    return [shiftYmd(t, -29), t];
+  }
+  function markActivePreset(name){
+    var btns = $("range-btns").querySelectorAll("button");
+    btns.forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-preset") === name); });
+  }
+  function applyRange(from, to, presetName){
+    if (from > to) { var s = from; from = to; to = s; }
+    rangeFrom = from; rangeTo = to;
+    $("range-from").value = from; $("range-to").value = to;
+    markActivePreset(presetName || "");
+    if (ownerEmail) loadDashboard();
+  }
   function showDashboard(){ $("signin-card").hidden = true; $("dashboard").hidden = false; $("who").textContent = "Signed in as " + ownerEmail; }
   function showSignin(){ $("dashboard").hidden = true; $("signin-card").hidden = false; $("who").textContent = ""; }
   async function loadDashboard(){
     $("page-error").textContent = "";
     try {
-      var d = await callAction("getOwnerDashboard", { email: ownerEmail });
+      var d = await callAction("getOwnerDashboard", { email: ownerEmail, fromDate: rangeFrom, toDate: rangeTo });
       render(d);
       try{var lr=await callAction("listLeads",{email:ownerEmail});var ul=$("leads-list");ul.innerHTML="";(lr.leads||[]).forEach(function(r){var li=document.createElement("li");li.textContent=r.name+" | "+r.email+" | "+(r.phone||"-")+" | "+r.kind+" | test "+(r.testDate||"-")+" | grade "+(r.grade||"-")+" | target "+(r.targetScore!=null?r.targetScore:"-");ul.appendChild(li);});$("leads-empty").hidden=(lr.leads||[]).length>0;}catch(e){}
       $("updated").textContent = "Updated " + fmtDate(d.generatedAt) + " (Eastern).";
     } catch (e) { $("page-error").textContent = "Could not load the dashboard: " + e.message; }
   }
+  function fmtMoney(cents){ return "$" + (Number(cents || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function render(d){
-    // Visits
+    var r = d.range;
+    $("range-label").textContent = "Showing " + r.fromDate + " to " + r.toDate + " (Eastern). Fixed reference points: pageviews today " + fmt(d.visits.today) + " · last 7 days " + fmt(d.visits.last7d) + " · last 30 days " + fmt(d.visits.last30d) + ".";
+    // Visits (selected range)
     $("visits-grid").innerHTML =
+      stat(fmt(r.pageviews), "Pageviews in range") +
+      stat(fmt(r.uniqueVisitors), "Unique visitors in range") +
+      stat(fmt(r.sessions), "Sessions in range") +
       stat(fmt(d.visits.today), "Pageviews today") +
-      stat(fmt(d.visits.todayUnique), "Unique visitors today") +
-      stat(fmt(d.visits.last7d), "Pageviews — last 7 days") +
-      stat(fmt(d.visits.last30d), "Pageviews — last 30 days") +
-      stat(fmt(d.visits.last30dUnique), "Unique visitors — last 30 days") +
-      stat(fmt(d.visits.sessions30d), "Sessions — last 30 days");
+      stat(fmt(d.visits.todayUnique), "Unique visitors today");
     $("visits-note").textContent = "Unique visitors are counted by a random id stored in the visitor's browser. Tracking since " + d.visits.trackingSince + ".";
-    // Time on site
+    // Time on site — honest heartbeat metrics (see the card text)
     $("time-grid").innerHTML =
-      stat(fmtDur(d.timeOnSite.avgSessionSeconds), "Average session") +
-      stat(fmt(d.timeOnSite.sessionsMeasured), "Sessions measured") +
-      stat(fmtDur(d.timeOnSite.totalSeconds), "Total time, all visitors");
-    // Top clicks
+      stat(fmt(r.sessions), "Sessions in range") +
+      stat(fmt(r.stayed30Sessions), "Sessions that lasted 30+ seconds") +
+      stat(r.stayed30Pct + "%", "Share of sessions lasting 30+ seconds");
+    // Peak traffic by hour
+    var peak = $("peak-hours"); peak.innerHTML = "";
+    var maxH = 0;
+    (r.peakHours || []).forEach(function(h){ if (h.pageviews > maxH) maxH = h.pageviews; });
+    (r.peakHours || []).forEach(function(h){
+      var row = document.createElement("div"); row.className = "bar-row";
+      var pct = maxH ? Math.round((100 * h.pageviews) / maxH) : 0;
+      row.innerHTML = "<span>" + esc(h.label) + "</span><span class=\"bar-track\"><span class=\"bar-fill\" style=\"display:block;width:" + pct + "%\"></span></span><span class=\"bar-n\">" + fmt(h.pageviews) + "</span>";
+      peak.appendChild(row);
+    });
+    var best = null;
+    (r.peakHours || []).forEach(function(h){ if (!best || h.pageviews > best.pageviews) best = h; });
+    $("peak-note").textContent = best && best.pageviews ? "Busiest hour in this range: " + best.label + " with " + fmt(best.pageviews) + " pageviews." : "No pageviews in this range yet.";
+    // Landed and left (bounce)
+    var b = r.bounce;
+    $("bounce-grid").innerHTML =
+      stat(fmt(b.sessions), "Sessions in range") +
+      stat(fmt(b.bouncedSessions), "Landed and left (1 page, no clicks)") +
+      stat(b.bouncePct + "%", "Share of sessions") +
+      stat(b.bouncedStayed30Pct + "%", "Of those, still stayed 30+ seconds");
+    $("bounce-note").textContent = "Recorded time for the landed-and-left sessions averaged " + b.bouncedAvgRecordedSeconds + "s — the heartbeat only records a single 30-second mark per page view, so this reads 0s or 30s per session, never an exact visit length.";
+    // Top clicks (selected range)
     var cl = $("clicks-list"); cl.innerHTML = "";
     (d.clicks || []).forEach(function(c){ var li = document.createElement("li"); li.textContent = c.label + " — " + fmt(c.count); cl.appendChild(li); });
     $("clicks-empty").hidden = (d.clicks || []).length > 0;
-    // Trials & purchases
+    // Trials & purchases (selected range)
+    var rs = r.sales;
     $("sales-grid").innerHTML =
-      stat(fmt(d.sales.trials), "Trials started") +
-      stat(fmt(d.sales.purchases), "Purchases") +
-      stat(fmt(d.sales.conversion) + "%", "Conversion");
-    $("sales-note").textContent = d.sales.note;
-    // Abandoned carts
+      stat(fmt(rs.purchases), "Purchases in range") +
+      stat(fmtMoney(rs.revenueCents), "Revenue in range") +
+      stat(fmt(rs.trials), "Free trials started") +
+      stat(fmt(rs.checkoutsStarted), "Reached checkout, never finished") +
+      stat(fmt(rs.leadsNotBought), "Leads & finishers who did not buy") +
+      stat(fmt(rs.finishersNotBought), "Assessment finishers who did not buy");
+    $("sales-note").textContent = "Revenue counts completed purchases only (paid or active orders). A free trial charges $0 until it converts, so trials add no revenue here.";
+    $("sales-alltime").textContent = "All time: " + fmt(d.sales.purchases) + " purchases · " + fmt(d.sales.trials) + " trials · " + fmt(d.sales.conversion) + "% trial-to-purchase conversion. " + d.sales.note;
+    // Abandoned carts (created in the selected range)
     var carts = d.abandonedCarts || [];
+    $("carts-grid").innerHTML =
+      stat(fmt(r.cartsCount), "Carts left behind in range") +
+      stat(fmt(r.cartsTotalOpen), "Open carts, all time");
     $("carts-empty").hidden = carts.length > 0;
     $("carts-table").style.display = carts.length ? "" : "none";
     $("carts-body").innerHTML = carts.map(function(c){
-      return "<tr><td>" + esc(c.name) + "</td><td>" + esc(c.email) + "</td><td>" + esc(c.packageTitle) + "</td><td>" + esc(c.priceLabel) + "</td><td>" + esc(fmtDate(c.createdAt)) + "</td></tr>";
+      var age = c.ageDays >= 1 ? c.ageDays + (c.ageDays === 1 ? " day" : " days") : "today";
+      return "<tr><td>" + esc(c.name) + "</td><td>" + esc(c.email) + "</td><td>" + esc(c.packageTitle) + "</td><td>" + esc(c.priceLabel) + "</td><td>" + esc(fmtDate(c.createdAt)) + "</td><td>" + age + "</td></tr>";
     }).join("");
-    // Assessment funnel
+    // Assessment funnel (selected range)
     var a = d.assessment;
     $("assessment-grid").innerHTML =
       stat(fmt(a.started), "Started the assessment") +
@@ -231,21 +353,26 @@ footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
       stat(fmt(a.resultsSent), "Results emails sent") +
       stat(fmt(a.resultsQueued), "Results emails queued (not sent)") +
       stat(fmt(a.resultsFailed), "Results emails failed");
+    $("funnel-body").innerHTML = (r.funnel || []).map(function(s){
+      var cells = "<td>" + esc(s.label) + (s.note ? "<br><span class=\"muted\">" + esc(s.note) + "</span>" : "") + "</td><td>" + fmt(s.count) + "</td><td>" + s.pctOfPrev + "%</td><td>" + (s.dropPct ? s.dropPct + "%" : "—") + "</td>";
+      return "<tr>" + cells + "</tr>";
+    }).join("");
     var sl = $("started-list"); sl.innerHTML = "";
     (a.startedNotFinished || []).forEach(function(p){ var li = document.createElement("li"); li.textContent = (p.name || "(no name)") + " — " + p.email + " — on question " + (p.current + 1) + " of 22 — last active " + fmtDate(p.updatedAt); sl.appendChild(li); });
     $("started-empty").hidden = (a.startedNotFinished || []).length > 0;
     var cl2 = $("completed-list"); cl2.innerHTML = "";
     (a.completedList || []).forEach(function(r){ var li = document.createElement("li"); li.textContent = (r.name || "(no name)") + " — " + r.email + " — score " + r.score + " / 800 — results email: " + r.resultsEmail + " — " + fmtDate(r.createdAt); cl2.appendChild(li); });
     $("completed-empty").hidden = (a.completedList || []).length > 0;
-    // Leads
-    var l = d.leads;
+    // Leads (selected range; all-time total in the note)
+    var l = d.range.leads;
     $("leads-grid").innerHTML =
-      stat(fmt(l.total), "Total leads") +
+      stat(fmt(l.total), "Leads in range") +
       stat(fmt(l.waitlist), "Waitlist") +
       stat(fmt(l.sheet), "Two-page summary") +
       stat(fmt(l.guide), "Guide") +
       stat(fmt(l.assessment), "Assessment")+
       stat(fmt(l.join),"Join");
+    $("leads-note").textContent = "All-time total: " + fmt(d.leads.total) + " leads (" + fmt(d.leads.sheet) + " summary claims, " + fmt(d.leads.join) + " joins).";
     // Mail
     var mb = $("mail-banner");
     if (d.mailConfigured) {
@@ -277,6 +404,21 @@ footer{max-width:1080px;margin:0 auto;padding:0 20px 30px;color:var(--muted);fon
       await loadDashboard();
     } catch (e) { $("signin-error").textContent = e.message; }
     btn.disabled = false;
+  });
+  // Range controls: presets set both dates and reload; the custom pair
+  // reloads on Apply. The inputs open on the current range.
+  $("range-from").value = rangeFrom; $("range-to").value = rangeTo;
+  markActivePreset("last30");
+  $("range-btns").querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click", function(){
+      var p = presetRange(b.getAttribute("data-preset"));
+      applyRange(p[0], p[1], b.getAttribute("data-preset"));
+    });
+  });
+  $("range-apply").addEventListener("click", function(){
+    var f = $("range-from").value, t = $("range-to").value;
+    if (!f || !t) { $("page-error").textContent = "Pick both a From and a To date for the custom range."; return; }
+    applyRange(f, t, "");
   });
   $("refresh-btn").addEventListener("click", loadDashboard);
   $("signout-btn").addEventListener("click", function(){ ownerEmail = null; try { sessionStorage.removeItem("os_owner_email"); } catch (e) {} showSignin(); });
