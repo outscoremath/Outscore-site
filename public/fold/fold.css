@@ -98,6 +98,8 @@ h1,h2,h3{font-family:var(--font-display)}
 .bridge h2{color:#fff;font-size:24px;line-height:1.25;margin:0 0 14px}
 @media(min-width:640px){.bridge h2{font-size:30px}}
 .bridge p{line-height:1.6;margin:12px 0;font-size:16px}
+.bridge-video{margin:20px auto 4px;max-width:320px}
+.bridge-video video{width:100%;aspect-ratio:9/16;display:block;border-radius:14px;background:#081226;border:1px solid rgba(245,179,1,.4)}
 .bridge ul{list-style:none;margin:10px 0;padding:0}
 .bridge li{line-height:1.6;margin:8px 0;padding-left:18px;position:relative;font-size:16px}
 .bridge li::before{content:"•";position:absolute;left:0;color:var(--gold-bright);font-weight:800}
