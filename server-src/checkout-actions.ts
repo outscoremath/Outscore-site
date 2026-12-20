@@ -15,8 +15,11 @@
 // with the secret key from the STRIPE_SECRET_KEY Render environment variable
 // (test key first; added through the secure flow, never in code or chat).
 // Until the key exists, createCheckoutSession returns stripe_not_configured
-// and nothing is charged. Subscriptions and the 3-day free trial run through
-// Stripe Billing: mode=subscription with subscription_data.trial_period_days.
+// and nothing is charged. Subscriptions run through Stripe Billing:
+// mode=subscription. There is NO free trial anywhere in the purchase flow
+// (owner ruling, Dec 20, 2026, ~12:55 PM EST: the 3-day free trial was
+// cancelled entirely — "I'm taking back my word on the three day trial");
+// a normal Academy purchase charges today and renews per plan.
 //
 // Settled prices (owner ruling, Dec 17, 2026; ladder revised by owner
 // ruling, Dec 20, 2026). The server prices every
@@ -27,14 +30,17 @@
 // Dec 19, 2026 — set after the price recommendation on the evening call).
 // Guide upsell (settled): +$12 toward the $49 monthly plan (total $49) or
 // +$82 toward the $119 three-month plan (total $119). The upsell first period
-// is already discounted, so it is charged today as a one-time item and the
-// Academy subscription starts after a 30-day (monthly) or 90-day (quarterly)
-// trial window; the 3-day free trial applies to standalone Academy signups.
+// is already discounted and is charged today as a one-time item; the
+// recurring subscription's first charge is deferred 30 days (monthly) or
+// 90 days (quarterly) — via Stripe's trial_period_days mechanic used ONLY
+// as a billing deferral for the period the buyer already paid for today.
+// The buyer pays the full total today and gets no free days; this is not a
+// free trial and no part of the purchase flow offers one.
 //
 // The Academy is a separate system (own accounts, Instructor view). There is
 // no API or webhook from this site into the Academy. Every purchase is
 // recorded in the orders table (buyer email, product, plan, purchase date,
-// scope, trial end, next renewal) for the owner to act on in the Academy
+// scope, paid-period end where applicable, next renewal) for the owner to act on in the Academy
 // Instructor view. Nothing here fakes an automatic Academy entitlement.
 //
 // Dec 20, 2026 (owner rulings, ~11:31-11:35 AM live call): Guide-only is
@@ -60,7 +66,8 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const OWNER_EMAIL = "outscoremath@gmail.com";
-const TRIAL_DAYS = 3;
+// TRIAL_DAYS removed Dec 20, 2026 (owner ruling, ~12:55 PM EST): the 3-day
+// free trial was cancelled entirely and exists nowhere in the purchase flow.
 const STRIPE_API = "https://api.stripe.com/v1";
 
 const ACADEMY_PLANS: Record<string, { amount: number; months: number; label: string }> = {
@@ -72,9 +79,9 @@ const ACADEMY_PLANS: Record<string, { amount: number; months: number; label: str
 };
 const GUIDE_AMOUNT = 3700;
 const DESMOS_AMOUNT = 1900;
-const UPSELL: Record<string, { extra: number; total: number; trialDays: number; plan: string }> = {
-  monthly: { extra: 1200, total: 4900, trialDays: 30, plan: "monthly" },
-  quarterly: { extra: 8200, total: 11900, trialDays: 90, plan: "quarterly" },
+const UPSELL: Record<string, { extra: number; total: number; firstPeriodDays: number; plan: string }> = {
+  monthly: { extra: 1200, total: 4900, firstPeriodDays: 30, plan: "monthly" },
+  quarterly: { extra: 8200, total: 11900, firstPeriodDays: 90, plan: "quarterly" },
 };
 
 // Drizzle mirror of migrations/0008_add_orders.sql (kept in this file so a
@@ -130,14 +137,12 @@ const ASSESSMENT_URL = "https://outscoremath.com/#assessment";
    that used to sit in a blue box on the checkout page now travels with
    this post-payment email instead. Plain-text mirror of the page's old
    disclosureHTML wording, per product.
-   ACADEMY CONFLICT, left for the owner: the standalone-Academy
-   disclosure opens "You pay $X today", but the server still starts the
-   3-day trial (trial_period_days - a separate pending ruling), so this
-   email's own first line says $0 was charged today. The "pay today"
-   sentence is therefore NOT repeated in the Academy fine print below;
-   the renewal / cancel-path / access-continues sentences (which do not
-   conflict) are included. Trial mechanics and the trial line above are
-   untouched. */
+   ACADEMY CONFLICT, RESOLVED Dec 20, 2026 (~12:55 PM EST): the owner
+   cancelled the 3-day free trial entirely, so the server no longer starts
+   any trial — a standalone Academy purchase charges today, exactly as the
+   page's "You pay $X today" disclosure says, and the receipt's first line
+   states the amount paid today. The Academy fine print below carries the
+   renewal / cancel-path / access-continues sentences. */
 function receiptFinePrint(row: any): string {
   const cancelPath = "your account > Purchases & subscription > Cancel";
   if (row.product === "academy") {
@@ -168,7 +173,7 @@ async function queueReceiptEmail(db: Db, row: any): Promise<void> {
   if (!email) return;
   const amount = "$" + Math.round((row.amountCents || 0) / 100);
   const next = row.nextRenewal ? new Date(row.nextRenewal).toDateString() : "n/a";
-  const first = row.status === "trialing" && row.trialEnd ? "Your 3-day free trial started today - $0 was charged. Your first charge of " + amount + " is on " + new Date(row.trialEnd).toDateString() + "." : "Amount paid today: " + amount + ".";
+  const first = "Amount paid today: " + amount + ".";
   const finePrint = receiptFinePrint(row);
   const isSubscription = row.product === "academy" || row.scope === "guide_plus_academy";
   const lines = ["Thank you for joining OutScore Math!", "", row.productLabel || "SAT Math Academy", first];
@@ -265,13 +270,12 @@ function toPublicOrder(row: any): any {
 }
 export const getCheckoutConfig = defineAction({
   name: "getCheckoutConfig",
-  description: "Public checkout configuration: whether Stripe is connected, the trial length, the payment methods Stripe Checkout offers, and the settled prices. Never returns a secret.",
+  description: "Public checkout configuration: whether Stripe is connected, the payment methods Stripe Checkout offers, and the settled prices. Never returns a secret.",
   request: z.object({}),
   handler: async () => ({
     ok: true,
     stripeConfigured: stripeConfigured(),
     publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || null,
-    trialDays: TRIAL_DAYS,
     paymentMethods: ["card", "paypal", "apple_pay", "google_pay", "link"],
     prices: {
       academy: {
@@ -292,7 +296,7 @@ export const getCheckoutConfig = defineAction({
 
 export const createCheckoutSession = defineAction({
   name: "createCheckoutSession",
-  description: "Creates a Stripe Checkout Session for the Academy (subscription with a 3-day free trial), the Guide ($37 one-time), the Desmos course ($19 one-time), or the Guide plus an Academy upsell. Prices come from the settled table in this file, never from the client. With ui_mode=embedded (the /join page) it returns a client_secret for Stripe's on-page embedded form instead of a hosted url; buyer name and mailing address are stored on the order.",
+  description: "Creates a Stripe Checkout Session for the Academy (subscription, charged today — no free trial), the Guide ($37 one-time), the Desmos course ($19 one-time), or the Guide plus an Academy upsell. Prices come from the settled table in this file, never from the client. With ui_mode=embedded (the /join page) it returns a client_secret for Stripe's on-page embedded form instead of a hosted url; buyer name and mailing address are stored on the order.",
   request: z.object({
     product: z.enum(["academy", "guide", "desmos"]),
     plan: z.string().nullable().optional(),
@@ -329,17 +333,17 @@ export const createCheckoutSession = defineAction({
       scope = "academy_full";
       productLabel = "SAT Math Academy \u2014 " + plan.label;
       amountCents = plan.amount;
-      amountToday = 0;
-      trialEnd = now.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000;
-      nextRenewal = addMonths(new Date(trialEnd), plan.months).getTime();
-      status = "trialing";
+      amountToday = plan.amount;
+      // No free trial (owner ruling, Dec 20, 2026, ~12:55 PM EST): the plan
+      // is charged today and renews one plan period from today.
+      nextRenewal = addMonths(now, plan.months).getTime();
+      status = "active";
       params.set("line_items[0][price_data][currency]", "usd");
       params.set("line_items[0][price_data][unit_amount]", String(plan.amount));
       params.set("line_items[0][price_data][recurring][interval]", "month");
       params.set("line_items[0][price_data][recurring][interval_count]", String(plan.months));
       params.set("line_items[0][price_data][product_data][name]", "SAT Math Academy \u2014 " + plan.label);
       params.set("line_items[0][quantity]", "1");
-      params.set("subscription_data[trial_period_days]", String(TRIAL_DAYS));
     } else if (args.product === "guide" && !args.upsell) {
       scope = "guide_only";
       productLabel = "The Complete SAT Math PDF Guide";
@@ -370,12 +374,15 @@ export const createCheckoutSession = defineAction({
       productLabel = "The Complete SAT Math PDF Guide + SAT Math Academy \u2014 " + plan.label;
       amountCents = up.total;
       amountToday = up.total;
-      trialEnd = now.getTime() + up.trialDays * 24 * 60 * 60 * 1000;
+      // trialEnd here stores the end of the first Academy period, which the
+      // buyer already paid for today (Guide + discounted first period); the
+      // recurring charge is deferred to that date (see UPSELL note above).
+      trialEnd = now.getTime() + up.firstPeriodDays * 24 * 60 * 60 * 1000;
       nextRenewal = addMonths(new Date(trialEnd), plan.months).getTime();
       status = "active";
       // Item 0: the Guide, charged today. Item 1: the Academy first period,
       // already discounted, charged today. Item 2: the Academy subscription,
-      // which starts after the first period (trial window) and then renews.
+      // whose first recurring charge lands after that paid first period.
       params.set("line_items[0][price_data][currency]", "usd");
       params.set("line_items[0][price_data][unit_amount]", String(GUIDE_AMOUNT));
       params.set("line_items[0][price_data][product_data][name]", "The Complete SAT Math PDF Guide");
@@ -390,7 +397,7 @@ export const createCheckoutSession = defineAction({
       params.set("line_items[2][price_data][recurring][interval_count]", String(plan.months));
       params.set("line_items[2][price_data][product_data][name]", "SAT Math Academy \u2014 " + plan.label);
       params.set("line_items[2][quantity]", "1");
-      params.set("subscription_data[trial_period_days]", String(up.trialDays));
+      params.set("subscription_data[trial_period_days]", String(up.firstPeriodDays));
     } else {
       return { ok: false, error: "invalid_product", message: "Unknown product." };
     }
@@ -474,9 +481,10 @@ async function recordOrderFromSession(db: Db, session: any): Promise<any> {
     amountCents = plan.amount;
     scope = "academy_full";
     productLabel = "SAT Math Academy \u2014 " + plan.label;
-    trialEnd = now + TRIAL_DAYS * 24 * 60 * 60 * 1000;
-    nextRenewal = addMonths(new Date(trialEnd), plan.months).getTime();
-    status = "trialing";
+    // No free trial (owner ruling, Dec 20, 2026, ~12:55 PM EST): paid today,
+    // renews one plan period from today.
+    nextRenewal = addMonths(new Date(now), plan.months).getTime();
+    status = "active";
   } else if (product === "guide" && !meta.upsell) {
     amountCents = GUIDE_AMOUNT;
     scope = "guide_only";
@@ -493,7 +501,7 @@ async function recordOrderFromSession(db: Db, session: any): Promise<any> {
     amountCents = up.total;
     scope = "guide_plus_academy";
     productLabel = "The Complete SAT Math PDF Guide + SAT Math Academy \u2014 " + plan.label;
-    trialEnd = now + up.trialDays * 24 * 60 * 60 * 1000;
+    trialEnd = now + up.firstPeriodDays * 24 * 60 * 60 * 1000;
     nextRenewal = addMonths(new Date(trialEnd), plan.months).getTime();
     status = "active";
   }
@@ -503,10 +511,12 @@ async function recordOrderFromSession(db: Db, session: any): Promise<any> {
   if (subscriptionId && stripeConfigured()) {
     try {
       const sub = await stripeFetch("/subscriptions/" + encodeURIComponent(subscriptionId), undefined, "GET");
+      // sub.trial_end is only ever the Guide-upsell paid-first-period end
+      // (a billing deferral for money already paid today), never a free
+      // trial — no subscription this system creates has a free trial.
       if (sub.trial_end) trialEnd = sub.trial_end * 1000;
       if (sub.current_period_end) nextRenewal = sub.current_period_end * 1000;
-      if (sub.status === "trialing") status = "trialing";
-      else if (sub.status === "active" && status === "trialing") status = "active";
+      if (sub.status === "active") status = "active";
     } catch (e) {}
   }
   const buyerEmail = session.customer_email || (session.customer_details && session.customer_details.email) || "";
@@ -584,7 +594,7 @@ export const getMyOrders = defineAction({
 
 export const cancelSubscription = defineAction({
   name: "cancelSubscription",
-  description: "Cancels a subscription from inside the buyer's account. During the 3-day free trial it cancels immediately so nothing is charged; after a paid period starts it cancels at the end of the period, so access continues until then. If Stripe is not connected yet, the cancellation is recorded here and nothing will be charged.",
+  description: "Cancels a subscription from inside the buyer's account. Cancellation takes effect at the end of the period already paid for, so access continues until then and only future renewals stop. If Stripe is not connected yet, the cancellation is recorded here.",
   request: z.object({ order_id: z.string(), email: z.string().email() }),
   handler: async (ctx: any, args: any) => {
     const db: Db = ctx.db();
@@ -593,28 +603,23 @@ export const cancelSubscription = defineAction({
     if (!row || row.buyerEmail !== args.email) return { ok: false, error: "order_not_found", message: "We could not find that purchase for that email." };
     if (row.status === "cancelled") return { ok: true, already: true, message: "This subscription is already cancelled. Your access continues until the end of the period you have already paid for." };
     const now = Date.now();
-    const inTrial = Boolean(row.trialEnd && row.trialEnd > now);
     if (row.stripeSubscriptionId && stripeConfigured()) {
       try {
-        if (inTrial) {
-          await stripeFetch("/subscriptions/" + encodeURIComponent(row.stripeSubscriptionId), undefined, "DELETE");
-        } else {
-          const params = new URLSearchParams();
-          params.set("cancel_at_period_end", "true");
-          await stripeFetch("/subscriptions/" + encodeURIComponent(row.stripeSubscriptionId), params, "POST");
-        }
+        const params = new URLSearchParams();
+        params.set("cancel_at_period_end", "true");
+        await stripeFetch("/subscriptions/" + encodeURIComponent(row.stripeSubscriptionId), params, "POST");
       } catch (e: any) {
         return { ok: false, error: "stripe_error", message: String(e && e.message ? e.message : e) };
       }
     }
     await db.update(orders).set({ status: "cancelled", cancelledAt: now }).where(eq(orders.id, row.id));
-    return { ok: true, message: inTrial ? "Cancelled. You were still in the 3-day free trial, so you pay nothing." : "Cancelled. Your access continues until the end of the period you have already paid for." };
+    return { ok: true, message: "Cancelled. Your access continues until the end of the period you have already paid for." };
   },
 });
 
 export const getCheckoutOrders = defineAction({
   name: "getCheckoutOrders",
-  description: "Owner-only list of all orders (buyer email, product, plan, purchase date, scope, trial end, next renewal) so the owner can set Academy access in the Academy Instructor view.",
+  description: "Owner-only list of all orders (buyer email, product, plan, purchase date, scope, paid-period end where applicable, next renewal) so the owner can set Academy access in the Academy Instructor view.",
   request: z.object({ owner_email: z.string().email() }),
   handler: async (ctx: any, args: any) => {
     if (args.owner_email !== OWNER_EMAIL) return { ok: false, error: "forbidden", message: "Owner only." };
@@ -670,9 +675,10 @@ export async function handleStripeWebhook(req: Request, db: Db): Promise<Respons
       if (rows.length > 0) {
         const updates: any = {};
         if (sub.current_period_end) updates.nextRenewal = sub.current_period_end * 1000;
+        // sub.trial_end is only the Guide-upsell paid-first-period end (a
+        // billing deferral for money already paid), never a free trial.
         if (sub.trial_end) updates.trialEnd = sub.trial_end * 1000;
-        if (sub.status === "trialing") updates.status = "trialing";
-        if (sub.status === "active" && rows[0].status === "trialing") updates.status = "active";
+        if (sub.status === "active") updates.status = "active";
         if (Object.keys(updates).length > 0) await db.update(orders).set(updates).where(eq(orders.id, rows[0].id));
       }
     }
