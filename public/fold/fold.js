@@ -383,9 +383,10 @@
   /* ---------------- join page ---------------- */
   var JOIN_PLANS = [
     { key: "monthly", label: "Monthly", price: "$49", per: "per month", detail: "$49 every month" },
-    { key: "quarterly", label: "Every 3 months", price: "$99", per: "every 3 months", detail: "$99 every 3 months" },
-    { key: "semiannual", label: "Every 6 months", price: "$149", per: "every 6 months", detail: "$149 every 6 months" },
-    { key: "annual", label: "1 year", price: "$199", per: "per year", detail: "$199 for 1 year" }
+    { key: "quarterly", label: "Every 3 months", price: "$119", per: "every 3 months", detail: "$119 every 3 months" },
+    { key: "semiannual", label: "Every 6 months", price: "$199", per: "every 6 months", detail: "$199 every 6 months" },
+    /* Annual plan hidden Dec 20, 2026 (owner ruling) — kept defined, not offered; may return at ~1,000 members. Do not delete. */
+    { key: "annual", label: "1 year", price: "$199", per: "per year", detail: "$199 for 1 year", hidden: true }
   ];
   var joinCaptured = null;
   function wireJoin() {
@@ -393,6 +394,7 @@
     if (!form) return;
     var pc = $("#join-plans");
     JOIN_PLANS.forEach(function (p) {
+      if (p.hidden) return;
       var card = document.createElement("div");
       card.className = "join-plan";
       card.innerHTML = '<div class="jp-label">' + esc(p.label) + '</div><div class="jp-price">' + esc(p.price) + ' <span>' + esc(p.per) + '</span></div><p class="jp-detail">' + esc(p.detail) + '</p>';
@@ -621,13 +623,14 @@
   var TRIAL_DAYS = 3;
   var PLANS = {
     monthly:    { key: "monthly",    label: "Monthly",         amount: 4900,  every: "month",     per: "$49/month" },
-    quarterly:  { key: "quarterly",  label: "Every 3 months",  amount: 9900,  every: "3 months",  per: "$99 every 3 months" },
-    semiannual: { key: "semiannual", label: "Every 6 months",  amount: 14900, every: "6 months",  per: "$149 every 6 months" },
-    annual:     { key: "annual",     label: "Every 12 months", amount: 19900, every: "12 months", per: "$199 every 12 months" }
+    quarterly:  { key: "quarterly",  label: "Every 3 months",  amount: 11900, every: "3 months",  per: "$119 every 3 months" },
+    semiannual: { key: "semiannual", label: "Every 6 months",  amount: 19900, every: "6 months",  per: "$199 every 6 months" },
+    /* Annual plan hidden Dec 20, 2026 (owner ruling) — kept defined, not selectable; may return at ~1,000 members. Do not delete. */
+    annual:     { key: "annual",     label: "Every 12 months", amount: 19900, every: "12 months", per: "$199 every 12 months", hidden: true }
   };
   var UPSELL = {
     monthly:   { plan: "monthly",   extra: 1200, total: 4900, firstLabel: "first month $12" },
-    quarterly: { plan: "quarterly", extra: 6200, total: 9900, firstLabel: "first 3 months $62" }
+    quarterly: { plan: "quarterly", extra: 8200, total: 11900, firstLabel: "first 3 months $82" }
   };
   var currentSel = null;
   function storePending(sel) { try { sessionStorage.setItem("os35-pending", JSON.stringify(sel)); } catch (e) {} }
@@ -697,6 +700,7 @@
       html += "<h2>Start your 3-day free trial</h2><p>Choose a plan. You pay $0 today and your card is required now. Your plan starts on " + fmtDate(addDays(new Date(), TRIAL_DAYS)) + " if you do not cancel.</p>";
       Object.keys(PLANS).forEach(function (k) {
         var p = PLANS[k];
+        if (p.hidden) return;
         html += '<button type="button" class="plan-btn" data-plan="' + k + '" aria-checked="' + (sel.plan === k) + '"><b>' + esc(p.label) + '</b> — ' + fmtUSD(p.amount) + ' every ' + esc(p.every) + '</button>';
       });
       html += '<button type="button" class="btn-secondary" data-next="account">Continue</button>';
@@ -705,7 +709,7 @@
       html += "<h3>Add the Academy at checkout?</h3>";
       html += '<button type="button" class="plan-btn" data-upsell="" aria-checked="' + (!sel.upsell) + '"><b>Guide only</b> — $37 today</button>';
       html += '<button type="button" class="plan-btn" data-upsell="monthly" aria-checked="' + (sel.upsell === "monthly") + '"><b>Add the Academy — first month $12 more</b> — $49 today, then $49/month</button>';
-      html += '<button type="button" class="plan-btn" data-upsell="quarterly" aria-checked="' + (sel.upsell === "quarterly") + '"><b>Add the Academy — first 3 months $62 more</b> — $99 today, then $99 every 3 months</button>';
+      html += '<button type="button" class="plan-btn" data-upsell="quarterly" aria-checked="' + (sel.upsell === "quarterly") + '"><b>Add the Academy — first 3 months $82 more</b> — $119 today, then $119 every 3 months</button>';
       html += '<button type="button" class="btn-secondary" data-next="account">Continue</button>';
     } else {
       html += "<h2>Desmos Course — $19</h2><p>One-time payment. The course unlocks Desmos-only access in your Academy account.</p>";

@@ -17,13 +17,15 @@
 // and nothing is charged. Subscriptions and the 3-day free trial run through
 // Stripe Billing: mode=subscription with subscription_data.trial_period_days.
 //
-// Settled prices (owner ruling, Dec 17, 2026). The server prices every
+// Settled prices (owner ruling, Dec 17, 2026; ladder revised by owner
+// ruling, Dec 20, 2026). The server prices every
 // Checkout Session from this table and never trusts a client-supplied price:
-// Academy $49/month, $99 every 3 months, $149 every 6 months, $199 for
-// 1 year; Guide $37 one-time; Desmos course $19 one-time (owner ruling,
+// Academy $49/month, $119 every 3 months, $199 every 6 months (the 1-year
+// plan is not offered — hidden, may return at ~1,000 members); Guide $37
+// one-time; Desmos course $19 one-time (owner ruling,
 // Dec 19, 2026 — set after the price recommendation on the evening call).
 // Guide upsell (settled): +$12 toward the $49 monthly plan (total $49) or
-// +$62 toward the $99 three-month plan (total $99). The upsell first period
+// +$82 toward the $119 three-month plan (total $119). The upsell first period
 // is already discounted, so it is charged today as a one-time item and the
 // Academy subscription starts after a 30-day (monthly) or 90-day (quarterly)
 // trial window; the 3-day free trial applies to standalone Academy signups.
@@ -44,15 +46,16 @@ const STRIPE_API = "https://api.stripe.com/v1";
 
 const ACADEMY_PLANS: Record<string, { amount: number; months: number; label: string }> = {
   monthly: { amount: 4900, months: 1, label: "Monthly" },
-  quarterly: { amount: 9900, months: 3, label: "Every 3 months" },
-  semiannual: { amount: 14900, months: 6, label: "Every 6 months" },
+  quarterly: { amount: 11900, months: 3, label: "Every 3 months" },
+  semiannual: { amount: 19900, months: 6, label: "Every 6 months" },
+  // Annual plan hidden Dec 20, 2026 (owner ruling) — kept defined, not offered on any public surface; may return at ~1,000 members. Do not delete.
   annual: { amount: 19900, months: 12, label: "Every 12 months" },
 };
 const GUIDE_AMOUNT = 3700;
 const DESMOS_AMOUNT = 1900;
 const UPSELL: Record<string, { extra: number; total: number; trialDays: number; plan: string }> = {
   monthly: { extra: 1200, total: 4900, trialDays: 30, plan: "monthly" },
-  quarterly: { extra: 6200, total: 9900, trialDays: 90, plan: "quarterly" },
+  quarterly: { extra: 8200, total: 11900, trialDays: 90, plan: "quarterly" },
 };
 
 // Drizzle mirror of migrations/0008_add_orders.sql (kept in this file so a
