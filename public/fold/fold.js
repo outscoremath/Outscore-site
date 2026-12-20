@@ -108,7 +108,7 @@
       document.title = "Terms of Use — OutScore Math Academy";
     } else if (isRefund) {
       home.hidden = true; guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; refund.hidden = false;
-      document.title = "Refund & Cancellation Policy — OutScore Math Academy";
+      document.title = "Refund Policy — OutScore Math Academy";
     } else if (isDesmos) {
       home.hidden = true; guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = false;
       document.title = "Desmos Course — OutScore Math";
