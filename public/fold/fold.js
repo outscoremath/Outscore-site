@@ -74,7 +74,7 @@
   /* Per-view SEO meta (Dec 19, 2026): the static <head> carries the
      homepage title/description; each view swaps in its own description
      alongside its document.title. Text is built only from the settled,
-     on-page facts for that view — no trial mention, no guarantees. */
+     on-page facts for that view — no free-period mention, no guarantees. */
   var HOME_TITLE = "SAT Math Prep — OutScore Math Academy | Free SAT Math Assessment";
   var META_DESCS = {
     home: "Self-paced SAT math prep: 59 concepts on video, 2,000+ practice questions with step-by-step solutions, and a free SAT math assessment. Plans from $49/month.",
@@ -397,9 +397,11 @@
        radio rows replaces the three separate plan cards — she rejected a
        "Join the Academy" button under every plan ("you can't say join the
        academy, join the academy, join the academy"). Tap a row to pick
-       that plan; Every 6 months ($199) starts pre-selected; ONE
-       "Join the Academy" button under the box proceeds to the same
-       Academy checkout with the selected plan. */
+       that plan; Every 6 months ($199) starts pre-selected.
+       Updated ~11:11 AM the same day (owner ruling): NO button under the
+       box at all and NO popup — the checkout form is inline directly
+       underneath the picker (see renderJoinCheckout below), and the
+       "What you're getting" list sits underneath the form, last. */
     var picker = document.createElement("div");
     picker.className = "join-picker";
     var selectedPlan = null;
@@ -411,6 +413,7 @@
         if (on) rows[i].classList.add("selected"); else rows[i].classList.remove("selected");
         rows[i].querySelector("input[type='radio']").checked = on;
       }
+      if (typeof renderJoinCheckout === "function") renderJoinCheckout(true);
     }
     JOIN_PLANS.forEach(function (p) {
       if (p.hidden) return;
@@ -424,13 +427,68 @@
     });
     selectPlan("semiannual");
     pc.appendChild(picker);
-    var joinBtn = document.createElement("button");
-    joinBtn.type = "button";
-    joinBtn.className = "btn-primary";
-    joinBtn.style.borderRadius = "999px";
-    joinBtn.textContent = "Join the Academy";
-    joinBtn.addEventListener("click", function () { openCheckout({ product: "academy", plan: selectedPlan, upsell: null, email: joinCaptured ? joinCaptured.email : null }); });
-    pc.appendChild(joinBtn);
+    /* Inline checkout (owner rulings Dec 20, 2026, ~11:10-11:11 AM): NO
+       popup and NO "Join the Academy" button on /join. The checkout form
+       sits directly under the picker on this same page - pick a plan,
+       enter your information, pay. The button that used to open the
+       checkout modal from here was removed; its original lines are
+       preserved in git history and in the
+       2026-12-20 pre-change snapshot.
+       Fields: the ones this checkout flow already collects before Stripe
+       (name + purchase email). The payment method and billing address
+       are entered on the secure Stripe checkout page itself, exactly as
+       in the modal flow - this site never sees a card number. */
+    var joinCo = $("#join-checkout");
+    var renderJoinCheckout = function (keep) {
+      if (!joinCo) return;
+      var prevName = keep && $("#jc-name", joinCo) ? $("#jc-name", joinCo).value : null;
+      var prevEmail = keep && $("#jc-email", joinCo) ? $("#jc-email", joinCo).value : null;
+      var sel = { product: "academy", plan: selectedPlan, upsell: null };
+      var nameVal = prevName !== null ? prevName : (joinCaptured ? joinCaptured.name : "");
+      var emailVal = prevEmail !== null ? prevEmail : (joinCaptured ? joinCaptured.email : "");
+      joinCo.innerHTML =
+        '<h2>Your information &amp; payment</h2>' +
+        '<p><strong>' + planSummary(sel) + '</strong></p>' +
+        '<label for="jc-name">Your name</label>' +
+        '<input id="jc-name" type="text" autocomplete="name" value="' + esc(nameVal) + '" />' +
+        '<label for="jc-email">Email for this purchase</label>' +
+        '<input id="jc-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(emailVal) + '" />' +
+        '<p style="font-size:14px;color:#5a6478">Payment method and billing address are entered on the secure Stripe checkout page (cards, PayPal, Apple Pay, Google Pay and Link) when you tap the pay button below.</p>' +
+        '<div class="disclosure">' + disclosureHTML(sel) + '</div>' +
+        '<button type="button" class="pay-btn" id="jc-pay">' + esc(payButtonLabel(sel)) + '</button>' +
+        '<div id="jc-pay-msg"></div>';
+      $("#jc-pay", joinCo).addEventListener("click", function () { submitJoinPay(sel); });
+    };
+    function submitJoinPay(sel) {
+      var email = ($("#jc-email", joinCo).value || "").trim();
+      var msg = $("#jc-pay-msg", joinCo);
+      if (!EMAIL_RE.test(email)) { msg.innerHTML = '<div class="err-box">Enter the email for this purchase so we can link it to your account.</div>'; return; }
+      var btn = $("#jc-pay", joinCo);
+      btn.disabled = true;
+      btn.textContent = "Opening secure checkout\u2026";
+      postAction("createCheckoutSession", {
+        product: sel.product,
+        plan: sel.plan || null,
+        upsell: null,
+        email: email,
+        success_url: location.origin + "/checkout/success?session_id={CHECKOUT_SESSION_ID}",
+        cancel_url: location.origin + "/?checkout=cancelled"
+      }).then(function (res) {
+        if (res && res.ok && res.url) { location.href = res.url; return; }
+        btn.disabled = false;
+        btn.textContent = payButtonLabel(sel);
+        if (res && res.error === "stripe_not_configured") {
+          msg.innerHTML = '<div class="note-box"><strong>Card payments are being connected.</strong><br>' +
+            'Stripe is the payment processor, and the owner is setting up the Stripe account and test keys. ' +
+            'No card was charged and no payment was taken. Your plan is saved here; ' +
+            'secure Stripe checkout (cards, PayPal, Apple Pay, Google Pay and Link) opens as soon as the keys are in. ' +
+            'If you already paid by another route, the owner can link your purchase from your email in the Academy Instructor view.</div>';
+          return;
+        }
+        msg.innerHTML = '<div class="err-box">Checkout could not be opened. ' + esc((res && res.message) || (res && res.error) || "Please try again.") + '</div>';
+      });
+    }
+    renderJoinCheckout(false);
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var err = $("#join-err");
@@ -450,6 +508,7 @@
         $("#join-step1").hidden = true;
         $("#join-step2").hidden = false;
         $("#join-step3").hidden = false;
+        renderJoinCheckout(false);
         window.scrollTo(0, 0);
       });
     });
@@ -644,7 +703,12 @@
   }
 
   /* ---------------- checkout (replicates overrides35) ---------------- */
-  var TRIAL_DAYS = 3;
+  /* Dec 20, 2026 (owner ruling, live call ~11:08 AM): the free 3-day
+     period is no longer offered anywhere on this website - it will be
+     offered only by email, through a separate checkout built later.
+     The former 3-day constant and every use of it were removed here;
+     the original lines are preserved in git history and in the
+     2026-12-20 pre-change snapshot. */
   var PLANS = {
     monthly:    { key: "monthly",    label: "Monthly",         amount: 4900,  every: "month",     per: "$49/month" },
     quarterly:  { key: "quarterly",  label: "Every 3 months",  amount: 11900, every: "3 months",  per: "$119 every 3 months" },
@@ -682,23 +746,19 @@
     return '<div class="co-summary"><h3>' + title + '</h3>' + src.outerHTML + '</div>';
   }
   function disclosureHTML(sel) {
-    var start = fmtDate(addDays(new Date(), TRIAL_DAYS));
     if (sel.product === "academy") {
       var p = PLANS[sel.plan];
       return "<strong>Before you pay, please read this.</strong><br>" +
-        "You get <strong>3 days free</strong>. You pay <strong>$0 today</strong>. " +
-        "A card is required now, through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link).<br>" +
-        "If you do not cancel, your " + esc(p.label) + " plan starts on <strong>" + start + "</strong> and you will be charged <strong>" + fmtUSD(p.amount) + "</strong>. " +
+        "You pay <strong>" + fmtUSD(p.amount) + "</strong> today for your " + esc(p.label) + " plan, through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link). " +
         "It <strong>renews automatically every " + esc(p.every) + "</strong> at " + fmtUSD(p.amount) + " until you cancel.<br>" +
         "To cancel, go to <strong>your account &gt; Purchases &amp; subscription &gt; Cancel</strong> — no call or email needed. " +
-        "If you cancel during the 3-day free trial, you pay nothing. If you cancel later, your access continues until the end of the period you have already paid for.";
+        "If you cancel, your access continues until the end of the period you have already paid for.";
     }
     if (sel.product === "guide" && sel.upsell) {
       var u = UPSELL[sel.upsell]; var up = PLANS[u.plan];
       return "<strong>Before you pay, please read this.</strong><br>" +
         "One-time payment of <strong>" + fmtUSD(u.total) + "</strong> today: the Guide ($37) plus the Academy " + esc(u.firstLabel) + ". " +
         "After that first period, the Academy <strong>renews automatically at " + fmtUSD(up.amount) + " every " + esc(up.every) + "</strong> until you cancel. " +
-        "The upsell first period is already discounted, so the 3-day free trial does not apply to it.<br>" +
         "To cancel the Academy, go to <strong>your account &gt; Purchases &amp; subscription &gt; Cancel</strong> — no call or email needed. " +
         "If you cancel, your Academy access continues until the end of the period you have already paid for. The Guide is yours to keep.";
     }
@@ -717,7 +777,7 @@
   function payButtonLabel(sel) {
     if (sel.product === "academy") {
       var p = PLANS[sel.plan];
-      return "Start my 3-day free trial — I agree to pay " + p.per + " starting " + fmtDate(addDays(new Date(), TRIAL_DAYS)) + ", renewing automatically until I cancel in my account";
+      return "Pay " + fmtUSD(p.amount) + " today — I agree to pay " + p.per + ", renewing automatically until I cancel in my account";
     }
     if (sel.product === "guide" && sel.upsell) {
       var u = UPSELL[sel.upsell]; var up = PLANS[u.plan];
@@ -727,15 +787,25 @@
     if (sel.product === "desmos") { return "Pay $19 — one-time payment for the Desmos Course"; }
     return "Continue";
   }
+  var coSkipPlan = false;
   function openCheckout(sel) {
     currentSel = sel;
-    renderPlanStep();
+    /* Dec 20, 2026 (owner ruling): when the Academy checkout opens with a
+       plan already chosen (the /join picker passes it), the plan-choice
+       step is skipped - the buyer lands on the account step and the
+       steps are renumbered out of 2. Guide/Desmos and plan-less Academy
+       opens keep their choice step, with neutral wording. */
+    coSkipPlan = sel.product === "academy" && Boolean(sel.plan);
+    if (coSkipPlan) renderAccountStep(); else renderPlanStep();
+  }
+  function coStepLabel(n) {
+    return "Step " + (coSkipPlan ? n - 1 : n) + " of " + (coSkipPlan ? 2 : 3);
   }
   function renderPlanStep() {
     var sel = currentSel;
     var html = '<p class="steps-line">Step 1 of 3 · Choose your plan</p>';
     if (sel.product === "academy") {
-      html += "<h2>Start your 3-day free trial</h2><p>Choose a plan. You pay $0 today and your card is required now. Your plan starts on " + fmtDate(addDays(new Date(), TRIAL_DAYS)) + " if you do not cancel.</p>";
+      html += "<h2>Choose your plan</h2><p>Pick the plan that fits. It renews automatically until you cancel in your account.</p>";
       Object.keys(PLANS).forEach(function (k) {
         var p = PLANS[k];
         if (p.hidden) return;
@@ -762,7 +832,7 @@
   }
   function renderAccountStep() {
     var a = getAccount();
-    var html = '<p class="steps-line">Step 2 of 3 · Your account</p><h2>Your OutScore account</h2>' +
+    var html = '<p class="steps-line">' + coStepLabel(2) + ' · Your account</p><h2>Your OutScore account</h2>' +
       '<p>Your purchase is linked to your OutScore account email, so the owner can set your Academy access for it. ' +
       'Use the same email for your account and for this purchase.</p>';
     if (a) {
@@ -775,7 +845,7 @@
         '<button type="button" class="btn-secondary" data-next="payment">I already have an account — continue</button>';
     }
     html += '<div id="co-acct-msg"></div>';
-    html += '<button type="button" class="btn-secondary" data-back="plan">Back</button>';
+    if (!coSkipPlan) html += '<button type="button" class="btn-secondary" data-back="plan">Back</button>';
     html += summaryHTML(currentSel);
     var body = openDialog(html, "Checkout");
     var createBtn = $("#co-create", body);
@@ -790,7 +860,7 @@
   }
   function renderPaymentStep() {
     var sel = currentSel;
-    var html = '<p class="steps-line">Step 3 of 3 · Payment</p><h2>Payment</h2>' +
+    var html = '<p class="steps-line">' + coStepLabel(3) + ' · Payment</p><h2>Payment</h2>' +
       '<p><strong>' + planSummary(sel) + '</strong></p>' +
       '<label for="co-email">Email for this purchase</label>' +
       '<input id="co-email" type="email" autocomplete="email" placeholder="you@example.com" value="' + esc(sel.email || (getAccount() ? getAccount().email : "")) + '" />' +
@@ -848,7 +918,7 @@
   function wireCancelButtons(root, onDone) {
     $$("[data-cancel]", root).forEach(function (b) {
       b.addEventListener("click", function () {
-        if (!window.confirm("Cancel this subscription? Access continues until the end of the period you have already paid for. If you are still in the 3-day free trial, you pay nothing.")) return;
+        if (!window.confirm("Cancel this subscription? Access continues until the end of the period you have already paid for.")) return;
         postAction("cancelSubscription", { order_id: b.getAttribute("data-cancel"), email: b.getAttribute("data-email") }).then(function (r) {
           onDone(r);
         });
@@ -894,13 +964,13 @@
       var amount = fmtUSD(o.amount_cents);
       var when = o.created_at ? fmtDate(new Date(o.created_at)) : "";
       var renewal = o.next_renewal ? fmtDate(new Date(o.next_renewal)) : "";
-      var trial = o.trial_end ? fmtDate(new Date(o.trial_end)) : "";
+      /* Dec 20, 2026: the free-period end date is no longer shown on the
+         receipt (owner ruling - that offer is not made on this website). */
       var html = '<div class="order-box"><p><strong>' + esc(o.product_label || o.product) + '</strong></p>' +
         '<p>Amount: <strong>' + amount + '</strong> · Purchased: ' + esc(when) + '</p>';
-      if (trial) html += '<p>Free trial ends: ' + esc(trial) + '. Your plan starts then if you do not cancel.</p>';
       if (renewal) html += '<p>Next renewal: <strong>' + esc(renewal) + ' — ' + amount + '</strong>. It renews automatically until you cancel.</p>';
       html += '<p>To cancel: go to <strong>your account &gt; Purchases &amp; subscription &gt; Cancel</strong>. No call or email needed. ' +
-        'If you cancel during the free trial, you pay nothing. After a paid period starts, your access continues until the end of that period.</p>' +
+        'If you cancel, your access continues until the end of the period you have already paid for.</p>' +
         '<p>Academy access for this purchase is set by the owner in the Academy Instructor view, using your email (' + esc(o.buyer_email) + ') and the scope for this product (' + esc(o.scope) + ').</p>' +
         '<p><strong>Don\'t forget — if you haven\'t taken the free SAT Math Assessment yet, <a href="https://outscoremath.com/#assessment">take it here</a>.</strong> Make sure you use the same email you used to sign up — your assessment results attach to your Academy account by email, so the emails must match.</p></div>';
       if (o.status === "trialing" || o.status === "active") {
