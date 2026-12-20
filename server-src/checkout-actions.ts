@@ -20,9 +20,8 @@
 // Settled prices (owner ruling, Dec 17, 2026). The server prices every
 // Checkout Session from this table and never trusts a client-supplied price:
 // Academy $49/month, $99 every 3 months, $149 every 6 months, $199 for
-// 1 year; Guide $37 one-time; Desmos course price unset (null) — the owner
-// sets it after reviewing the finished course, so Desmos sessions are
-// refused with price_not_set until then.
+// 1 year; Guide $37 one-time; Desmos course $19 one-time (owner ruling,
+// Dec 19, 2026 — set after the price recommendation on the evening call).
 // Guide upsell (settled): +$12 toward the $49 monthly plan (total $49) or
 // +$62 toward the $99 three-month plan (total $99). The upsell first period
 // is already discounted, so it is charged today as a one-time item and the
@@ -50,6 +49,7 @@ const ACADEMY_PLANS: Record<string, { amount: number; months: number; label: str
   annual: { amount: 19900, months: 12, label: "Every 12 months" },
 };
 const GUIDE_AMOUNT = 3700;
+const DESMOS_AMOUNT = 1900;
 const UPSELL: Record<string, { extra: number; total: number; trialDays: number; plan: string }> = {
   monthly: { extra: 1200, total: 4900, trialDays: 30, plan: "monthly" },
   quarterly: { extra: 6200, total: 9900, trialDays: 90, plan: "quarterly" },
@@ -168,7 +168,7 @@ export const getCheckoutConfig = defineAction({
         annual: ACADEMY_PLANS.annual.amount,
       },
       guide: GUIDE_AMOUNT,
-      desmos: null,
+      desmos: DESMOS_AMOUNT,
       upsell: {
         monthly: { extra: UPSELL.monthly.extra, total: UPSELL.monthly.total },
         quarterly: { extra: UPSELL.quarterly.extra, total: UPSELL.quarterly.total },
@@ -179,7 +179,7 @@ export const getCheckoutConfig = defineAction({
 
 export const createCheckoutSession = defineAction({
   name: "createCheckoutSession",
-  description: "Creates a Stripe Checkout Session for the Academy (subscription with a 3-day free trial), the Guide ($37 one-time), or the Guide plus an Academy upsell. Prices come from the settled table in this file, never from the client.",
+  description: "Creates a Stripe Checkout Session for the Academy (subscription with a 3-day free trial), the Guide ($37 one-time), the Desmos course ($19 one-time), or the Guide plus an Academy upsell. Prices come from the settled table in this file, never from the client.",
   request: z.object({
     product: z.enum(["academy", "guide", "desmos"]),
     plan: z.string().nullable().optional(),
@@ -191,9 +191,6 @@ export const createCheckoutSession = defineAction({
   handler: async (ctx: any, args: any) => {
     const db: Db = ctx.db();
     const now = new Date();
-    if (args.product === "desmos") {
-      return { ok: false, error: "price_not_set", message: "The Desmos course price has not been set yet. The owner sets the final price after reviewing the finished course." };
-    }
     // Build the session spec from the settled price table only.
     let mode = "payment";
     let amountToday = 0;
@@ -233,6 +230,16 @@ export const createCheckoutSession = defineAction({
       params.set("line_items[0][price_data][currency]", "usd");
       params.set("line_items[0][price_data][unit_amount]", String(GUIDE_AMOUNT));
       params.set("line_items[0][price_data][product_data][name]", "The Complete SAT Math PDF Guide");
+      params.set("line_items[0][quantity]", "1");
+    } else if (args.product === "desmos") {
+      scope = "desmos_only";
+      productLabel = "Desmos Course";
+      amountCents = DESMOS_AMOUNT;
+      amountToday = DESMOS_AMOUNT;
+      status = "paid";
+      params.set("line_items[0][price_data][currency]", "usd");
+      params.set("line_items[0][price_data][unit_amount]", String(DESMOS_AMOUNT));
+      params.set("line_items[0][price_data][product_data][name]", "Desmos Course");
       params.set("line_items[0][quantity]", "1");
     } else if (args.product === "guide" && args.upsell) {
       const up = UPSELL[args.upsell];
@@ -333,6 +340,11 @@ async function recordOrderFromSession(db: Db, session: any): Promise<any> {
     amountCents = GUIDE_AMOUNT;
     scope = "guide_only";
     productLabel = "The Complete SAT Math PDF Guide";
+    status = "paid";
+  } else if (product === "desmos") {
+    amountCents = DESMOS_AMOUNT;
+    scope = "desmos_only";
+    productLabel = "Desmos Course";
     status = "paid";
   } else if (product === "guide" && meta.upsell && UPSELL[meta.upsell]) {
     const up = UPSELL[meta.upsell];

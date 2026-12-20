@@ -617,7 +617,8 @@
     if (sel.product === "academy") { var p = PLANS[sel.plan]; return "SAT Math Academy — " + esc(p.label) + " · " + fmtUSD(p.amount) + " every " + esc(p.every); }
     if (sel.product === "guide" && sel.upsell) { var u = UPSELL[sel.upsell]; return "Guide $37 + Academy " + esc(u.firstLabel) + " — " + fmtUSD(u.total) + " today"; }
     if (sel.product === "guide") { return "The Complete SAT Math PDF Guide — $37 one-time"; }
-    return "Desmos Course — price coming soon";
+    if (sel.product === "desmos") { return "Desmos Course — $19 one-time"; }
+    return "";
   }
   function disclosureHTML(sel) {
     var start = fmtDate(addDays(new Date(), TRIAL_DAYS));
@@ -645,6 +646,11 @@
         "One-time payment of <strong>$37</strong> for The Complete SAT Math PDF Guide. This is <strong>not a subscription</strong> and it does not renew. " +
         "The Guide unlocks Guide-only access in your Academy account; it does not unlock the full Academy. Payment is through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link).";
     }
+    if (sel.product === "desmos") {
+      return "<strong>Before you pay, please read this.</strong><br>" +
+        "One-time payment of <strong>$19</strong> for the Desmos Course. This is <strong>not a subscription</strong> and it does not renew. " +
+        "The course unlocks Desmos-only access in your Academy account; it does not unlock the full Academy. Payment is through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link).";
+    }
     return "";
   }
   function payButtonLabel(sel) {
@@ -657,6 +663,7 @@
       return "Pay " + fmtUSD(u.total) + " today — Guide $37 + Academy " + esc(u.firstLabel) + "; then " + fmtUSD(up.amount) + " every " + esc(up.every) + " until I cancel in my account";
     }
     if (sel.product === "guide") { return "Pay $37 — one-time payment for the Guide"; }
+    if (sel.product === "desmos") { return "Pay $19 — one-time payment for the Desmos Course"; }
     return "Continue";
   }
   function openCheckout(sel) {
@@ -681,8 +688,8 @@
       html += '<button type="button" class="plan-btn" data-upsell="quarterly" aria-checked="' + (sel.upsell === "quarterly") + '"><b>Add the Academy — first 3 months $62 more</b> — $99 today, then $99 every 3 months</button>';
       html += '<button type="button" class="btn-secondary" data-next="account">Continue</button>';
     } else {
-      html += "<h2>Desmos Course</h2><p>The Desmos course price has not been set yet. The owner sets the final price after reviewing the finished course. Checkout for the Desmos course opens when the price is set.</p>";
-      html += '<button type="button" class="btn-secondary" data-close="1">Close</button>';
+      html += "<h2>Desmos Course — $19</h2><p>One-time payment. The course unlocks Desmos-only access in your Academy account.</p>";
+      html += '<button type="button" class="btn-secondary" data-next="account">Continue</button>';
     }
     var body = openDialog(html, "Checkout");
     $$("[data-plan]", body).forEach(function (b) { b.addEventListener("click", function () { currentSel.plan = b.getAttribute("data-plan"); renderPlanStep(); }); });
