@@ -70,6 +70,7 @@
   var isJoin = path === "/join" || path === "/join/";
   var isPrivacy = path === "/privacy" || path === "/privacy/";
   var isTerms = path === "/terms" || path === "/terms/";
+  var isRefund = path === "/refund-policy" || path === "/refund-policy/";
   var isDesmos = path === "/desmos-course" || path === "/desmos-course/";
   /* Per-view SEO meta (Dec 19, 2026): the static <head> carries the
      homepage title/description; each view swaps in its own description
@@ -89,6 +90,8 @@
   function showView() {
     var home = $("#view-home"), guide = $("#view-guide"), join = $("#view-join");
     var privacy = $("#view-privacy"), terms = $("#view-terms"), desmos = $("#view-desmos");
+    var refund = $("#view-refund");
+    if (refund) refund.hidden = true;
     if (isGuide) {
       home.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; guide.hidden = false;
       document.title = "The Complete SAT Math PDF Guide — OutScore Math Academy";
@@ -103,6 +106,9 @@
     } else if (isTerms) {
       home.hidden = true; guide.hidden = true; join.hidden = true; privacy.hidden = true; desmos.hidden = true; terms.hidden = false;
       document.title = "Terms of Use — OutScore Math Academy";
+    } else if (isRefund) {
+      home.hidden = true; guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; refund.hidden = false;
+      document.title = "Refund & Cancellation Policy — OutScore Math Academy";
     } else if (isDesmos) {
       home.hidden = true; guide.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = false;
       document.title = "Desmos Course — OutScore Math";
@@ -112,7 +118,7 @@
       document.title = HOME_TITLE;
       setMetaDesc(META_DESCS.home);
     }
-    if (isGuide || isJoin || isPrivacy || isTerms || isDesmos) {
+    if (isGuide || isJoin || isPrivacy || isTerms || isRefund || isDesmos) {
       // Section links must lead back to the homepage from the sub-pages.
       $$(".main-nav a").forEach(function (a) {
         var h = a.getAttribute("href");
