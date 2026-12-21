@@ -978,15 +978,16 @@
      call): the three stacked upsell buttons are gone from the Guide
      checkout, and the Desmos checkout gets the same treatment - one
      small checkbox line; the product stays the purchase, ticking the
-     box adds the Academy monthly plan. Her wording: "Just add $12 -
-     get the full Academy today" (Guide) / "Just add $30" (Desmos),
-     small print under it: "Then $49 a month. Cancel anytime." The
-     full renewal disclosure still appears in the cancel note under
-     the pay button when the box is ticked. */
+     box adds the Academy monthly plan. Her wording (revised Dec 20,
+     ~8:02 PM live call): "Check this box to add just $12 and get the
+     full Academy today" (Guide) / "just $30" (Desmos), small print
+     under it: "Then $49 a month. Cancel anytime." The full renewal
+     disclosure still appears in the cancel note under the pay button
+     when the box is ticked. */
   function addonBoxHTML(sel) {
     var extra = sel.product === "desmos" ? "$30" : "$12";
     return '<label class="addon-box"><input type="checkbox" id="co-addon"' + (sel.upsell ? " checked" : "") + ' />' +
-      '<span class="addon-text"><strong>Just add ' + extra + ' — get the full Academy today</strong>' +
+      '<span class="addon-text"><strong>Check this box to add just ' + extra + ' and get the full Academy today</strong>' +
       '<span class="addon-sub">Then $49 a month. Cancel anytime.</span></span></label>';
   }
   function openCheckout(sel) {
