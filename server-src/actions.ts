@@ -631,6 +631,77 @@ async function passwordMatches(password: string, stored: string): Promise<boolea
   return (await hashPassword(password, saltHex)) === expected;
 }
 
+/* ---- ONE-ACCOUNT BRIDGE (Dec 21, 2026 — owner ruling: one account,
+   one password across outscoremath.com and the Academy; the person icon
+   here and in the Academy is the same account). The two services keep
+   separate databases, so they keep each other in step over the same
+   POST /actions contract both already speak: the Academy exposes
+   bridgeVerifyCredentials / bridgeProvisionAccount / bridgeSyncPassword
+   and so does this site (below), each gated by the shared
+   ACCOUNT_BRIDGE_SECRET (set on BOTH services; compared as SHA-256
+   digests). Passwords cross only inside these HTTPS server-to-server
+   calls at the moment of sign-in / sign-up / reset, and each side
+   stores only its own salted hash; neither passwords nor the secret
+   are ever logged. When the secret isn't configured or the Academy is
+   unreachable, every bridge call quietly no-ops and local auth behaves
+   exactly as before — nobody is locked out by the bridge being down. */
+const BRIDGE_SECRET = process.env.ACCOUNT_BRIDGE_SECRET ?? "";
+const BRIDGE_PEER_URL = (process.env.ACCOUNT_BRIDGE_PEER_URL ?? "https://outscore-academy.onrender.com").replace(/\/+$/, "");
+const BRIDGE_TIMEOUT_MS = 5000;
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return toHex(new Uint8Array(digest));
+}
+
+function bridgeConfigured(): boolean {
+  return BRIDGE_SECRET.length >= 16;
+}
+
+async function bridgeSecretMatches(candidate: string): Promise<boolean> {
+  if (!bridgeConfigured() || !candidate) return false;
+  const a = await sha256Hex(candidate);
+  const b = await sha256Hex(BRIDGE_SECRET);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+type BridgeReply = { ok: boolean; name: string | null; created: boolean };
+
+async function callAcademyBridge(
+  action: "bridgeVerifyCredentials" | "bridgeProvisionAccount" | "bridgeSyncPassword",
+  args: { email: string; password: string; name?: string },
+): Promise<BridgeReply | null> {
+  if (!bridgeConfigured()) return null;
+  try {
+    const res = await fetch(`${BRIDGE_PEER_URL}/actions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action, args: { secret: BRIDGE_SECRET, ...args } }),
+      signal: AbortSignal.timeout(BRIDGE_TIMEOUT_MS),
+    });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { data?: BridgeReply };
+    return body.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Fire-and-forget syncs: never awaited by the caller, never throw; a
+// down Academy changes nothing locally (the sign-in fallback heals any
+// missed sync the next time the person signs in anywhere).
+function bridgeProvisionToAcademy(email: string, password: string, name: string): void {
+  void callAcademyBridge("bridgeProvisionAccount", { email, password, name });
+}
+function bridgeSyncPasswordToAcademy(email: string, password: string, name: string): void {
+  void callAcademyBridge("bridgeSyncPassword", { email, password, name });
+}
+
 const accountShape = z.object({
   id: z.number(),
   name: z.string(),
@@ -1185,12 +1256,16 @@ export const Actions = {
       const row = result[0];
       if (!row) throw new Error("createAccount: insert returned no rows");
       ctx.invalidateQueries();
+      // ONE-ACCOUNT BRIDGE: the same account springs into existence in
+      // the Academy too (fire-and-forget), so this email + password
+      // signs in there as well.
+      bridgeProvisionToAcademy(key, args.password, args.name);
       return { ok: true, error: null, account: publicAccount(row) };
     },
   }),
 
   logIn: defineAction({
-    description: "Logs a visitor into their free account with email and password, returning the account record (never the password or its hash).",
+    description: "Logs a visitor into their free account with email and password, returning the account record (never the password or its hash). ONE-ACCOUNT BRIDGE (Dec 21, 2026): when the local check fails, the Academy is asked whether the same email + password matches the person's Academy account; if it does, the website account is created (or its password brought into line) on the spot and the login succeeds — one account, one password, whichever side they signed up on.",
     request: z.object({
       email: z.string().trim().email().max(200),
       password: z.string().min(1).max(200),
@@ -1201,14 +1276,147 @@ export const Actions = {
       const key = args.email.toLowerCase();
       const rows = await db.select().from(schema.accounts);
       const row = rows.find((r) => r.email === key);
-      if (!row || !(await passwordMatches(args.password, row.passwordHash))) {
-        return {
-          ok: false,
-          error: "That email and password don't match an account. Check them and try again — or create a free account.",
-          account: null,
-        };
+      if (row && (await passwordMatches(args.password, row.passwordHash))) {
+        // Local sign-in. Heal the Academy side with the password that
+        // just verified here (fire-and-forget; a down Academy changes
+        // nothing).
+        bridgeSyncPasswordToAcademy(key, args.password, row.name);
+        return { ok: true, error: null, account: publicAccount(row) };
       }
-      return { ok: true, error: null, account: publicAccount(row) };
+      // ONE-ACCOUNT BRIDGE fallback (Dec 21, 2026): the local check
+      // failed, but the same email + password may be the person's
+      // Academy account — ask the Academy before refusing.
+      const peer = await callAcademyBridge("bridgeVerifyCredentials", { email: key, password: args.password });
+      if (peer?.ok) {
+        if (!row) {
+          const inserted = await db
+            .insert(schema.accounts)
+            .values({
+              name: peer.name ?? key,
+              email: key,
+              passwordHash: await makePasswordHash(args.password),
+              access: "Free account",
+            })
+            .returning();
+          const created = inserted[0];
+          if (!created) {
+            return {
+              ok: false,
+              error: "That email and password don't match an account. Check them and try again — or create a free account.",
+              account: null,
+            };
+          }
+          ctx.invalidateQueries();
+          return { ok: true, error: null, account: publicAccount(created) };
+        }
+        // Link, don't duplicate: bring this account's password into
+        // line with the one that just verified in the Academy.
+        await db
+          .update(schema.accounts)
+          .set({ passwordHash: await makePasswordHash(args.password) })
+          .where(eq(schema.accounts.id, row.id));
+        ctx.invalidateQueries();
+        return { ok: true, error: null, account: publicAccount(row) };
+      }
+      // The bridge didn't confirm (wrong password on both sides, or
+      // the Academy unreachable): the original local answer stands, so
+      // a down Academy never locks anybody out of a local account.
+      return {
+        ok: false,
+        error: "That email and password don't match an account. Check them and try again — or create a free account.",
+        account: null,
+      };
+    },
+  }),
+
+  bridgeVerifyCredentials: defineAction({
+    description: "ONE-ACCOUNT BRIDGE, server-to-server only (Dec 21, 2026): the Academy asks whether an email + password matches a website account, during an Academy sign-in that already failed locally. Gated by the shared ACCOUNT_BRIDGE_SECRET; answers only ok + the account's display name. Never called by any browser.",
+    request: z.object({
+      secret: z.string().min(16).max(200),
+      email: z.string().trim().email().max(200),
+      password: z.string().min(1).max(200),
+    }),
+    response: z.object({ ok: z.boolean(), name: z.string().nullable(), created: z.boolean() }),
+    async handler(ctx, args) {
+      if (!(await bridgeSecretMatches(args.secret))) return { ok: false, name: null, created: false };
+      const db = ctx.db<typeof schema>();
+      const key = args.email.toLowerCase();
+      const rows = await db.select().from(schema.accounts);
+      const row = rows.find((r) => r.email === key);
+      if (!row) return { ok: false, name: null, created: false };
+      const ok = await passwordMatches(args.password, row.passwordHash);
+      return { ok, name: ok ? row.name : null, created: false };
+    },
+  }),
+
+  bridgeProvisionAccount: defineAction({
+    description: "ONE-ACCOUNT BRIDGE, server-to-server only (Dec 21, 2026): creates a free website account for an account just created in the Academy, so the same email + password works here. Never overwrites an existing account or its password. Gated by the shared ACCOUNT_BRIDGE_SECRET.",
+    request: z.object({
+      secret: z.string().min(16).max(200),
+      email: z.string().trim().email().max(200),
+      password: z.string().min(1).max(200),
+      name: z.string().trim().max(120).default(""),
+    }),
+    response: z.object({ ok: z.boolean(), name: z.string().nullable(), created: z.boolean() }),
+    async handler(ctx, args) {
+      if (!(await bridgeSecretMatches(args.secret))) return { ok: false, name: null, created: false };
+      const db = ctx.db<typeof schema>();
+      const key = args.email.toLowerCase();
+      const rows = await db.select().from(schema.accounts);
+      const existing = rows.find((r) => r.email === key);
+      if (existing) return { ok: true, name: existing.name, created: false };
+      const inserted = await db
+        .insert(schema.accounts)
+        .values({
+          name: args.name.trim() || key,
+          email: key,
+          passwordHash: await makePasswordHash(args.password),
+          access: "Free account",
+        })
+        .returning();
+      const row = inserted[0];
+      if (!row) return { ok: false, name: null, created: false };
+      ctx.invalidateQueries();
+      return { ok: true, name: row.name, created: true };
+    },
+  }),
+
+  bridgeSyncPassword: defineAction({
+    description: "ONE-ACCOUNT BRIDGE, server-to-server only (Dec 21, 2026): the Academy reports an account's current password (after an Academy sign-in verified it, or a password change there). Creates the website account if missing, otherwise replaces its password hash with the reported password, so both sides converge on one password. Gated by the shared ACCOUNT_BRIDGE_SECRET.",
+    request: z.object({
+      secret: z.string().min(16).max(200),
+      email: z.string().trim().email().max(200),
+      password: z.string().min(1).max(200),
+      name: z.string().trim().max(120).default(""),
+    }),
+    response: z.object({ ok: z.boolean(), name: z.string().nullable(), created: z.boolean() }),
+    async handler(ctx, args) {
+      if (!(await bridgeSecretMatches(args.secret))) return { ok: false, name: null, created: false };
+      const db = ctx.db<typeof schema>();
+      const key = args.email.toLowerCase();
+      const rows = await db.select().from(schema.accounts);
+      const existing = rows.find((r) => r.email === key);
+      if (!existing) {
+        const inserted = await db
+          .insert(schema.accounts)
+          .values({
+            name: args.name.trim() || key,
+            email: key,
+            passwordHash: await makePasswordHash(args.password),
+            access: "Free account",
+          })
+          .returning();
+        const row = inserted[0];
+        if (!row) return { ok: false, name: null, created: false };
+        ctx.invalidateQueries();
+        return { ok: true, name: row.name, created: true };
+      }
+      await db
+        .update(schema.accounts)
+        .set({ passwordHash: await makePasswordHash(args.password) })
+        .where(eq(schema.accounts.id, existing.id));
+      ctx.invalidateQueries();
+      return { ok: true, name: existing.name, created: false };
     },
   }),
 
