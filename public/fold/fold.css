@@ -154,12 +154,15 @@ h1,h2,h3{font-family:var(--font-display)}
 .domains .d-kick{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
 .domains h3{font-size:22px;margin:6px 0 4px}
 .domains .d-sub{color:var(--dim);margin:0 0 16px}
-.domain-grid{display:grid;gap:12px}
-@media(min-width:768px){.domain-grid{grid-template-columns:1fr 1fr}}
-.domain{border:1px solid var(--border);border-radius:14px;padding:16px;background:var(--bg)}
-.domain .pct{font-family:var(--font-display);font-size:26px;font-weight:800;color:var(--navy)}
-.domain h4{margin:4px 0 4px;font-size:17px}
-.domain p{margin:0;color:var(--dim);font-size:14.5px;line-height:1.55}
+.pie-box{display:flex;flex-direction:column;align-items:center;gap:18px;border:1px solid var(--border);border-radius:14px;padding:20px 18px;background:var(--bg)}
+.pie-box .pie{width:180px;height:180px;flex:none}
+.pie-legend{list-style:none;margin:0;padding:0;display:grid;gap:14px;width:100%}
+.pie-legend li{display:flex;gap:10px}
+.pie-legend .dot{width:14px;height:14px;border-radius:4px;margin-top:4px;flex:none}
+.pie-legend .pl-name{margin:0;font-size:16.5px;font-weight:700}
+.pie-legend .pl-pct{color:var(--dim);font-size:13.5px;font-weight:600;white-space:nowrap}
+.pie-legend .pl-desc{margin:2px 0 0;color:var(--dim);font-size:14.5px;line-height:1.55}
+@media(min-width:768px){.pie-box{flex-direction:row;gap:26px;padding:24px}.pie-box .pie{width:210px;height:210px}}
 
 /* ---------- assessment ---------- */
 .assessment-sec{padding:48px 0 0}
