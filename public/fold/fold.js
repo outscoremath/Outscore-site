@@ -715,12 +715,23 @@
       '<label for="acct-email">Email address</label>' +
       '<input id="acct-email" type="email" autocomplete="email" />' +
       '<label for="acct-pass">Password</label>' +
-      '<input id="acct-pass" type="password" autocomplete="current-password" />' +
+      '<div class="pass-wrap"><input id="acct-pass" type="password" autocomplete="current-password" />' +
+      '<button type="button" class="pass-toggle" id="acct-pass-toggle" aria-label="Show password" title="Show password">Show</button></div>' +
       '<div style="margin-top:14px">' +
       '<button type="button" class="btn-secondary" id="acct-login">Log in</button>' +
       '<button type="button" class="btn-secondary" id="acct-create">Create free account</button>' +
       '</div>',
       "Log in or create a free account");
+    var passToggle = $("#acct-pass-toggle", body2);
+    if (passToggle) passToggle.addEventListener("click", function () {
+      var f = $("#acct-pass", body2);
+      var show = f.type === "password";
+      f.type = show ? "text" : "password";
+      passToggle.textContent = show ? "Hide" : "Show";
+      passToggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      passToggle.setAttribute("title", show ? "Hide password" : "Show password");
+      f.focus();
+    });
     function msg(t, isErr) { $("#acct-msg", body2).innerHTML = '<div class="' + (isErr ? "err-box" : "note-box") + '">' + esc(t) + '</div>'; }
     function finish(res) {
       if (res && res.ok && res.account) {

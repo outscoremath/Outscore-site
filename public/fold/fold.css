@@ -296,6 +296,9 @@ h1,h2,h3{font-family:var(--font-display)}
 .dialog .close-x{position:absolute;top:10px;right:12px;background:none;border:0;font-size:24px;cursor:pointer;line-height:1;color:#1a1a2e}
 .dialog label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
 .dialog input[type="text"],.dialog input[type="email"],.dialog input[type="password"],.dialog input[type="tel"]{width:100%;padding:11px;font-size:16px;border:1px solid #b9c0d4;border-radius:8px;background:#fff;color:#1a1a2e;color-scheme:light}
+.dialog .pass-wrap{position:relative}
+.dialog .pass-wrap input{padding-right:70px}
+.dialog .pass-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:#5a6478;font-size:14px;font-weight:600;cursor:pointer;padding:8px 6px;line-height:1}
 .plan-btn{display:block;width:100%;text-align:left;border:2px solid #dfe3ee;border-radius:10px;padding:12px;margin:8px 0;background:#fff;cursor:pointer;font-size:15px;color:#1a1a2e}
 .plan-btn[aria-checked="true"]{border-color:#1f6feb;background:#eef4ff}
 .dialog .addon-box{display:flex;gap:10px;align-items:flex-start;border:2px solid #dfe3ee;border-radius:10px;padding:12px;margin:12px 0;background:#fff;cursor:pointer;font-weight:400}
