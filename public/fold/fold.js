@@ -824,13 +824,28 @@
     monthly:   { plan: "monthly",   extra: 1200, total: 4900, firstLabel: "first month $12" },
     quarterly: { plan: "quarterly", extra: 8200, total: 11900, firstLabel: "first 3 months $82" }
   };
+  /* Desmos add-on (owner ruling, Dec 20, 2026, ~7:22 PM live call):
+     same single add-on line as the Guide, monthly only - Desmos $19 +
+     $30 = the $49 monthly plan today. The quarterly Guide entry above
+     stays defined (never delete) but is no longer offered in the Guide
+     window: the add-on there is monthly only now. */
+  var DESMOS_UPSELL = {
+    monthly: { plan: "monthly", extra: 3000, total: 4900, firstLabel: "first month $30" }
+  };
+  function upsellEntry(sel) {
+    if (!sel.upsell) return null;
+    var t = sel.product === "desmos" ? DESMOS_UPSELL : UPSELL;
+    return t[sel.upsell] || null;
+  }
+  function baseLabel(sel) { return sel.product === "desmos" ? "Desmos Course $19" : "Guide $37"; }
+  function keepLine(sel) { return sel.product === "desmos" ? "The Desmos Course is yours to keep." : "The Guide is yours to keep."; }
   var currentSel = null;
   function storePending(sel) { try { sessionStorage.setItem("os35-pending", JSON.stringify(sel)); } catch (e) {} }
   function readPending() { try { var v = sessionStorage.getItem("os35-pending"); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function clearPending() { try { sessionStorage.removeItem("os35-pending"); } catch (e) {} }
   function planSummary(sel) {
     if (sel.product === "academy") { var p = PLANS[sel.plan]; return "SAT Math Academy — " + esc(p.label) + " · " + fmtUSD(p.amount) + " every " + esc(p.every); }
-    if (sel.product === "guide" && sel.upsell) { var u = UPSELL[sel.upsell]; return "Guide $37 + Academy " + esc(u.firstLabel) + " — " + fmtUSD(u.total) + " today"; }
+    if ((sel.product === "guide" || sel.product === "desmos") && sel.upsell) { var u = upsellEntry(sel); return baseLabel(sel) + " + Academy " + esc(u.firstLabel) + " — " + fmtUSD(u.total) + " today"; }
     if (sel.product === "guide") { return "The Complete SAT Math PDF Guide — $37 one-time"; }
     if (sel.product === "desmos") { return "Desmos Course — $19 one-time"; }
     return "";
@@ -866,11 +881,11 @@
         "Cancel future renewals anytime in your account &gt; Purchases &amp; subscription &gt; Cancel — no call or email needed. " +
         "Your access continues until the end of the period you have already paid for.";
     }
-    if (sel.product === "guide" && sel.upsell) {
-      var u = UPSELL[sel.upsell]; var up = PLANS[u.plan];
-      return "You pay " + fmtUSD(u.total) + " today: the Guide ($37) plus the Academy " + esc(u.firstLabel) + ". After that first period, the Academy renews automatically at " + fmtUSD(up.amount) + " every " + esc(up.every) + " until you cancel. " +
+    if ((sel.product === "guide" || sel.product === "desmos") && sel.upsell) {
+      var u = upsellEntry(sel); var up = PLANS[u.plan];
+      return "You pay " + fmtUSD(u.total) + " today: the " + (sel.product === "desmos" ? "Desmos Course ($19)" : "Guide ($37)") + " plus the Academy " + esc(u.firstLabel) + ". After that first period, the Academy renews automatically at " + fmtUSD(up.amount) + " every " + esc(up.every) + " until you cancel. " +
         "Cancel future renewals anytime in your account &gt; Purchases &amp; subscription &gt; Cancel — no call or email needed. " +
-        "Your Academy access continues until the end of the period you have already paid for. The Guide is yours to keep.";
+        "Your Academy access continues until the end of the period you have already paid for. " + keepLine(sel);
     }
     return 'All sales are final — see the <a href="/refund-policy">Refund Policy</a> in the footer.';
   }
@@ -923,9 +938,9 @@
       var p = PLANS[sel.plan];
       return "Pay now"; /* Dec 20, 2026 (~11:12 AM, owner ruling): the Academy pay button reads plainly "Pay now" - no other label. The renewal disclosure lives in the receipt email as fine print (Dec 20, ~11:22 AM ruling); the short cancel note sits directly above the button. */
     }
-    if (sel.product === "guide" && sel.upsell) {
-      var u = UPSELL[sel.upsell]; var up = PLANS[u.plan];
-      return "Pay " + fmtUSD(u.total) + " today — Guide $37 + Academy " + esc(u.firstLabel) + "; then " + fmtUSD(up.amount) + " every " + esc(up.every) + " until I cancel in my account";
+    if ((sel.product === "guide" || sel.product === "desmos") && sel.upsell) {
+      var u = upsellEntry(sel); var up = PLANS[u.plan];
+      return "Pay " + fmtUSD(u.total) + " today — " + baseLabel(sel) + " + Academy " + esc(u.firstLabel) + "; then " + fmtUSD(up.amount) + " every " + esc(up.every) + " until I cancel in my account";
     }
     if (sel.product === "guide") { return "Pay $37 — one-time payment for the Guide"; }
     if (sel.product === "desmos") { return "Pay $19 — one-time payment for the Desmos Course"; }
@@ -959,6 +974,21 @@
       document.head.appendChild(s);
     });
   }
+  /* Single add-on line (owner ruling, Dec 20, 2026, ~7:21-7:22 PM live
+     call): the three stacked upsell buttons are gone from the Guide
+     checkout, and the Desmos checkout gets the same treatment - one
+     small checkbox line; the product stays the purchase, ticking the
+     box adds the Academy monthly plan. Her wording: "Just add $12 -
+     get the full Academy today" (Guide) / "Just add $30" (Desmos),
+     small print under it: "Then $49 a month. Cancel anytime." The
+     full renewal disclosure still appears in the cancel note under
+     the pay button when the box is ticked. */
+  function addonBoxHTML(sel) {
+    var extra = sel.product === "desmos" ? "$30" : "$12";
+    return '<label class="addon-box"><input type="checkbox" id="co-addon"' + (sel.upsell ? " checked" : "") + ' />' +
+      '<span class="addon-text"><strong>Just add ' + extra + ' — get the full Academy today</strong>' +
+      '<span class="addon-sub">Then $49 a month. Cancel anytime.</span></span></label>';
+  }
   function openCheckout(sel) {
     currentSel = sel;
     /* Academy opens carry a plan already (the /join picker chose it);
@@ -973,12 +1003,10 @@
     if (sel.product === "guide") {
       html += '<p><strong id="co-summary">' + planSummary(sel) + "</strong></p>";
       html += '<p id="co-guide-line">' + guideDeliveryLine(sel) + "</p>";
-      html += "<h3>Add the Academy at checkout?</h3>";
-      html += '<button type="button" class="plan-btn" data-upsell="" aria-checked="' + (!sel.upsell) + '">Just the Guide — $37, one payment.</button>';
-      html += '<button type="button" class="plan-btn" data-upsell="monthly" aria-checked="' + (sel.upsell === "monthly") + '">Guide + Academy, monthly — $49 today ($12 more), then $49 a month.</button>';
-      html += '<button type="button" class="plan-btn" data-upsell="quarterly" aria-checked="' + (sel.upsell === "quarterly") + '">Guide + Academy, every 3 months — $119 today ($82 more), then $119 every 3 months.</button>';
+      html += addonBoxHTML(sel);
     } else {
       html += '<p><strong id="co-summary">' + planSummary(sel) + "</strong></p>";
+      if (sel.product === "desmos") html += addonBoxHTML(sel);
     }
     html += '<label for="co-name">Your name</label>' +
       '<input id="co-name" type="text" autocomplete="name" value="' + esc(sel.name || (a ? a.name : "")) + '" />' +
@@ -1004,9 +1032,9 @@
       var g = $("#co-guide-line", body); if (g) g.textContent = guideDeliveryLine(currentSel);
       var n = $("#co-note", body); if (n) n.innerHTML = cancelNoteHTML(currentSel);
       var p = $("#co-pay", body); if (p) p.textContent = payButtonLabel(currentSel);
-      $$("[data-upsell]", body).forEach(function (b) { b.setAttribute("aria-checked", String((currentSel.upsell || "") === b.getAttribute("data-upsell"))); });
     }
-    $$("[data-upsell]", body).forEach(function (b) { b.addEventListener("click", function () { currentSel.upsell = b.getAttribute("data-upsell") || null; refreshDynamic(); }); });
+    var addon = $("#co-addon", body);
+    if (addon) addon.addEventListener("change", function () { currentSel.upsell = addon.checked ? "monthly" : null; refreshDynamic(); });
     $("#co-pay", body).addEventListener("click", function () { submitCoPay(body); });
     initCoPayment();
   }

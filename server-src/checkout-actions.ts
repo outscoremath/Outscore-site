@@ -83,6 +83,14 @@ const UPSELL: Record<string, { extra: number; total: number; firstPeriodDays: nu
   monthly: { extra: 1200, total: 4900, firstPeriodDays: 30, plan: "monthly" },
   quarterly: { extra: 8200, total: 11900, firstPeriodDays: 90, plan: "quarterly" },
 };
+// Desmos add-on (owner ruling, Dec 20, 2026, ~7:22 PM live call): the
+// Desmos checkout gets the same single add-on line as the Guide checkout -
+// monthly only, no stacked options. Desmos $19 + $30 = the $49 monthly
+// Academy plan today; the recurring charge is deferred 30 days exactly
+// like the Guide upsell (paid first period, no free days, not a trial).
+const DESMOS_UPSELL: Record<string, { extra: number; total: number; firstPeriodDays: number; plan: string }> = {
+  monthly: { extra: 3000, total: 4900, firstPeriodDays: 30, plan: "monthly" },
+};
 
 // Drizzle mirror of migrations/0008_add_orders.sql (kept in this file so a
 // Hatch sync of schema.ts cannot drop it).
@@ -163,6 +171,14 @@ function receiptFinePrint(row: any): string {
   if (row.product === "guide") {
     return "Fine print: One-time payment of $37 for The Complete SAT Math PDF Guide. This is not a subscription and it does not renew. The complete Guide PDF is emailed to you after checkout; it is not delivered through the Academy. Payment is processed securely by Stripe.";
   }
+  if (row.product === "desmos" && row.scope === "desmos_plus_academy") {
+    const up = DESMOS_UPSELL[row.plan || ""];
+    if (up) {
+      const plan = ACADEMY_PLANS[up.plan];
+      const every = plan.months === 1 ? "month" : plan.months + " months";
+      return "Fine print: One-time payment of $" + Math.round(up.total / 100) + " today: the Desmos Course ($19) plus the Academy first month $" + Math.round(up.extra / 100) + ". After that first period, the Academy renews automatically at $" + Math.round(plan.amount / 100) + " every " + every + " until you cancel. To cancel the Academy, go to " + cancelPath + " - no call or email needed. If you cancel, your Academy access continues until the end of the period you have already paid for. The Desmos Course stays yours inside the Academy.";
+    }
+  }
   if (row.product === "desmos") {
     return "Fine print: One-time payment of $19 for the Desmos Course. This is not a subscription and it does not renew. The course unlocks Desmos-only access in your Academy account; it does not unlock the full Academy. Payment is processed securely by Stripe.";
   }
@@ -175,7 +191,7 @@ async function queueReceiptEmail(db: Db, row: any): Promise<void> {
   const next = row.nextRenewal ? new Date(row.nextRenewal).toDateString() : "n/a";
   const first = "Amount paid today: " + amount + ".";
   const finePrint = receiptFinePrint(row);
-  const isSubscription = row.product === "academy" || row.scope === "guide_plus_academy";
+  const isSubscription = row.product === "academy" || row.scope === "guide_plus_academy" || row.scope === "desmos_plus_academy";
   const lines = ["Thank you for joining OutScore Math!", "", row.productLabel || "SAT Math Academy", first];
   if (isSubscription) {
     lines.push("Next renewal: " + next + " - " + amount + ", renewing automatically until you cancel.", "How to cancel: sign in to your OutScore Math account and open \"Purchases & subscription\" to cancel. No call or email needed, and your access continues to the end of the paid period.");
@@ -207,12 +223,15 @@ async function queueReceiptEmail(db: Db, row: any): Promise<void> {
      cancel" subscription lines above (they do not renew). */
   if (row.product === "guide" && row.scope !== "guide_plus_academy") {
     lines.push("", "Your complete Guide PDF is emailed to you at this address (" + email + ") - you do not need an Academy account for the Guide.");
-  } else if (row.product === "desmos") {
+  } else if (row.product === "desmos" && row.scope !== "desmos_plus_academy") {
     lines.push("", "Your next steps:", "1. Create your Academy account using this same email address (" + email + ") - your purchase is tied to this email. If you already have an account, just sign in.", "2. Open the Desmos Series inside the Academy.", "3. You have access to the full Desmos course.");
   } else {
     lines.push("", "To access your Academy, create your account using this same email address (" + email + ") - your purchase is tied to this email.");
     if (row.product === "guide") {
       lines.push("Your complete Guide PDF is also emailed to you at this address - you do not need the Academy for the Guide.");
+    }
+    if (row.product === "desmos") {
+      lines.push("Your Desmos Course is inside the Academy too - open the Desmos Series.");
     }
     lines.push("", "Start with the free SAT Math assessment using this same email - it builds your Top Priorities: " + ASSESSMENT_URL);
   }
@@ -354,7 +373,7 @@ export const createCheckoutSession = defineAction({
       params.set("line_items[0][price_data][unit_amount]", String(GUIDE_AMOUNT));
       params.set("line_items[0][price_data][product_data][name]", "The Complete SAT Math PDF Guide");
       params.set("line_items[0][quantity]", "1");
-    } else if (args.product === "desmos") {
+    } else if (args.product === "desmos" && !args.upsell) {
       scope = "desmos_only";
       productLabel = "Desmos Course";
       amountCents = DESMOS_AMOUNT;
@@ -364,6 +383,37 @@ export const createCheckoutSession = defineAction({
       params.set("line_items[0][price_data][unit_amount]", String(DESMOS_AMOUNT));
       params.set("line_items[0][price_data][product_data][name]", "Desmos Course");
       params.set("line_items[0][quantity]", "1");
+    } else if (args.product === "desmos" && args.upsell) {
+      const up = DESMOS_UPSELL[args.upsell];
+      if (!up) return { ok: false, error: "invalid_upsell", message: "The Academy add-on for the Desmos Course is the monthly plan." };
+      const plan = ACADEMY_PLANS[up.plan];
+      planKey = up.plan;
+      mode = "subscription";
+      scope = "desmos_plus_academy";
+      productLabel = "Desmos Course + SAT Math Academy \u2014 " + plan.label;
+      amountCents = up.total;
+      amountToday = up.total;
+      // Same mechanic as the Guide upsell: trialEnd stores the end of the
+      // first Academy period, already paid for today (Desmos + discounted
+      // first period); the recurring charge is deferred to that date.
+      trialEnd = now.getTime() + up.firstPeriodDays * 24 * 60 * 60 * 1000;
+      nextRenewal = addMonths(new Date(trialEnd), plan.months).getTime();
+      status = "active";
+      params.set("line_items[0][price_data][currency]", "usd");
+      params.set("line_items[0][price_data][unit_amount]", String(DESMOS_AMOUNT));
+      params.set("line_items[0][price_data][product_data][name]", "Desmos Course");
+      params.set("line_items[0][quantity]", "1");
+      params.set("line_items[1][price_data][currency]", "usd");
+      params.set("line_items[1][price_data][unit_amount]", String(up.extra));
+      params.set("line_items[1][price_data][product_data][name]", "SAT Math Academy \u2014 first month (Desmos add-on)");
+      params.set("line_items[1][quantity]", "1");
+      params.set("line_items[2][price_data][currency]", "usd");
+      params.set("line_items[2][price_data][unit_amount]", String(plan.amount));
+      params.set("line_items[2][price_data][recurring][interval]", "month");
+      params.set("line_items[2][price_data][recurring][interval_count]", String(plan.months));
+      params.set("line_items[2][price_data][product_data][name]", "SAT Math Academy \u2014 " + plan.label);
+      params.set("line_items[2][quantity]", "1");
+      params.set("subscription_data[trial_period_days]", String(up.firstPeriodDays));
     } else if (args.product === "guide" && args.upsell) {
       const up = UPSELL[args.upsell];
       if (!up) return { ok: false, error: "invalid_upsell", message: "Choose the monthly or quarterly Academy upsell." };
@@ -490,11 +540,20 @@ async function recordOrderFromSession(db: Db, session: any): Promise<any> {
     scope = "guide_only";
     productLabel = "The Complete SAT Math PDF Guide";
     status = "paid";
-  } else if (product === "desmos") {
+  } else if (product === "desmos" && !meta.upsell) {
     amountCents = DESMOS_AMOUNT;
     scope = "desmos_only";
     productLabel = "Desmos Course";
     status = "paid";
+  } else if (product === "desmos" && meta.upsell && DESMOS_UPSELL[meta.upsell]) {
+    const up = DESMOS_UPSELL[meta.upsell];
+    const plan = ACADEMY_PLANS[up.plan];
+    amountCents = up.total;
+    scope = "desmos_plus_academy";
+    productLabel = "Desmos Course + SAT Math Academy \u2014 " + plan.label;
+    trialEnd = now + up.firstPeriodDays * 24 * 60 * 60 * 1000;
+    nextRenewal = addMonths(new Date(trialEnd), plan.months).getTime();
+    status = "active";
   } else if (product === "guide" && meta.upsell && UPSELL[meta.upsell]) {
     const up = UPSELL[meta.upsell];
     const plan = ACADEMY_PLANS[up.plan];

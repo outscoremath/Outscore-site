@@ -295,6 +295,11 @@ h1,h2,h3{font-family:var(--font-display)}
 .dialog input[type="text"],.dialog input[type="email"],.dialog input[type="password"],.dialog input[type="tel"]{width:100%;padding:11px;font-size:16px;border:1px solid #b9c0d4;border-radius:8px;background:#fff;color:#1a1a2e;color-scheme:light}
 .plan-btn{display:block;width:100%;text-align:left;border:2px solid #dfe3ee;border-radius:10px;padding:12px;margin:8px 0;background:#fff;cursor:pointer;font-size:15px;color:#1a1a2e}
 .plan-btn[aria-checked="true"]{border-color:#1f6feb;background:#eef4ff}
+.dialog .addon-box{display:flex;gap:10px;align-items:flex-start;border:2px solid #dfe3ee;border-radius:10px;padding:12px;margin:12px 0;background:#fff;cursor:pointer;font-weight:400}
+.dialog .addon-box input[type="checkbox"]{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#1f6feb}
+.dialog .addon-box .addon-text{display:block;font-size:15px;line-height:1.4;color:#1a1a2e}
+.dialog .addon-box .addon-sub{display:block;font-size:13.5px;color:#5a6478;margin-top:2px}
+.dialog .addon-box:has(input:checked){border-color:#1f6feb;background:#eef4ff}
 .plan-btn b{font-size:16px}
 .disclosure{border:2px solid #1f6feb;background:#eef4ff;border-radius:10px;padding:12px;margin:14px 0;font-size:15px;line-height:1.55}
 .pay-btn{display:block;width:100%;background:#1f6feb;color:#fff;border:0;border-radius:10px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;margin-top:10px}
