@@ -299,7 +299,8 @@ h1,h2,h3{font-family:var(--font-display)}
 .plan-btn{display:block;width:100%;text-align:left;border:2px solid #dfe3ee;border-radius:10px;padding:12px;margin:8px 0;background:#fff;cursor:pointer;font-size:15px;color:#1a1a2e}
 .plan-btn[aria-checked="true"]{border-color:#1f6feb;background:#eef4ff}
 .dialog .addon-box{display:flex;gap:10px;align-items:flex-start;border:2px solid #dfe3ee;border-radius:10px;padding:12px;margin:12px 0;background:#fff;cursor:pointer;font-weight:400}
-.dialog .addon-box input[type="checkbox"]{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:#1f6feb}
+.dialog .addon-box input[type="checkbox"]{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:2px 0 0;flex:none;background:#fff;border:2px solid #9aa3b2;border-radius:6px;cursor:pointer}
+.dialog .addon-box input[type="checkbox"]:checked{background-color:#1B2A4A;border-color:#1B2A4A;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E");background-size:15px;background-position:center;background-repeat:no-repeat}
 .dialog .addon-box .addon-text{display:block;font-size:15px;line-height:1.4;color:#1a1a2e}
 .dialog .addon-box .addon-sub{display:block;font-size:13.5px;color:#5a6478;margin-top:2px}
 .dialog .addon-box:has(input:checked){border-color:#1f6feb;background:#eef4ff}
