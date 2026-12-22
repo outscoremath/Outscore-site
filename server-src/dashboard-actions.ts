@@ -15,6 +15,11 @@
 //     of the account that signed in (the password itself is checked by the
 //     existing logIn action); this action only answers when that email is
 //     the owner's (outscoremath@gmail.com).
+//   bridgeSiteHealth — Dec 22, 2026: the same computation behind the
+//     one-account bridge secret, trimmed to the Site health one-pager the
+//     Academy owner view renders (summary, visitors by day, purchases,
+//     abandoned carts, funnel). The computation lives in
+//     computeOwnerDashboard so both gates read identical numbers.
 //
 // Dec 19, 2026 (owner spec): getOwnerDashboard also accepts an optional
 // Eastern date range (fromDate/toDate) and returns a `range` block —
@@ -32,6 +37,31 @@ import * as schema from "./schema";
 import { orders as ordersTable } from "./checkout-actions";
 
 export const OWNER_EMAIL = "outscoremath@gmail.com";
+
+// --- One-account bridge gate (Dec 22, 2026) ---
+// Mirrors the bridge gate in server-src/actions.ts: the Academy calls
+// bridgeSiteHealth below server-to-server with the shared
+// ACCOUNT_BRIDGE_SECRET (set on BOTH services; compared as SHA-256
+// digests). A wrong or missing secret gets the same empty refusal as
+// every other bridge action. The secret is never logged.
+const BRIDGE_SECRET = process.env.ACCOUNT_BRIDGE_SECRET ?? "";
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return [...new Uint8Array(digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+async function bridgeSecretMatches(candidate: string): Promise<boolean> {
+  if (BRIDGE_SECRET.length < 16 || !candidate) return false;
+  const a = await sha256Hex(candidate);
+  const b = await sha256Hex(BRIDGE_SECRET);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
 
 // Mirrors migrations/0007_add_analytics_events.sql exactly. The physical
 // table is created by that migration (db.ts applies it at startup); this
@@ -267,6 +297,25 @@ const getOwnerDashboard = defineAction({
       }),
       cartsCount: z.number(),
       cartsTotalOpen: z.number(),
+      daily: z.array(
+        z.object({
+          date: z.string(),
+          pageviews: z.number(),
+          uniqueVisitors: z.number(),
+          purchases: z.number(),
+          revenueCents: z.number(),
+        }),
+      ),
+      purchaseList: z.array(
+        z.object({
+          name: z.string(),
+          email: z.string(),
+          item: z.string(),
+          plan: z.string(),
+          amountCents: z.number(),
+          createdAt: z.number(),
+        }),
+      ),
     }),
     assessment: z.object({
       started: z.number(),
@@ -315,6 +364,19 @@ const getOwnerDashboard = defineAction({
     if (args.email !== OWNER_EMAIL) {
       throw new Error("Owner sign-in required.");
     }
+    return computeOwnerDashboard(ctx, args.fromDate, args.toDate);
+  },
+});
+
+// The dashboard computation itself (Dec 22, 2026): shared by
+// getOwnerDashboard above (owner-email gate) and bridgeSiteHealth below
+// (bridge-secret gate, for the Academy owner view's Site health pill), so
+// both readers always see the same numbers from the same code.
+async function computeOwnerDashboard(
+  ctx: { db: () => any },
+  fromDate?: string,
+  toDate?: string,
+) {
     const db = ctx.db();
     const now = Date.now();
     const todayStr = easternDate(now);
@@ -322,8 +384,8 @@ const getOwnerDashboard = defineAction({
     // Selected range (owner spec, Dec 19, 2026): Eastern calendar days,
     // inclusive on both ends, as exact [fromMs, toMs) epoch bounds.
     // Default: the last 30 Eastern days, matching the old fixed windows.
-    let rangeFromDate = args.fromDate ?? minusDays(todayStr, 29);
-    let rangeToDate = args.toDate ?? todayStr;
+    let rangeFromDate = fromDate ?? minusDays(todayStr, 29);
+    let rangeToDate = toDate ?? todayStr;
     if (rangeFromDate > rangeToDate) {
       const swap = rangeFromDate;
       rangeFromDate = rangeToDate;
@@ -709,6 +771,71 @@ const getOwnerDashboard = defineAction({
       };
     });
 
+    // Visitors by day (Dec 22, 2026): one row per Eastern day in the
+    // range — pageviews, distinct visitors, purchases, revenue — the
+    // series behind the Site health bar chart. Capped at the most
+    // recent 366 days so a long custom range stays a readable chart.
+    const dailyStart =
+      rangeFromDate < minusDays(rangeToDate, 365)
+        ? minusDays(rangeToDate, 365)
+        : rangeFromDate;
+    const dailyMap = new Map<
+      string,
+      {
+        date: string;
+        pageviews: number;
+        visitors: Set<string>;
+        purchases: number;
+        revenueCents: number;
+      }
+    >();
+    for (let d = dailyStart; ; d = minusDays(d, -1)) {
+      dailyMap.set(d, {
+        date: d,
+        pageviews: 0,
+        visitors: new Set(),
+        purchases: 0,
+        revenueCents: 0,
+      });
+      if (d === rangeToDate) break;
+    }
+    for (const e of rangePageviews) {
+      const row = dailyMap.get(easternDate(e.createdAt));
+      if (row) {
+        row.pageviews += 1;
+        row.visitors.add(e.visitorId);
+      }
+    }
+    for (const o of rangePurchases) {
+      const row = dailyMap.get(easternDate(toMs(o.createdAt)));
+      if (row) {
+        row.purchases += 1;
+        row.revenueCents += Number(o.amountCents) || 0;
+      }
+    }
+    const daily = [...dailyMap.values()].map((r) => ({
+      date: r.date,
+      pageviews: r.pageviews,
+      uniqueVisitors: r.visitors.size,
+      purchases: r.purchases,
+      revenueCents: r.revenueCents,
+    }));
+
+    // Who bought (Dec 22, 2026): the range's purchases, newest first —
+    // buyer, what they bought, how much, when. Powers the Site health
+    // "who bought, what, how much on that day" drill-down.
+    const purchaseList = [...rangePurchases]
+      .sort((a, b) => toMs(b.createdAt) - toMs(a.createdAt))
+      .slice(0, 50)
+      .map((o) => ({
+        name: o.buyerName || "",
+        email: o.buyerEmail || "",
+        item: o.productLabel || o.product || "",
+        plan: o.plan || "",
+        amountCents: Number(o.amountCents) || 0,
+        createdAt: toMs(o.createdAt),
+      }));
+
     const rangeOut = {
       fromDate: rangeFromDate,
       toDate: rangeToDate,
@@ -725,6 +852,8 @@ const getOwnerDashboard = defineAction({
       leads: rangeLeads,
       cartsCount: abandonedCarts.length,
       cartsTotalOpen: cartRows.length,
+      daily,
+      purchaseList,
     };
 
     return {
@@ -765,10 +894,138 @@ const getOwnerDashboard = defineAction({
       leads,
       mail,
     };
+}
+
+const bridgeSiteHealth = defineAction({
+  description:
+    "ONE-ACCOUNT BRIDGE, server-to-server only (Dec 22, 2026): the Academy asks for this site's owner-dashboard aggregates so the owner can read Site health inside the Academy owner view (the Students | Site health pills). Gated by the shared ACCOUNT_BRIDGE_SECRET; returns read-only aggregates for an Eastern date range — summary strip, visitors by day, who bought what for how much, abandoned carts, and the assessment funnel. Never called by any browser; a wrong or missing secret gets the same empty refusal as every other bridge action.",
+  request: z.object({
+    secret: z.string().min(1),
+    fromDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+    toDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional(),
+  }),
+  response: z.object({
+    ok: z.boolean(),
+    generatedAt: z.number(),
+    fromDate: z.string(),
+    toDate: z.string(),
+    summary: z
+      .object({
+        pageviews: z.number(),
+        uniqueVisitors: z.number(),
+        sessions: z.number(),
+        bouncedSessions: z.number(),
+        bouncePct: z.number(),
+        purchases: z.number(),
+        revenueCents: z.number(),
+        buyers: z.number(),
+        checkoutsStarted: z.number(),
+        leadsNotBought: z.number(),
+        cartsInRange: z.number(),
+        cartsTotalOpen: z.number(),
+        leadsTotal: z.number(),
+        peakHourLabel: z.string(),
+        peakHourPageviews: z.number(),
+      })
+      .nullable(),
+    daily: z.array(
+      z.object({
+        date: z.string(),
+        pageviews: z.number(),
+        uniqueVisitors: z.number(),
+        purchases: z.number(),
+        revenueCents: z.number(),
+      }),
+    ),
+    purchases: z.array(
+      z.object({
+        name: z.string(),
+        email: z.string(),
+        item: z.string(),
+        plan: z.string(),
+        amountCents: z.number(),
+        createdAt: z.number(),
+      }),
+    ),
+    abandonedCarts: z.array(
+      z.object({
+        name: z.string(),
+        email: z.string(),
+        packageTitle: z.string(),
+        priceLabel: z.string(),
+        createdAt: z.number(),
+        ageDays: z.number(),
+      }),
+    ),
+    funnel: z.array(
+      z.object({
+        key: z.string(),
+        label: z.string(),
+        count: z.number(),
+        pctOfPrev: z.number(),
+        dropPct: z.number(),
+        note: z.string(),
+      }),
+    ),
+  }),
+  handler: async (ctx, args) => {
+    if (!(await bridgeSecretMatches(args.secret))) {
+      return {
+        ok: false,
+        generatedAt: Date.now(),
+        fromDate: "",
+        toDate: "",
+        summary: null,
+        daily: [],
+        purchases: [],
+        abandonedCarts: [],
+        funnel: [],
+      };
+    }
+    const d = await computeOwnerDashboard(ctx, args.fromDate, args.toDate);
+    const r = d.range;
+    const peak = r.peakHours.reduce(
+      (best, h) => (h.pageviews > best.pageviews ? h : best),
+      r.peakHours[0] ?? { hour: 0, label: "12 AM", pageviews: 0 },
+    );
+    return {
+      ok: true,
+      generatedAt: d.generatedAt,
+      fromDate: r.fromDate,
+      toDate: r.toDate,
+      summary: {
+        pageviews: r.pageviews,
+        uniqueVisitors: r.uniqueVisitors,
+        sessions: r.sessions,
+        bouncedSessions: r.bounce.bouncedSessions,
+        bouncePct: r.bounce.bouncePct,
+        purchases: r.sales.purchases,
+        revenueCents: r.sales.revenueCents,
+        buyers: r.sales.buyers,
+        checkoutsStarted: r.sales.checkoutsStarted,
+        leadsNotBought: r.sales.leadsNotBought,
+        cartsInRange: r.cartsCount,
+        cartsTotalOpen: r.cartsTotalOpen,
+        leadsTotal: r.leads.total,
+        peakHourLabel: peak.label,
+        peakHourPageviews: peak.pageviews,
+      },
+      daily: r.daily,
+      purchases: r.purchaseList,
+      abandonedCarts: d.abandonedCarts,
+      funnel: r.funnel,
+    };
   },
 });
 
 export const DashboardActions = {
   recordAnalyticsEvent,
   getOwnerDashboard,
+  bridgeSiteHealth,
 } satisfies ActionsModule;
