@@ -100,8 +100,15 @@ stateful stub standing in for the Academy bridge peer)
 
 ## Deploy
 
-Not deployed by this build. Site deploys are manual (Render dashboard,
-"Deploy latest commit") and happen separately. Nothing else is
+Addendum (Dec 22, 2026): this commit (3e6f0d5) is now PUSHED. The
+push block turned out to be the remote URL form: the configured
+ssh://git@ssh.github.com:443 remote is reset by the egress proxy,
+while the git@github.com: form (which ~/.ssh/config maps to
+ssh.github.com:443) with the account key ~/.ssh/id_ed25519 pushes
+fine. The remote URL has been switched to the working form. Still
+true: site deploys are manual (Render dashboard, "Deploy latest
+commit") and happen separately — 3e6f0d5 goes live at the next one.
+Nothing else is
 blocked: migration 0012 applies itself on first boot, and no new env
 is needed — the bridge secret and the Gmail transport are already
 configured on the service.
