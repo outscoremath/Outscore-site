@@ -11,6 +11,11 @@
   --green:#22C55E;
   --teal:#0e7a6d;
   --ink:#101828;
+  /* The assessment exhibits' inline SVGs draw with var(--text) (the
+     token name the Academy theme uses); this sheet never defined it, so
+     every exhibit line stroked var(--text) computed to stroke:none —
+     the diagrams rendered without their lines. Alias it to --ink. */
+  --text:#101828;
   --dim:#5a6478;
   --border:#dfe3ee;
   --bg:#f6f8fc;
