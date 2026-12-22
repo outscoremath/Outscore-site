@@ -30,6 +30,7 @@ export const CUSTOMER_FACING_KINDS = new Set([
   "membership_waitlist",
   "school_waitlist",
   "assessment_results",
+  "password_reset",
 ]);
 
 function escapeHtml(text: string): string {
@@ -702,6 +703,12 @@ function bridgeSyncPasswordToAcademy(email: string, password: string, name: stri
   void callAcademyBridge("bridgeSyncPassword", { email, password, name });
 }
 
+/* Forgot-password challenge limits (Dec 21, 2026) — identical to the
+   Academy's, so the reset feels the same on both sides of the bridge:
+   a code is good for 10 minutes and burns after 5 wrong guesses. */
+const RESET_TTL_MS = 10 * 60 * 1000;
+const RESET_MAX_ATTEMPTS = 5;
+
 const accountShape = z.object({
   id: z.number(),
   name: z.string(),
@@ -1326,6 +1333,128 @@ export const Actions = {
         error: "That email and password don't match an account. Check them and try again — or create a free account.",
         account: null,
       };
+    },
+  }),
+
+  requestPasswordReset: defineAction({
+    description: "Forgot-password, step 1 (Dec 21, 2026 — owner ruling: website and Academy are ONE account, so the website sign-in offers the same reset the Academy does): emails a one-time 6-digit reset code to the account's email address, queued through the site's own email deliveries (the mail worker sends it as outscoremath@gmail.com). The code expires in 10 minutes and replaces any earlier unconsumed one. The response never reveals whether an account exists for the email.",
+    request: z.object({ email: z.string().trim().min(3).max(200) }),
+    response: z.object({ sent: z.boolean(), message: z.string() }),
+    async handler(ctx, args) {
+      const key = args.email.toLowerCase();
+      const generic = {
+        sent: true,
+        message: `If an account uses ${key}, a 6-digit reset code is on its way there now. It can take a minute to arrive — enter it below within 10 minutes.`,
+      };
+      const db = ctx.db<typeof schema>();
+      const rows = await db.select().from(schema.accounts);
+      const row = rows.find((r) => r.email === key);
+      if (!row) return generic;
+      const now = new Date();
+      // A fresh code replaces every earlier unconsumed one for this account.
+      const prior = await db.select().from(schema.accountPasswordResets);
+      for (const p of prior) {
+        if (p.accountId === row.id && !p.consumedAt) {
+          await db
+            .update(schema.accountPasswordResets)
+            .set({ consumedAt: now })
+            .where(eq(schema.accountPasswordResets.id, p.id));
+        }
+      }
+      const raw = new Uint32Array(1);
+      crypto.getRandomValues(raw);
+      const code = String((raw[0] ?? 0) % 1000000).padStart(6, "0");
+      const inserted = await db
+        .insert(schema.accountPasswordResets)
+        .values({
+          accountId: row.id,
+          codeHash: await sha256Hex(code),
+          expiresAt: new Date(now.getTime() + RESET_TTL_MS),
+        })
+        .returning({ id: schema.accountPasswordResets.id });
+      if (!inserted[0]?.id) throw new Error("Could not create your reset code. Try again.");
+      await queueAndDispatch(ctx, [
+        {
+          kind: "password_reset",
+          recipient: key,
+          subject: "Your OutScore Math Academy password reset code",
+          attachSheet: 0,
+          body: `Your one-time password reset code for OutScore Math Academy is ${code}. Enter it on the sign-in screen at outscoremath.com, together with your new password, within 10 minutes. If you didn't request it, ignore this email — your password stays unchanged.`,
+        },
+      ]);
+      ctx.invalidateQueries();
+      return generic;
+    },
+  }),
+
+  resetPassword: defineAction({
+    description: "Forgot-password, step 2 (Dec 21, 2026): checks the one-time 6-digit reset code emailed to the account's address and, on a match, sets the new password (stored only as a salted hash), consumes the code, syncs the new password to the Academy through the one-account bridge (bridgeSyncPassword), and returns the account signed in — the same response shape as logIn, so the dialog finishes exactly like a login. Wrong codes are counted and the code is burned after 5 wrong guesses or 10 minutes.",
+    request: z.object({
+      email: z.string().trim().min(3).max(200),
+      code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code from your email."),
+      newPassword: z.string().min(8).max(200),
+    }),
+    response: authResponse,
+    async handler(ctx, args): Promise<z.infer<typeof authResponse>> {
+      const db = ctx.db<typeof schema>();
+      const key = args.email.toLowerCase();
+      const rows = await db.select().from(schema.accounts);
+      const row = rows.find((r) => r.email === key);
+      if (!row) {
+        return { ok: false, error: "That code doesn't match. Check the code from your email and try again.", account: null };
+      }
+      const all = await db.select().from(schema.accountPasswordResets);
+      const challenge = all
+        .filter((r) => r.accountId === row.id && !r.consumedAt)
+        .sort((a, b) => b.id - a.id)[0];
+      if (!challenge) {
+        return { ok: false, error: "There's no active reset code for this account — request a new one first.", account: null };
+      }
+      if (challenge.expiresAt.getTime() <= Date.now()) {
+        await db
+          .update(schema.accountPasswordResets)
+          .set({ consumedAt: new Date() })
+          .where(eq(schema.accountPasswordResets.id, challenge.id));
+        return { ok: false, error: "That code has expired (codes last 10 minutes). Request a new one.", account: null };
+      }
+      if (challenge.attempts >= RESET_MAX_ATTEMPTS) {
+        await db
+          .update(schema.accountPasswordResets)
+          .set({ consumedAt: new Date() })
+          .where(eq(schema.accountPasswordResets.id, challenge.id));
+        return { ok: false, error: "Too many wrong guesses — that code is burned. Request a new one.", account: null };
+      }
+      const matches = (await sha256Hex(args.code)) === challenge.codeHash;
+      if (!matches) {
+        await db
+          .update(schema.accountPasswordResets)
+          .set({ attempts: challenge.attempts + 1 })
+          .where(eq(schema.accountPasswordResets.id, challenge.id));
+        const left = RESET_MAX_ATTEMPTS - (challenge.attempts + 1);
+        return {
+          ok: false,
+          error:
+            left > 0
+              ? `That code doesn't match. ${left} ${left === 1 ? "try" : "tries"} left before this code is burned.`
+              : "That code doesn't match, and it was the last try — the code is burned. Request a new one.",
+          account: null,
+        };
+      }
+      await db
+        .update(schema.accountPasswordResets)
+        .set({ consumedAt: new Date() })
+        .where(eq(schema.accountPasswordResets.id, challenge.id));
+      await db
+        .update(schema.accounts)
+        .set({ passwordHash: await makePasswordHash(args.newPassword) })
+        .where(eq(schema.accounts.id, row.id));
+      // ONE-ACCOUNT BRIDGE: the new password is the account's password
+      // everywhere — sync it to the Academy (fire-and-forget), exactly
+      // as an Academy-side reset syncs here.
+      bridgeSyncPasswordToAcademy(key, args.newPassword, row.name);
+      ctx.invalidateQueries();
+      const fresh = (await db.select().from(schema.accounts)).find((r) => r.id === row.id) ?? row;
+      return { ok: true, error: null, account: publicAccount(fresh) };
     },
   }),
 

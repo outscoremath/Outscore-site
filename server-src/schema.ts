@@ -62,6 +62,23 @@ export const accounts = sqliteTable("accounts", {
     .$defaultFn(() => new Date()),
 });
 
+/* One-time password-reset challenges for website accounts (Dec 21,
+   2026): mirrors the Academy's student_password_resets table so the
+   forgot-password flow feels identical on both sides of the one-account
+   bridge — a 6-digit code, stored only as its SHA-256 hash, good for 10
+   minutes, burned after 5 wrong guesses or when consumed. */
+export const accountPasswordResets = sqliteTable("account_password_resets", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  accountId: integer("account_id").notNull(),
+  codeHash: text("code_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  consumedAt: integer("consumed_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+});
+
 /* Persistent saved cart, tied to an account (owner directive, Dec 11,
    2026, Shopify-style): one row per package in the account's cart, so a
    visitor can add a package, leave, come back later, log in, and find the

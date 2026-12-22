@@ -720,6 +720,9 @@
       '<div style="margin-top:14px">' +
       '<button type="button" class="btn-secondary" id="acct-login">Log in</button>' +
       '<button type="button" class="btn-secondary" id="acct-create">Create free account</button>' +
+      '</div>' +
+      '<div style="margin-top:10px">' +
+      '<button type="button" class="forgot-link" id="acct-forgot">Forgot password?</button>' +
       '</div>',
       "Log in or create a free account");
     var passToggle = $("#acct-pass-toggle", body2);
@@ -764,6 +767,82 @@
       if (!pass || pass.length < 6) { msg("Choose a password of at least 6 characters.", true); return; }
       postAction("createAccount", { name: name, email: email, password: pass }).then(finish);
     });
+    /* Forgot password (Dec 21, 2026): the website half of the same reset
+       the Academy offers — one account, one password. Step 1 emails a
+       one-time 6-digit code; step 2 takes the code + a new password,
+       and the server syncs the new password to the Academy through the
+       one-account bridge, so it signs in there too. */
+    $("#acct-forgot", body2).addEventListener("click", function () {
+      showForgot($("#acct-email", body2).value.trim());
+    });
+    function showForgot(email) {
+      var b = openDialog(
+        '<h2>Forgot your password?</h2>' +
+        '<p>Enter your account email and we\'ll email you a one-time 6-digit reset code. The code lasts 10 minutes.</p>' +
+        '<div id="fp-msg"></div>' +
+        '<label for="fp-email">Email address</label>' +
+        '<input id="fp-email" type="email" autocomplete="email" />' +
+        '<div style="margin-top:14px">' +
+        '<button type="button" class="btn-secondary" id="fp-send">Email me a reset code</button>' +
+        '<button type="button" class="btn-secondary" id="fp-back">Back to log in</button>' +
+        '</div>',
+        "Forgot your password?");
+      $("#fp-email", b).value = email || "";
+      function fmsg(t, isErr) { $("#fp-msg", b).innerHTML = '<div class="' + (isErr ? "err-box" : "note-box") + '">' + esc(t) + '</div>'; }
+      $("#fp-back", b).addEventListener("click", function () { openAccountDialog(); });
+      $("#fp-send", b).addEventListener("click", function () {
+        var em = $("#fp-email", b).value.trim();
+        if (!EMAIL_RE.test(em)) { fmsg("Enter a valid email address.", true); return; }
+        postAction("requestPasswordReset", { email: em }).then(function (res) {
+          if (res && res.sent) showReset(em, res.message);
+          else fmsg((res && res.message) || "That didn't work — please try again.", true);
+        });
+      });
+    }
+    function showReset(email, notice) {
+      var b = openDialog(
+        '<h2>Enter your reset code</h2>' +
+        (notice ? '<div class="note-box">' + esc(notice) + '</div>' : '') +
+        '<div id="rs-msg"></div>' +
+        '<label for="rs-code">6-digit code from your email</label>' +
+        '<input id="rs-code" type="text" inputmode="numeric" autocomplete="one-time-code" />' +
+        '<label for="rs-pass">New password (at least 8 characters)</label>' +
+        '<div class="pass-wrap"><input id="rs-pass" type="password" autocomplete="new-password" />' +
+        '<button type="button" class="pass-toggle" id="rs-pass-toggle" aria-label="Show password" title="Show password">Show</button></div>' +
+        '<div style="margin-top:14px">' +
+        '<button type="button" class="btn-secondary" id="rs-set">Set password &amp; log in</button>' +
+        '<button type="button" class="btn-secondary" id="rs-new">Send a new code</button>' +
+        '<button type="button" class="btn-secondary" id="rs-back">Back to log in</button>' +
+        '</div>',
+        "Enter your reset code");
+      var rsToggle = $("#rs-pass-toggle", b);
+      if (rsToggle) rsToggle.addEventListener("click", function () {
+        var f = $("#rs-pass", b);
+        var show = f.type === "password";
+        f.type = show ? "text" : "password";
+        rsToggle.textContent = show ? "Hide" : "Show";
+        rsToggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        rsToggle.setAttribute("title", show ? "Hide password" : "Show password");
+        f.focus();
+      });
+      function rmsg(t, isErr) { $("#rs-msg", b).innerHTML = '<div class="' + (isErr ? "err-box" : "note-box") + '">' + esc(t) + '</div>'; }
+      $("#rs-back", b).addEventListener("click", function () { openAccountDialog(); });
+      $("#rs-new", b).addEventListener("click", function () {
+        postAction("requestPasswordReset", { email: email }).then(function (res) {
+          if (res && res.sent) rmsg(res.message, false);
+          else rmsg((res && res.message) || "That didn't work — please try again.", true);
+        });
+      });
+      $("#rs-set", b).addEventListener("click", function () {
+        var code = $("#rs-code", b).value.trim(), pass = $("#rs-pass", b).value;
+        if (!/^\d{6}$/.test(code)) { rmsg("Enter the 6-digit code from your email.", true); return; }
+        if (!pass || pass.length < 8) { rmsg("Pick a new password of at least 8 characters.", true); return; }
+        postAction("resetPassword", { email: email, code: code, newPassword: pass }).then(function (res) {
+          if (res && res.ok && res.account) finish(res);
+          else rmsg((res && res.error) || "That didn't work — please try again.", true);
+        });
+      });
+    }
   }
 
   function openCartDialog() {
