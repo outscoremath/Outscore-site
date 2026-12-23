@@ -23,6 +23,7 @@ export const emailDeliveries = sqliteTable("email_deliveries", {
   subject: text("subject").notNull(),
   body: text("body").notNull(),
   attachSheet: integer("attach_sheet").notNull().default(0), // 1 = attach the free concepts sheet PDF
+  attachGuide: integer("attach_guide").notNull().default(0), // 1 = attach the paid full Guide PDF (assets/guide.pdf, v8)
   status: text("status").notNull().default("queued"), // queued | sent | failed
   error: text("error"),
   createdAt: integer("created_at", { mode: "timestamp_ms" })

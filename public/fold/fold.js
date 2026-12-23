@@ -79,7 +79,7 @@
   var HOME_TITLE = "SAT Math Prep — OutScore Math Academy | Free SAT Math Assessment";
   var META_DESCS = {
     home: "Self-paced SAT math prep: 59 concepts on video, 2,000+ practice questions with step-by-step solutions, and a free SAT math assessment. Plans from $49/month.",
-    guide: "The Complete SAT Math PDF Guide — all 59 concepts explained step by step, 235 worked examples, 295 practice questions with step-by-step solutions. $37 one-time.",
+    guide: "The Complete SAT Math PDF Guide — all 59 concepts explained step by step, 254 worked examples, 323 practice questions with step-by-step solutions. $37 one-time.",
     join: "Join OutScore Math Academy — self-paced SAT math prep: 59 concepts on video, 2,000+ practice questions with step-by-step solutions. Plans from $49/month.",
     desmos: "Learn SAT Math with Desmos, the calculator built into the test: every button from absolute zero, word problems as graphs, hardest questions step by step. $19 one-time."
   };

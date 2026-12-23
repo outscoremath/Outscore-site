@@ -1,7 +1,11 @@
 // Mail worker for the ported site. Replaces the Hatch agent-task dispatch:
 // polls email_deliveries for status='queued' rows and sends them through the
 // Gmail API as the brand account, attaching the bundled final Dec 2 concept
-// summary (assets/sheet.pdf) whenever the row's attachSheet flag is 1.
+// summary (assets/sheet.pdf) whenever the row's attachSheet flag is 1, and
+// the paid full Guide PDF (assets/guide.pdf, Guide v8 — Dec 22, 2026)
+// whenever the row's attachGuide flag is 1. The Guide file lives ONLY in
+// server-side assets/ — it is never copied into public/, so no public URL
+// serves it; it reaches buyers solely as this email attachment.
 //
 // Customer-facing kinds (CUSTOMER_FACING_KINDS in server-src/actions.ts) go
 // out in the professional format: multipart/related wrapping a
@@ -27,6 +31,8 @@ import { buildEmailHtml, CUSTOMER_FACING_KINDS, LOGO_CID } from "./server-src/ac
 
 const INTERVAL_MS = Number(process.env.WORKER_INTERVAL_MS ?? 15000);
 const SHEET_PDF = process.env.SHEET_PDF_PATH ?? join(import.meta.dir, "assets", "sheet.pdf");
+const GUIDE_PDF = process.env.GUIDE_PDF_PATH ?? join(import.meta.dir, "assets", "guide.pdf");
+const GUIDE_FILENAME = "The Complete SAT Math Concepts & Formulas Guide.pdf";
 const LOGO_FILE = process.env.EMAIL_LOGO_PATH ?? join(import.meta.dir, "assets", "outscore-logo.png");
 const FROM = process.env.GMAIL_FROM ?? "outscoremath@gmail.com";
 
@@ -105,7 +111,20 @@ function relatedParts(body: string): string[] {
   ];
 }
 
-export function buildMime(to: string, subject: string, body: string, attach: boolean, kind: string): string {
+function guidePdfPart(boundary: string): string[] {
+  if (!existsSync(GUIDE_PDF)) throw new Error(`guide file missing: ${GUIDE_PDF}`);
+  const pdfB64 = readFileSync(GUIDE_PDF).toString("base64").replace(/(.{76})/g, "$1\r\n");
+  return [
+    `--${boundary}`,
+    `Content-Type: application/pdf; name="${GUIDE_FILENAME}"`,
+    "Content-Transfer-Encoding: base64",
+    `Content-Disposition: attachment; filename="${GUIDE_FILENAME}"`,
+    "",
+    pdfB64,
+  ];
+}
+
+export function buildMime(to: string, subject: string, body: string, attach: boolean, kind: string, attachGuide = false): string {
   const head = [
     `From: OutScore Math Academy <${FROM}>`,
     `To: ${to}`,
@@ -113,7 +132,9 @@ export function buildMime(to: string, subject: string, body: string, attach: boo
     "MIME-Version: 1.0",
   ];
   if (!CUSTOMER_FACING_KINDS.has(kind)) {
-    // Internal owner notifications: plain text, exactly as before.
+    // Internal owner notifications: plain text, exactly as before. (They
+    // never carry either attachment; attachGuide rows are always the
+    // customer-facing guide_delivery kind.)
     if (!attach) {
       return [...head, 'Content-Type: text/plain; charset="UTF-8"', "", body].join("\r\n");
     }
@@ -133,10 +154,10 @@ export function buildMime(to: string, subject: string, body: string, attach: boo
   }
   // Customer-facing: the professional HTML format.
   const related = relatedParts(body);
-  if (!attach) {
+  if (!attach && !attachGuide) {
     return [...head, `Content-Type: multipart/related; boundary="${B_REL}"`, "", ...related].join("\r\n");
   }
-  return [
+  const parts = [
     ...head,
     `Content-Type: multipart/mixed; boundary="${B_MIX}"`,
     "",
@@ -144,14 +165,15 @@ export function buildMime(to: string, subject: string, body: string, attach: boo
     `Content-Type: multipart/related; boundary="${B_REL}"`,
     "",
     ...related,
-    ...sheetPdfPart(B_MIX),
-    `--${B_MIX}--`,
-    "",
-  ].join("\r\n");
+  ];
+  if (attach) parts.push(...sheetPdfPart(B_MIX));
+  if (attachGuide) parts.push(...guidePdfPart(B_MIX));
+  parts.push(`--${B_MIX}--`, "");
+  return parts.join("\r\n");
 }
 
 async function sendOne(db: ReturnType<typeof import("./db").openDb>["db"], row: typeof schema.emailDeliveries.$inferSelect, token: string) {
-  const raw = buildMime(row.recipient, row.subject, row.body, row.attachSheet === 1, row.kind);
+  const raw = buildMime(row.recipient, row.subject, row.body, row.attachSheet === 1, row.kind, row.attachGuide === 1);
   const encoded = Buffer.from(raw).toString("base64url");
   const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
     method: "POST",

@@ -11,6 +11,12 @@ const OWNER_EMAIL = "outscoremath@gmail.com";
 const SHEET_PATH =
   "/home/hatch/workspace/ts-spaces/outscore-math-academy-website/server/assets/sat-concept-summary-final-dec2.pdf";
 
+/* The paid full Guide PDF (Guide v8, Dec 22, 2026) attached ONLY to
+   guide_delivery emails for Guide buyers. Server-side asset only — never
+   placed in public/, never given a public URL. */
+const GUIDE_PATH =
+  "/home/hatch/workspace/ts-spaces/outscore-math-academy-website/server/assets/guide.pdf";
+
 /* The academy circle logo embedded at the TOP of every customer-facing
    email as a true inline image (multipart/related, Content-ID below —
    never a remote hotlink, never a data URI). Copied byte-for-byte into
@@ -26,6 +32,7 @@ export const LOGO_CID = "outscore-logo";
 export const CUSTOMER_FACING_KINDS = new Set([
   "sheet",
   "guide",
+  "guide_delivery",
   "waitlist_confirmation",
   "membership_waitlist",
   "school_waitlist",
@@ -221,9 +228,9 @@ type DeliveryDraft = {
 
 const DISPATCH_STEPS = [
   "For each delivery ID, in order:",
-  "1. Call the artifact action getEmailDelivery with that id (artifact.invoke_action, slug \"outscore-math-academy-website\") to fetch the recipient, subject, body, htmlBody, and attachSheet flag.",
+  "1. Call the artifact action getEmailDelivery with that id (artifact.invoke_action, slug \"outscore-math-academy-website\") to fetch the recipient, subject, body, htmlBody, and attachSheet and attachGuide flags.",
   "2. Work out the sender BEFORE sending anything. These emails must go out as the brand — OutScore Math Academy, outscoremath@gmail.com — never from a personal account. Run the Gmail connector's `accounts` command. If one of the connected accounts is outscoremath@gmail.com, send with that account (--account <its account_id>). Otherwise, try sending with --from outscoremath@gmail.com (a verified send-as alias on the connected account also satisfies the brand requirement). If neither is available — no brand account connected and the send-as alias is not accepted — do NOT send from the personal account: call markEmailDeliveryFailed for that id with the error \"brand sender unavailable: outscoremath@gmail.com is not a connected Gmail account and not a verified send-as alias\" and move on to the next ID.",
-  "3. If htmlBody is present (every customer-facing email), send the professional HTML format as ONE raw MIME message — do not use the plain +send body route for these. (a) Write a complete RFC 822 message to a temp .eml file with headers To (the recipient), Subject (exactly the stored subject — do not change it), From (the brand identity from step 2), and MIME-Version: 1.0. (b) Structure: when attachSheet is 0 the message body is a single multipart/related part; when attachSheet is 1, wrap everything in multipart/mixed whose first part is that multipart/related content and whose last part is the sheet PDF attachment (base64, Content-Type: application/pdf, filename sat-concept-summary-final-dec2.pdf) taken from this file: " + SHEET_PATH + " (the free 59-concepts sheet PDF). (c) The multipart/related part holds, in order: first a multipart/alternative part, then the logo image part. The multipart/alternative holds a text/plain part (Content-Type: text/plain; charset=UTF-8) whose content is exactly the stored body — same text, same academy signature — followed by a text/html part (Content-Type: text/html; charset=UTF-8) whose content is exactly the htmlBody; the HTML references the logo as cid:" + LOGO_CID + ". The logo image part is the PNG bytes of " + LOGO_PATH + ", base64-encoded, with headers Content-Type: image/png, Content-Transfer-Encoding: base64, Content-ID: <" + LOGO_CID + ">, and Content-Disposition: inline; filename=\"outscore-logo.png\". The logo must travel as this inline Content-ID part — never as a remote URL and never as a data URI. (d) If the logo file " + LOGO_PATH + " is missing, send nothing for that id: call markEmailDeliveryFailed with the error \"logo file missing\" and move on. If attachSheet is 1 and the sheet file is missing, likewise send nothing and call markEmailDeliveryFailed with the error \"sheet file missing\". (e) Send the .eml file with the Gmail connector's raw send: users messages send --params '{\"userId\":\"me\"}' --upload <the .eml file>, using the brand account from step 2 (pass --account <its account_id> when the brand account itself is connected).",
+  "3. If htmlBody is present (every customer-facing email), send the professional HTML format as ONE raw MIME message — do not use the plain +send body route for these. (a) Write a complete RFC 822 message to a temp .eml file with headers To (the recipient), Subject (exactly the stored subject — do not change it), From (the brand identity from step 2), and MIME-Version: 1.0. (b) Structure: when attachSheet is 0 and attachGuide is 0 the message body is a single multipart/related part; when either flag is 1, wrap everything in multipart/mixed whose first part is that multipart/related content and whose last part is the PDF attachment (base64, Content-Type: application/pdf): for attachSheet, filename sat-concept-summary-final-dec2.pdf taken from this file: " + SHEET_PATH + " (the free 59-concepts sheet PDF); for attachGuide, filename \"The Complete SAT Math Concepts & Formulas Guide.pdf\" taken from this file: " + GUIDE_PATH + " (the paid full Guide PDF, Guide v8 — attach it ONLY when attachGuide is 1, and never send it on any other delivery). (c) The multipart/related part holds, in order: first a multipart/alternative part, then the logo image part. The multipart/alternative holds a text/plain part (Content-Type: text/plain; charset=UTF-8) whose content is exactly the stored body — same text, same academy signature — followed by a text/html part (Content-Type: text/html; charset=UTF-8) whose content is exactly the htmlBody; the HTML references the logo as cid:" + LOGO_CID + ". The logo image part is the PNG bytes of " + LOGO_PATH + ", base64-encoded, with headers Content-Type: image/png, Content-Transfer-Encoding: base64, Content-ID: <" + LOGO_CID + ">, and Content-Disposition: inline; filename=\"outscore-logo.png\". The logo must travel as this inline Content-ID part — never as a remote URL and never as a data URI. (d) If the logo file " + LOGO_PATH + " is missing, send nothing for that id: call markEmailDeliveryFailed with the error \"logo file missing\" and move on. If attachSheet is 1 and the sheet file is missing, likewise send nothing and call markEmailDeliveryFailed with the error \"sheet file missing\". If attachGuide is 1 and the guide file is missing, likewise send nothing and call markEmailDeliveryFailed with the error \"guide file missing\". (e) Send the .eml file with the Gmail connector's raw send: users messages send --params '{\"userId\":\"me\"}' --upload <the .eml file>, using the brand account from step 2 (pass --account <its account_id> when the brand account itself is connected).",
   "4. If htmlBody is absent (internal owner notifications), send exactly the stored subject and body — do not rewrite, shorten, or add anything — to the recipient using the Gmail connector (+send), from the brand identity established in step 2. Owner notifications never carry the sheet attachment.",
   "5. After a successful send, call the artifact action markEmailDeliverySent with that id. If the send fails for any reason, call markEmailDeliveryFailed with the id and the error message instead, then move on to the next ID.",
   "Send nothing else to anyone. When every ID has an outcome recorded, finish with a one-line summary of what was sent and what failed.",
@@ -1011,6 +1018,7 @@ export const Actions = {
       body: z.string().nullable(),
       htmlBody: z.string().nullable(),
       attachSheet: z.boolean(),
+      attachGuide: z.boolean(),
       status: z.string().nullable(),
     }),
     async handler(ctx, args) {
@@ -1018,7 +1026,7 @@ export const Actions = {
       const rows = await db.select().from(schema.emailDeliveries);
       const row = rows.find((r) => r.id === args.id);
       if (!row) {
-        return { found: false, kind: null, recipient: null, subject: null, body: null, htmlBody: null, attachSheet: false, status: null };
+        return { found: false, kind: null, recipient: null, subject: null, body: null, htmlBody: null, attachSheet: false, attachGuide: false, status: null };
       }
       return {
         found: true,
@@ -1031,6 +1039,7 @@ export const Actions = {
         // notifications stay plain text only.
         htmlBody: CUSTOMER_FACING_KINDS.has(row.kind) ? buildEmailHtml(row.body) : null,
         attachSheet: row.attachSheet === 1,
+        attachGuide: row.attachGuide === 1,
         status: row.status,
       };
     },

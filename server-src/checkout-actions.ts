@@ -134,6 +134,7 @@ export const emailDeliveries = sqliteTable("email_deliveries", {
   subject: text("subject").notNull(),
   body: text("body").notNull(),
   attachSheet: integer("attach_sheet").notNull().default(0),
+  attachGuide: integer("attach_guide").notNull().default(0),
   status: text("status").notNull().default("queued"),
   error: text("error"),
   createdAt: integer("created_at").notNull(),
@@ -203,13 +204,14 @@ async function queueReceiptEmail(db: Db, row: any): Promise<void> {
        don't have to be inside the Academy - you're just going to email
        them the PDF." The receipt says the complete Guide PDF is emailed
        to the buyer directly and carries NO create-account line.
-       BLOCKER (reported, not invented around): the full Guide PDF file
-       does not exist anywhere in this codebase (only the free two-page
-       summary, assets/sheet.pdf) and the mail worker can only attach
-       that summary - which must NEVER be sent as the paid Guide. Until
-       the owner supplies the Guide PDF and an attach/deliver flag is
-       added, the receipt copy follows the ruling but the PDF itself
-       cannot actually ride with any email yet.
+       BLOCKER RESOLVED Dec 22, 2026: the owner released Guide v8 as the
+       Guide of record; the PDF now lives at assets/guide.pdf (server-side
+       only, never in public/), email_deliveries gained the attach_guide
+       flag (migration 0013), and the mail worker attaches the Guide PDF
+       when that flag is 1. queueGuideDeliveryEmail below queues that
+       delivery for every purchase whose product is the Guide (guide-only
+       and guide+academy alike). The free summary (assets/sheet.pdf) is
+       still never sent as the paid Guide.
      - GUIDE + ACADEMY upsell: the Guide PDF is still emailed directly;
        only the Academy part needs the account (payment email).
      - ACADEMY: the receipt explicitly carries the create-account line
@@ -236,7 +238,32 @@ async function queueReceiptEmail(db: Db, row: any): Promise<void> {
     lines.push("", "Start with the free SAT Math assessment using this same email - it builds your Top Priorities: " + ASSESSMENT_URL);
   }
   if (finePrint) lines.push("", finePrint);
-  await db.insert(emailDeliveries).values({ kind: "receipt", recipient: email, subject: "Your OutScore Math receipt - " + (row.productLabel || "SAT Math Academy"), body: lines.join("\n"), attachSheet: 0, status: "queued", error: null, createdAt: Date.now(), sentAt: null });
+  await db.insert(emailDeliveries).values({ kind: "receipt", recipient: email, subject: "Your OutScore Math receipt - " + (row.productLabel || "SAT Math Academy"), body: lines.join("\n"), attachSheet: 0, attachGuide: 0, status: "queued", error: null, createdAt: Date.now(), sentAt: null });
+  if (row.product === "guide") {
+    await queueGuideDeliveryEmail(db, email);
+  }
+}
+
+/* Dec 22, 2026 — the paid Guide delivery itself (owner spec: Guide buyers
+   receive the full Guide PDF by email — "Here's your full guide"). Queued
+   alongside the receipt for every Guide purchase (guide-only and
+   guide+academy). Carries attachGuide: 1 so the mail worker attaches
+   assets/guide.pdf (Guide v8, the Guide of record). The invitation line is
+   an invitation only — a Guide purchase grants NO Academy access. One
+   recommendation only: the free assessment. */
+async function queueGuideDeliveryEmail(db: Db, email: string): Promise<void> {
+  const lines = [
+    "Here's your full guide.",
+    "",
+    "The Complete SAT Math Concepts & Formulas Guide is attached to this email as a PDF - it is yours to keep. Inside: all 59 concepts explained plainly, one at a time, with 254 worked examples and 323 practice questions, each with workspace under it and a full step-by-step answer key. Download it to a phone for on-the-go study, or print it - it is the whole SAT math course in one PDF.",
+    "",
+    "You can also find the Guide inside the Academy, should you wish to access our Academy - but you do not need an Academy account for the Guide; this PDF is the complete Guide.",
+    "",
+    "One recommendation: start with the free SAT Math assessment - it names exactly which concepts to work on first: " + ASSESSMENT_URL,
+    "",
+    "The OutScore Math Academy Team",
+  ];
+  await db.insert(emailDeliveries).values({ kind: "guide_delivery", recipient: email, subject: "Here's your full guide", body: lines.join("\n"), attachSheet: 0, attachGuide: 1, status: "queued", error: null, createdAt: Date.now(), sentAt: null });
 }
 
 type Db = any;
