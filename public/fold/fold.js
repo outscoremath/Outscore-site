@@ -167,7 +167,7 @@
       ev.preventDefault();
       hideErr("#claim-err");
       var name = $("#c-name").value.trim(), email = $("#c-email").value.trim(), phone = $("#c-phone").value.trim();
-      var testDate = $("#c-date").value, target = $("#c-target").value;
+      var testDate = $("#c-date").value, target = $("#c-target").value || "800"; // Dec 23, 2026 (owner standing rule): target defaults to 800 if somehow unset — every target picker on the site pre-selects 800 and an empty target is saved as 800 (server defaults it too, in actions.ts).
       var bad = validPerson(name, email, phone);
       if (bad) { showErr("#claim-err", bad); return; }
       if (!testDate) { showErr("#claim-err", "Please pick the test date."); return; }
@@ -356,7 +356,7 @@
       ev.preventDefault();
       hideErr("#assess-err");
       var name = $("#a-name").value.trim(), email = $("#a-email").value.trim(), phone = $("#a-phone").value.trim();
-      var testDate = $("#a-date").value, target = $("#a-target").value;
+      var testDate = $("#a-date").value, target = $("#a-target").value || "800";
       if (!name) { showErr("#assess-err", "Add a name first — the analysis is addressed to them."); return; }
       var bad = validPerson(name, email, phone);
       if (bad) { showErr("#assess-err", bad); return; }
@@ -603,7 +603,7 @@
       function fail(msg) { err.hidden = false; err.textContent = msg; }
       err.hidden = true;
       var name = $("#j-name").value.trim(), email = $("#j-email").value.trim(), phone = $("#j-phone").value.trim();
-      var testDate = $("#j-date").value, grade = $("#j-grade").value, target = $("#j-target").value;
+      var testDate = $("#j-date").value, grade = $("#j-grade").value, target = $("#j-target").value || "800";
       if (!name || !email || !phone || !testDate || !grade || !target) { fail("Please fill in every field so we can save your details."); return; }
       if (!EMAIL_RE.test(email)) { fail("Please enter a valid email address."); return; }
       var btn = form.querySelector("button[type='submit']");

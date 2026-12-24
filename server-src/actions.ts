@@ -799,7 +799,7 @@ export const Actions = {
           phone: args.phone,
           testDate: args.testDate ?? null,
           source: args.source ?? null,
-           grade:args.grade ?? null, targetScore: args.targetScore??null,
+           grade:args.grade ?? null, targetScore: args.targetScore ?? 800, // Dec 23, 2026 (owner standing rule): an unset target score is saved as 800 — every target picker defaults to 800.
           addressStreet: args.addressStreet ?? null, addressCity: args.addressCity ?? null,
           addressState: args.addressState ?? null, addressZip: args.addressZip ?? null,
         })
@@ -973,7 +973,7 @@ export const Actions = {
           email: args.email,
           phone: args.phone,
           testDate: args.testDate,
-          score: args.score, targetScore: args.targetScore ?? null,
+          score: args.score, targetScore: args.targetScore ?? 800, // Dec 23, 2026: unset target defaults to 800 (owner standing rule).
           missedRules: JSON.stringify(args.missedRules),
           fixList: JSON.stringify(args.fixList),
         })
@@ -982,7 +982,7 @@ export const Actions = {
       if (!row) throw new Error("submitAssessment: insert returned no rows");
       // Also record the lead so the follow-up sequence has one list.
       await db.insert(schema.leads).values({
-        kind: "assessment", targetScore: args.targetScore ?? null,
+        kind: "assessment", targetScore: args.targetScore ?? 800,
         name: args.name,
         email: args.email,
         phone: args.phone,
