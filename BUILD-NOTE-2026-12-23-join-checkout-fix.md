@@ -67,6 +67,18 @@ Unchanged, deliberately:
 
 ## Commits / deploy
 
-- Commit: (filled in below after push)
-- Deploy: outscoremath-site is MANUAL deploy on Render — see status
-  line at the bottom of this note.
+- Commit: 55dcd95 (pushed to origin main, f3cc2a4..55dcd95, Dec 23,
+  2026). This note's status update rides a follow-up commit.
+- Deploy: NOT YET LIVE. outscoremath-site deploys manually from the
+  Render dashboard ("Manual Deploy → Deploy latest commit") — there
+  is no Render API key or deploy hook on this machine (checked env,
+  repo, and prior build notes; every past site deploy was a dashboard
+  deploy). The fix goes live the moment that one dashboard step runs
+  for service outscoremath-site. Note: that deploy will also carry
+  the earlier pushed commits (bank count, exhibit fixes, Guide v8.1)
+  that were waiting for a manual deploy.
+- Live verification: pending the deploy above. Local verification
+  (production server, section above) passed. After the dashboard
+  deploy, re-check https://outscoremath.com/join on a phone: it must
+  open on "Choose your plan" + the three tiers + "Your information &
+  payment" + "Pay now", with no questionnaire first.
