@@ -593,6 +593,10 @@
       });
     }
     renderJoinCheckout(false);
+    /* Dec 23, 2026 (owner ruling): #join-step1 is hidden in index.html —
+       /join opens directly on the plan picker + this checkout (steps 3
+       and 2 visible on arrival). This submit handler is kept verbatim
+       for revertibility; it simply never fires while step 1 is hidden. */
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var err = $("#join-err");

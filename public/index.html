@@ -601,7 +601,8 @@ Flip back to the concept page if any answer is a no.</p>
     <main id="view-join" hidden>
       <div class="join-wrap">
         <!-- Page heading "Join SAT Math Academy" and the subheading "You're one step away. We save your details first, then you pick your plan." both removed Dec 20, 2026 (owner rulings, ~11:41 AM and ~11:44 AM live call - the second ruling reversed keeping the heading). The /join view now starts directly with "Choose your plan" inside the picker box. The site header/nav "Join the Academy" button is untouched. -->
-        <div id="join-step1">
+        <!-- Dec 23, 2026 (owner ruling, live call ~11:41 PM): the intake questionnaire below (join-step1) NO LONGER gates this page. It asked name/email/phone/test date/grade/target score again — the same questions as the assessment intake — before showing any plan. Her ruling: "Just send them to the checkout page. The three tiers. Put their name and then check out." /join now opens directly on the checkout one-pager: join-step3 (plan picker + inline checkout) and join-step2 ("What you're getting", underneath the form, last). The step-1 markup is kept in place, hidden, per the never-delete rule — revert by removing `hidden` here and restoring it on join-step2/join-step3. Its submit handler in fold.js (wireJoin) is untouched and simply never fires. -->
+        <div id="join-step1" hidden>
           <form id="join-form" novalidate>
             <label for="j-name">Your name</label>
             <input id="j-name" type="text" autocomplete="name" />
@@ -626,7 +627,7 @@ Flip back to the concept page if any answer is a no.</p>
             <p class="join-err" id="join-err" role="alert" hidden></p>
           </form>
         </div>
-        <div id="join-step3" hidden>
+        <div id="join-step3">
           <!-- Dec 20, 2026 (owner rulings, ~11:44-11:45 AM live call): the "Your plan renews automatically until you cancel in your account." line that sat here is REMOVED (it duplicates the renewal block above Pay now), and the "Choose your plan" heading moved INSIDE the picker box (built in fold.js wireJoin), so Box 1 reads heading + three plan rows as one unit. -->
           <div id="join-plans"></div>
           <div id="join-checkout" class="join-checkout"></div>
@@ -638,7 +639,7 @@ Flip back to the concept page if any answer is a no.</p>
                now carries it ("Cancel future renewals anytime ..."), and
                she ordered no duplicate. -->
         </div>
-        <div id="join-step2" hidden>
+        <div id="join-step2">
           <h2>What you're getting</h2>
           <ul class="join-stack">
             <li><span class="jcheck" aria-hidden="true">✓</span> 11+ hours of video lessons — Every SAT math concept is taught one concept at a time in long-form video, 11+ hours in total, explained step by step.</li>
