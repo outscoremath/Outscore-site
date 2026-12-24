@@ -419,8 +419,8 @@ h1,h2,h3{font-family:var(--font-display)}
 .offer-box .price-card{background:none;border:0;box-shadow:none;border-radius:0;margin:0 auto;padding:0}
 .offer-box .stack{margin-top:26px}
 .tour-line{margin:20px 0 0;text-align:center}
-.tour-pill{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--navy);color:var(--navy);background:transparent;font-weight:700;font-size:15px;line-height:1.3;padding:11px 22px;border-radius:999px;text-decoration:none;min-height:46px}
-.tour-pill:hover{background:rgba(27,42,74,.06)}
+.tour-pill{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--navy);color:#fff;background:var(--navy);font-weight:700;font-size:15px;line-height:1.3;padding:11px 22px;border-radius:999px;text-decoration:none;min-height:46px}
+.tour-pill:hover{background:var(--navy-deep)}
 
 /* ---------- checkout what's-included summary (BONUS "Get" buttons, Dec 20, 2026) ---------- */
 button.btn-gold{border:0;font:inherit;cursor:pointer}
