@@ -205,7 +205,18 @@
             <p class="c2">A month of everything above is $49.</p>
           </div>
           <p class="stack-foot">* Plans renew until cancelled. Cancel anytime inside your own account — no phone call or email needed. Access continues to the end of the paid period, with no further charges after cancelling.</p>
-            <p class="tour-line"><a class="tour-pill" href="https://outscore-academy.onrender.com">Still not sure? Tour the Academy for free.</a></p>
+            <!-- Tour door (Dec 24, 2026): the pill now plays the one canonical
+                 welcome video (v6, approved by the owner Dec 24) inline, hosted
+                 on the Academy — the same video as the Academy front and the
+                 trial emails. The pill's href is the video file itself, so a
+                 tap without JS still opens the video. Nothing else in this
+                 section changed. -->
+            <p class="tour-line"><a class="tour-pill" href="https://outscore-academy.onrender.com/video-welcome-v6-dec23-0qnkvz3q.mp4" onclick="var p=document.getElementById('tour-player');if(p){p.style.display='block';var v=p.querySelector('video');if(v){v.play();}return false;}">Still not sure? Tour the Academy for free.</a></p>
+            <div id="tour-player" style="display:none;margin:16px auto 0;max-width:320px;">
+              <video controls playsinline preload="none" poster="https://outscore-academy.onrender.com/video-welcome-v6-poster-dec23-mmycq2cw.jpg" style="width:100%;aspect-ratio:9/16;border-radius:12px;background:#000;" aria-label="Watch: Welcome to the Academy">
+                <source src="https://outscore-academy.onrender.com/video-welcome-v6-dec23-0qnkvz3q.mp4" type="video/mp4" />
+              </video>
+            </div>
           </div>
         </div>
       </section>
