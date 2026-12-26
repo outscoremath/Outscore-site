@@ -235,7 +235,7 @@ async function queueReceiptEmail(db: Db, row: any): Promise<void> {
     if (row.product === "desmos") {
       lines.push("Your Desmos Course is inside the Academy too - open the Desmos Series.");
     }
-    lines.push("", "Start with the free SAT Math assessment using this same email - it builds your Top Priorities: " + ASSESSMENT_URL);
+    lines.push("", "Start with the free SAT Math assessment using this same email - it builds your Top Priorities, which your practice and every timed test then keep refining: " + ASSESSMENT_URL);
   }
   if (finePrint) lines.push("", finePrint);
   await db.insert(emailDeliveries).values({ kind: "receipt", recipient: email, subject: "Your OutScore Math receipt - " + (row.productLabel || "SAT Math Academy"), body: lines.join("\n"), attachSheet: 0, attachGuide: 0, status: "queued", error: null, createdAt: Date.now(), sentAt: null });
