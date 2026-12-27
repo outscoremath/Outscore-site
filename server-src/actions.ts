@@ -286,50 +286,6 @@ async function queueAndDispatch(ctx: Ctx, drafts: DeliveryDraft[]): Promise<void
   }
 }
 
-function waitlistDrafts(name: string, email: string, phone: string, testDate?: string): DeliveryDraft[] {
-  const first = name.split(" ")[0] || name;
-  return [
-    {
-      kind: "waitlist_confirmation",
-      recipient: email,
-      subject: "You're on the OutScore Math Academy workshop waitlist",
-      attachSheet: 1,
-      body: [
-        `Hi ${first},`,
-        "",
-        "You're on the waitlist for the next OutScore Math Academy SAT workshop — the first workshop runs 12 weeks to the May 1, 2027 SAT.",
-        "",
-        "What happens next:",
-        "• The waitlist hears first, by email, the moment enrollment opens. Joining the waitlist is free — no payment and no card, just your name and email.",
-        "• Every student can start with the free SAT assessment on the site — 22 questions built on the 59 concepts of the Math SAT section — to get their own full comprehensive concept analysis. Workshops then teach all 59 concepts, in order, to the whole group.",
-        "",
-        "Your free two-page concept summary is attached. Print it and keep it beside your teen's practice tests.",
-        "",
-        "Questions any time: just reply to this email, or write to outscoremath@gmail.com.",
-        "",
-        "— The OutScore Math Academy Team",
-        "OutScore Math Academy",
-      ].join("\n"),
-    },
-    {
-      kind: "owner_notification",
-      recipient: OWNER_EMAIL,
-      subject: `New workshop waitlist signup — ${name}`,
-      attachSheet: 0,
-      body: [
-        "A new signup just joined the workshop waitlist on the website.",
-        "",
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Phone: ${phone}`,
-        `Student's test date: ${testDate?.trim() ? testDate.trim() : "(not given)"}`,
-        "",
-        "Their confirmation email (with the free concepts sheet attached) was queued in the same batch.",
-      ].join("\n"),
-    },
-  ];
-}
-
 function sheetDraft(name: string, email: string): DeliveryDraft {
   const first = name.split(" ")[0] || name;
   return {
@@ -353,90 +309,6 @@ function sheetDraft(name: string, email: string): DeliveryDraft {
       "OutScore Math Academy",
     ].join("\n"),
   };
-}
-
-function membershipDrafts(name: string, email: string, phone: string, testDate?: string): DeliveryDraft[] {
-  const first = name.split(" ")[0] || name;
-  return [
-    {
-      kind: "membership_waitlist",
-      recipient: email,
-      subject: "You're on the SAT Math Academy membership waitlist",
-      attachSheet: 1,
-      body: [
-        `Hi ${first},`,
-        "",
-        "You're on the waitlist for SAT Math Academy — with four plan lengths to choose from when enrollment opens: $49/month as a subscription that renews monthly until you cancel, or prepay one-time (no subscription): 3 months for $99, 6 months for $199, or 1 year for $299. Every plan includes long-form video lectures and lessons that explain each Math SAT concept fully, one concept at a time, in depth — not quick tricks; a growing practice bank — questions written for the SAT across all 59 concepts, starting at 112 with new questions added every month, every one with a full step-by-step solution, not just an answer key; the complete comprehensive guide, covering every concept in depth with worked examples (not the free two-page summary — it goes into full detail on each concept); and unlimited email help — private email help for questions about any concept.",
-        "",
-        "What happens next:",
-        "• The membership waitlist hears first, by email, the moment membership enrollment opens. Joining the waitlist is free — no payment and no card, just your name and email.",
-        "• Meanwhile, everything on the site is free: start with the free SAT assessment — 22 questions built on the 59 concepts of the Math SAT section — for a full comprehensive concept analysis of exactly which concepts to focus on.",
-        "",
-        "Your free two-page concept summary is attached.",
-        "",
-        "— The OutScore Math Academy Team",
-        "OutScore Math Academy",
-      ].join("\n"),
-    },
-    {
-      kind: "owner_notification",
-      recipient: OWNER_EMAIL,
-      subject: `New SAT Math Academy membership waitlist signup — ${name}`,
-      attachSheet: 0,
-      body: [
-        "A new signup just joined the SAT Math Academy membership waitlist on the website.",
-        "",
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Phone: ${phone}`,
-        `Student's test date: ${testDate?.trim() ? testDate.trim() : "(not given)"}`,
-        "",
-        "Their confirmation email (with the free concepts sheet attached) was queued in the same batch.",
-      ].join("\n"),
-    },
-  ];
-}
-
-function schoolDrafts(name: string, email: string, phone: string, testDate?: string): DeliveryDraft[] {
-  const first = name.split(" ")[0] || name;
-  return [
-    {
-      kind: "school_waitlist",
-      recipient: email,
-      subject: "You're on the SAT Math Academy waitlist",
-      attachSheet: 1,
-      body: [
-        `Hi ${first},`,
-        "",
-        "You're on the waitlist for the SAT Math Academy — the Academy, where the SAT question bank, the lecture library by concept, and the workshop recordings all live behind one login, organized by concept.",
-        "",
-        "What happens next:",
-        "• The SAT Math Academy waitlist hears first, by email, the moment the Academy opens. Joining the waitlist is free — no payment and no card, just your name and email.",
-        "• Meanwhile, everything on the site is free: start with the free SAT assessment — 22 questions built on the 59 concepts of the Math SAT section — for a full comprehensive concept analysis of exactly which concepts to focus on.",
-        "",
-        "Your free two-page concept summary is attached.",
-        "",
-        "— The OutScore Math Academy Team",
-        "OutScore Math Academy",
-      ].join("\n"),
-    },
-    {
-      kind: "owner_notification",
-      recipient: OWNER_EMAIL,
-      subject: `New SAT Math Academy waitlist signup — ${name}`,
-      attachSheet: 0,
-      body: [
-        "A new signup just joined the SAT Math Academy waitlist on the website.",
-        "",
-        `Name: ${name}`,
-        `Email: ${email}`,
-        `Phone: ${phone}`,
-        `Student's test date: ${testDate?.trim() ? testDate.trim() : "(not given)"}`,
-        "",
-        "Their confirmation email (with the free concepts sheet attached) was queued in the same batch.",
-      ].join("\n"),
-    },
-  ];
 }
 
 function guideDraft(name: string, email: string): DeliveryDraft {
@@ -790,9 +662,9 @@ const progressResponse = z.object({
 
 export const Actions = {
   submitLead: defineAction({
-    description: "Stores an email capture: free sheet request, class waitlist signup, or guide interest.",
+    description: "Stores an email capture: free sheet request or guide interest.",
     request: z.object({
-      kind: z.enum(["sheet", "waitlist", "guide", "membership", "school","join"]),
+      kind: z.enum(["sheet", "guide", "join"]),
       name: z.string().trim().min(1).max(120),
       email: z.string().trim().email().max(200),
       phone: z.string().trim().min(1).max(40),
@@ -822,15 +694,9 @@ export const Actions = {
       const row = result[0];
       if (!row) throw new Error("submitLead: insert returned no rows");
       const drafts =
-        args.kind === "waitlist"
-          ? waitlistDrafts(args.name, args.email, args.phone, args.testDate)
-          : args.kind === "membership"
-            ? membershipDrafts(args.name, args.email, args.phone, args.testDate)
-            : args.kind === "school"
-              ? schoolDrafts(args.name, args.email, args.phone, args.testDate)
-              : args.kind === "sheet"
-                ? [sheetDraft(args.name, args.email)]
-                : [guideDraft(args.name, args.email)];
+        args.kind === "sheet"
+          ? [sheetDraft(args.name, args.email)]
+          : [guideDraft(args.name, args.email)];
       await queueAndDispatch(ctx, args.kind==="join"?[]:drafts);
       ctx.invalidateQueries();
       return { ok: true, id: row.id };
