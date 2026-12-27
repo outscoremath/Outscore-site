@@ -6,3 +6,5 @@
 - "Precision Math SAT Prep" → "Precision SAT Math Prep"
 
 Nothing else changed. This commit awaits the manual Render deploy of outscoremath-site (handled separately).
+
+**SUPERSEDED the same day (Dec 27, 2026, 1:31 PM EST):** Manar reversed the 1:29 PM ruling minutes later — she likes "Precision Math SAT Prep" for this line. The revert above (commit b719717) is undone; the hero is back to the naming sweep's "Precision Math SAT Prep" (as in commit 51cd10b). Final state: "Precision Math SAT Prep" everywhere, no exception. The full website state (all 71 sweep flips) still awaits the manual Render deploy.
