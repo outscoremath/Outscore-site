@@ -76,12 +76,12 @@
      homepage title/description; each view swaps in its own description
      alongside its document.title. Text is built only from the settled,
      on-page facts for that view — no free-period mention, no guarantees. */
-  var HOME_TITLE = "SAT Math Prep — OutScore Math Academy | Free SAT Math Assessment";
+  var HOME_TITLE = "Math SAT Prep — OutScore Math Academy | Free Math SAT Assessment";
   var META_DESCS = {
-    home: "Self-paced SAT math prep: 59 concepts on video, 2,000+ practice questions with step-by-step solutions, and a free SAT math assessment. Plans from $49/month.",
-    guide: "The Complete SAT Math PDF Guide — all 59 concepts explained step by step, 254 worked examples, 323 practice questions with step-by-step solutions. $37 one-time.",
-    join: "Join OutScore Math Academy — self-paced SAT math prep: 59 concepts on video, 2,000+ practice questions with step-by-step solutions. Plans from $49/month.",
-    desmos: "Learn SAT Math with Desmos, the calculator built into the test: every button from absolute zero, word problems as graphs, hardest questions step by step. $19 one-time."
+    home: "Self-paced Math SAT prep: 59 concepts on video, 2,000+ practice questions with step-by-step solutions, and a free Math SAT assessment. Plans from $49/month.",
+    guide: "The Complete Math SAT PDF Guide — all 59 concepts explained step by step, 254 worked examples, 323 practice questions with step-by-step solutions. $37 one-time.",
+    join: "Join OutScore Math Academy — self-paced Math SAT prep: 59 concepts on video, 2,000+ practice questions with step-by-step solutions. Plans from $49/month.",
+    desmos: "Learn Math SAT with Desmos, the calculator built into the test: every button from absolute zero, word problems as graphs, hardest questions step by step. $19 one-time."
   };
   function setMetaDesc(text) {
     var m = document.querySelector('meta[name="description"]');
@@ -94,7 +94,7 @@
     if (refund) refund.hidden = true;
     if (isGuide) {
       home.hidden = true; join.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; guide.hidden = false;
-      document.title = "The Complete SAT Math PDF Guide — OutScore Math Academy";
+      document.title = "The Complete Math SAT PDF Guide — OutScore Math Academy";
       setMetaDesc(META_DESCS.guide);
     } else if (isJoin) {
       home.hidden = true; guide.hidden = true; privacy.hidden = true; terms.hidden = true; desmos.hidden = true; join.hidden = false;
@@ -656,7 +656,7 @@
   }
 
   /* ---------------- cart ---------------- */
-  var GUIDE_ITEM = { packageKey: "guide", packageTitle: "The Complete SAT Math PDF Guide", priceLabel: "$37 one-time", priceCents: 3700 };
+  var GUIDE_ITEM = { packageKey: "guide", packageTitle: "The Complete Math SAT PDF Guide", priceLabel: "$37 one-time", priceCents: 3700 };
   function getGuestCart() {
     try { var v = localStorage.getItem("os-guest-cart"); return v ? JSON.parse(v) : []; } catch (e) { return []; }
   }
@@ -957,7 +957,7 @@
   function planSummary(sel) {
     if (sel.product === "academy") { var p = PLANS[sel.plan]; return "SAT Math Academy — " + esc(p.label) + " · " + fmtUSD(p.amount) + " every " + esc(p.every); }
     if ((sel.product === "guide" || sel.product === "desmos") && sel.upsell) { var u = upsellEntry(sel); return baseLabel(sel) + " + Academy " + esc(u.firstLabel) + " — " + fmtUSD(u.total) + " today"; }
-    if (sel.product === "guide") { return "The Complete SAT Math PDF Guide — $37 one-time"; }
+    if (sel.product === "guide") { return "The Complete Math SAT PDF Guide — $37 one-time"; }
     if (sel.product === "desmos") { return "Desmos Course — $19 one-time"; }
     return "";
   }
@@ -970,7 +970,7 @@
   function summaryHTML(sel) {
     if (!sel.summary) return "";
     var src = null, title = "";
-    if (sel.product === "guide") { src = $("#view-guide .inside-list"); title = "The Complete SAT Math PDF Guide \u2014 what you\u2019re getting"; }
+    if (sel.product === "guide") { src = $("#view-guide .inside-list"); title = "The Complete Math SAT PDF Guide \u2014 what you\u2019re getting"; }
     if (sel.product === "desmos") { src = $("#view-desmos .desmos-parts"); title = "Desmos Course \u2014 what you\u2019re getting"; }
     if (!src) return "";
     return '<div class="co-summary"><h3>' + title + '</h3>' + src.outerHTML + '</div>';
@@ -1034,7 +1034,7 @@
     }
     if (sel.product === "guide") {
       return "<strong>Before you pay, please read this.</strong><br>" +
-        "One-time payment of <strong>$37</strong> for The Complete SAT Math PDF Guide. This is <strong>not a subscription</strong> and it does not renew. " +
+        "One-time payment of <strong>$37</strong> for The Complete Math SAT PDF Guide. This is <strong>not a subscription</strong> and it does not renew. " +
         "The complete Guide PDF is emailed to you after checkout; it does not unlock the Academy. Payment is through secure Stripe Checkout (cards, PayPal, Apple Pay, Google Pay and Link).";
     }
     if (sel.product === "desmos") {
@@ -1311,7 +1311,7 @@
         (o.product === "guide" && o.scope !== "guide_plus_academy"
           ? '<p>Your complete Guide PDF is emailed to you at ' + esc(o.buyer_email) + ' — you do not need an Academy account for the Guide.</p>'
           : '<p>Academy access for this purchase is set by the owner in the Academy Instructor view, using your email (' + esc(o.buyer_email) + ') and the scope for this product (' + esc(o.scope) + ').</p>') +
-        '<p><strong>Don\'t forget — if you haven\'t taken the free SAT Math Assessment yet, <a href="https://outscoremath.com/#assessment">take it here</a>.</strong> Make sure you use the same email you used to sign up — your assessment results attach to your Academy account by email, so the emails must match.</p></div>';
+        '<p><strong>Don\'t forget — if you haven\'t taken the free Math SAT Assessment yet, <a href="https://outscoremath.com/#assessment">take it here</a>.</strong> Make sure you use the same email you used to sign up — your assessment results attach to your Academy account by email, so the emails must match.</p></div>';
       if (o.status === "trialing" || o.status === "active") {
         html += '<button type="button" class="btn-secondary" data-cancel="' + esc(o.id) + '" data-email="' + esc(o.buyer_email) + '">Cancel this subscription</button><div id="receipt-cancel-msg"></div>';
       }

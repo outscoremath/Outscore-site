@@ -170,7 +170,7 @@ function receiptFinePrint(row: any): string {
     }
   }
   if (row.product === "guide") {
-    return "Fine print: One-time payment of $37 for The Complete SAT Math PDF Guide. This is not a subscription and it does not renew. The complete Guide PDF is emailed to you after checkout; it is not delivered through the Academy. Payment is processed securely by Stripe.";
+    return "Fine print: One-time payment of $37 for The Complete Math SAT PDF Guide. This is not a subscription and it does not renew. The complete Guide PDF is emailed to you after checkout; it is not delivered through the Academy. Payment is processed securely by Stripe.";
   }
   if (row.product === "desmos" && row.scope === "desmos_plus_academy") {
     const up = DESMOS_UPSELL[row.plan || ""];
@@ -235,7 +235,7 @@ async function queueReceiptEmail(db: Db, row: any): Promise<void> {
     if (row.product === "desmos") {
       lines.push("Your Desmos Course is inside the Academy too - open the Desmos Series.");
     }
-    lines.push("", "Start with the free SAT Math assessment using this same email - it builds your Top Priorities, which your practice and every timed test then keep refining: " + ASSESSMENT_URL);
+    lines.push("", "Start with the free Math SAT assessment using this same email - it builds your Top Priorities, which your practice and every timed test then keep refining: " + ASSESSMENT_URL);
   }
   if (finePrint) lines.push("", finePrint);
   await db.insert(emailDeliveries).values({ kind: "receipt", recipient: email, subject: "Your OutScore Math receipt - " + (row.productLabel || "SAT Math Academy"), body: lines.join("\n"), attachSheet: 0, attachGuide: 0, status: "queued", error: null, createdAt: Date.now(), sentAt: null });
@@ -255,11 +255,11 @@ async function queueGuideDeliveryEmail(db: Db, email: string): Promise<void> {
   const lines = [
     "Here's your full guide.",
     "",
-    "The Complete SAT Math Concepts & Formulas Guide is attached to this email as a PDF - it is yours to keep. Inside: all 59 concepts explained plainly, one at a time, with 254 worked examples and 323 practice questions, each with workspace under it and a full step-by-step answer key. Download it to a phone for on-the-go study, or print it - it is the whole SAT math course in one PDF.",
+    "The Complete Math SAT Concepts & Formulas Guide is attached to this email as a PDF - it is yours to keep. Inside: all 59 concepts explained plainly, one at a time, with 254 worked examples and 323 practice questions, each with workspace under it and a full step-by-step answer key. Download it to a phone for on-the-go study, or print it - it is the whole Math SAT course in one PDF.",
     "",
     "You can also find the Guide inside the Academy, should you wish to access our Academy - but you do not need an Academy account for the Guide; this PDF is the complete Guide.",
     "",
-    "One recommendation: start with the free SAT Math assessment - it names exactly which concepts to work on first: " + ASSESSMENT_URL,
+    "One recommendation: start with the free Math SAT assessment - it names exactly which concepts to work on first: " + ASSESSMENT_URL,
     "",
     "The OutScore Math Academy Team",
   ];
@@ -392,13 +392,13 @@ export const createCheckoutSession = defineAction({
       params.set("line_items[0][quantity]", "1");
     } else if (args.product === "guide" && !args.upsell) {
       scope = "guide_only";
-      productLabel = "The Complete SAT Math PDF Guide";
+      productLabel = "The Complete Math SAT PDF Guide";
       amountCents = GUIDE_AMOUNT;
       amountToday = GUIDE_AMOUNT;
       status = "paid";
       params.set("line_items[0][price_data][currency]", "usd");
       params.set("line_items[0][price_data][unit_amount]", String(GUIDE_AMOUNT));
-      params.set("line_items[0][price_data][product_data][name]", "The Complete SAT Math PDF Guide");
+      params.set("line_items[0][price_data][product_data][name]", "The Complete Math SAT PDF Guide");
       params.set("line_items[0][quantity]", "1");
     } else if (args.product === "desmos" && !args.upsell) {
       scope = "desmos_only";
@@ -448,7 +448,7 @@ export const createCheckoutSession = defineAction({
       planKey = up.plan;
       mode = "subscription";
       scope = "guide_plus_academy";
-      productLabel = "The Complete SAT Math PDF Guide + SAT Math Academy \u2014 " + plan.label;
+      productLabel = "The Complete Math SAT PDF Guide + SAT Math Academy \u2014 " + plan.label;
       amountCents = up.total;
       amountToday = up.total;
       // trialEnd here stores the end of the first Academy period, which the
@@ -462,7 +462,7 @@ export const createCheckoutSession = defineAction({
       // whose first recurring charge lands after that paid first period.
       params.set("line_items[0][price_data][currency]", "usd");
       params.set("line_items[0][price_data][unit_amount]", String(GUIDE_AMOUNT));
-      params.set("line_items[0][price_data][product_data][name]", "The Complete SAT Math PDF Guide");
+      params.set("line_items[0][price_data][product_data][name]", "The Complete Math SAT PDF Guide");
       params.set("line_items[0][quantity]", "1");
       params.set("line_items[1][price_data][currency]", "usd");
       params.set("line_items[1][price_data][unit_amount]", String(up.extra));
@@ -565,7 +565,7 @@ async function recordOrderFromSession(db: Db, session: any): Promise<any> {
   } else if (product === "guide" && !meta.upsell) {
     amountCents = GUIDE_AMOUNT;
     scope = "guide_only";
-    productLabel = "The Complete SAT Math PDF Guide";
+    productLabel = "The Complete Math SAT PDF Guide";
     status = "paid";
   } else if (product === "desmos" && !meta.upsell) {
     amountCents = DESMOS_AMOUNT;
@@ -586,7 +586,7 @@ async function recordOrderFromSession(db: Db, session: any): Promise<any> {
     const plan = ACADEMY_PLANS[up.plan];
     amountCents = up.total;
     scope = "guide_plus_academy";
-    productLabel = "The Complete SAT Math PDF Guide + SAT Math Academy \u2014 " + plan.label;
+    productLabel = "The Complete Math SAT PDF Guide + SAT Math Academy \u2014 " + plan.label;
     trialEnd = now + up.firstPeriodDays * 24 * 60 * 60 * 1000;
     nextRenewal = addMonths(new Date(trialEnd), plan.months).getTime();
     status = "active";

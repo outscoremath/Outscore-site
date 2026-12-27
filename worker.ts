@@ -32,7 +32,7 @@ import { buildEmailHtml, CUSTOMER_FACING_KINDS, LOGO_CID } from "./server-src/ac
 const INTERVAL_MS = Number(process.env.WORKER_INTERVAL_MS ?? 15000);
 const SHEET_PDF = process.env.SHEET_PDF_PATH ?? join(import.meta.dir, "assets", "sheet.pdf");
 const GUIDE_PDF = process.env.GUIDE_PDF_PATH ?? join(import.meta.dir, "assets", "guide.pdf");
-const GUIDE_FILENAME = "The Complete SAT Math Concepts & Formulas Guide.pdf";
+const GUIDE_FILENAME = "The Complete Math SAT Concepts & Formulas Guide.pdf";
 const LOGO_FILE = process.env.EMAIL_LOGO_PATH ?? join(import.meta.dir, "assets", "outscore-logo.png");
 const FROM = process.env.GMAIL_FROM ?? "outscoremath@gmail.com";
 
