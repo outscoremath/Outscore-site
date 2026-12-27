@@ -401,7 +401,9 @@ h1,h2,h3{font-family:var(--font-display)}
 .join-picker .join-plan-row.selected{background:#fdf6ec}
 .join-picker .join-plan-row.selected .jpr-circle{border-color:var(--gold)}
 .join-picker .join-plan-row.selected .jpr-circle::after{content:"";position:absolute;left:4px;top:4px;width:10px;height:10px;border-radius:999px;background:var(--gold)}
-.join-picker .jpr-text{font-size:16px}
+.join-picker .jpr-text{display:flex;flex-direction:column;gap:2px}
+.join-picker .jpr-main{font-size:16px;font-weight:600}
+.join-picker .jpr-sub{font-size:13px;font-weight:400;color:#5a6478}
 .cancel-note{font-size:14px;color:#5a6478;line-height:1.55;margin:14px 0}
 .jc-payment-box{border:1px solid #d8dee9;border-radius:10px;padding:12px;margin:10px 0;background:#fff}
 .jc-payment-placeholder{font-size:14px;color:#5a6478;margin:0;line-height:1.55}

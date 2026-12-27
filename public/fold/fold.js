@@ -387,12 +387,19 @@
   }
 
   /* ---------------- join page ---------------- */
+  /* Plan-row format (owner ruling Dec 27, 2026, 12:37 AM): premium
+     pattern — the period is stated ONCE, in the plan name; the bold
+     first line is name + total price; a small muted second line (sub)
+     carries the per-month equivalent and the savings vs monthly.
+     Renewal terms live only in the "You pay $X today…" sentence under
+     the Pay button. Supersedes the Dec 26 "every" wording on these
+     rows, which repeated the period twice per line. */
   var JOIN_PLANS = [
-    { key: "monthly", label: "Monthly", price: "$49", per: "per month", detail: "$49 every month" },
-    { key: "quarterly", label: "Every 3 months", price: "$119", per: "every 3 months", detail: "$119 every 3 months" },
-    { key: "semiannual", label: "Every 6 months", price: "$199", per: "every 6 months", detail: "$199 every 6 months" },
+    { key: "monthly", label: "Monthly", price: "$49", sub: "per month", detail: "$49 every month" },
+    { key: "quarterly", label: "Every 3 months", price: "$119", sub: "≈ $40/month · Save 19%", detail: "$119 every 3 months" },
+    { key: "semiannual", label: "Every 6 months", price: "$199", sub: "≈ $33/month · Save 32%", detail: "$199 every 6 months" },
     /* Annual plan hidden Dec 20, 2026 (owner ruling) — kept defined, not offered; may return at ~1,000 members. Do not delete. */
-    { key: "annual", label: "1 year", price: "$199", per: "per year", detail: "$199 for 1 year", hidden: true }
+    { key: "annual", label: "1 year", price: "$199", sub: "per year", detail: "$199 for 1 year", hidden: true }
   ];
   var joinCaptured = null;
   function wireJoin() {
@@ -437,7 +444,7 @@
       var row = document.createElement("label");
       row.className = "join-plan-row";
       row.setAttribute("data-plan", p.key);
-      row.innerHTML = '<input type="radio" name="join-plan" value="' + esc(p.key) + '" /><span class="jpr-circle" aria-hidden="true"></span><span class="jpr-text">' + esc(p.label) + ' — ' + esc(p.price) + ' ' + esc(p.per) + '</span>';
+      row.innerHTML = '<input type="radio" name="join-plan" value="' + esc(p.key) + '" /><span class="jpr-circle" aria-hidden="true"></span><span class="jpr-text"><span class="jpr-main">' + esc(p.label) + ' — ' + esc(p.price) + '</span><span class="jpr-sub">' + esc(p.sub) + '</span></span>';
       row.addEventListener("click", function () { selectPlan(p.key); });
       row.querySelector("input[type='radio']").addEventListener("change", function () { selectPlan(p.key); });
       picker.appendChild(row);
