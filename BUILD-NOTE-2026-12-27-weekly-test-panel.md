@@ -1,0 +1,3 @@
+# Weekly test panel wording — Dec 27, 2026
+
+Owner ruling (voice call, Dec 27, 2026, ~5:40 PM EST): the homepage weekly-test panel claimed the test is "built brand-new every time — never a recycled test," which reads as a fresh test built per student. Tests are a fixed set (Tests 1–5 built, one new test added weekly). Removed the false clause in both places it appeared (What's-included stack panel and the /join checklist duplicate). Headline "A brand-new timed SAT-style test drops every Sunday" kept — a new test does drop weekly. Also swept the Academy codebase for the same claim: not present there.
