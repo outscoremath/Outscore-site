@@ -235,6 +235,17 @@
     if (score >= 8) return "Real gaps in the core concepts.";
     return "Start with the foundations.";
   }
+  // Score presentation (owner ruling, Dec 27, 2026 — audit Q6): results show
+  // ONLY a score out of 800 with a predicted range — never the raw count.
+  // Mirrors scaledEstimate/predictedRange in server-src/actions.ts exactly;
+  // presentation only, the raw score itself is unchanged.
+  function scaledEstimate(raw) {
+    return Math.min(800, Math.max(200, Math.round((200 + (raw / 22) * 600) / 10) * 10));
+  }
+  function predictedRange(raw) {
+    var s = scaledEstimate(raw);
+    return [Math.max(200, s - 40), Math.min(800, s + 40)];
+  }
   function bandDetail(score) {
     if (score >= 17) return "These questions were built at the hard end — if the traps mostly didn't catch them, what's left is polish, speed, and the harder concepts further down the list of 59.";
     if (score >= 13) return "A small number of specific concepts are costing questions. They're listed below, and every one is fixable.";
@@ -323,7 +334,8 @@
     $("#assess-runner").hidden = true;
     var box = $("#assess-results");
     var html = '<p class="r-eyebrow">Your full comprehensive concept analysis</p>';
-    html += '<h3 class="r-score">' + E.score + ' out of 22 — ' + esc(bandLabel(E.score)) + '</h3>';
+    html += '<h3 class="r-score">Estimated score: ' + scaledEstimate(E.score) + ' out of 800 — ' + esc(bandLabel(E.score)) + '</h3>';
+    html += '<p>Your predicted score range: ' + predictedRange(E.score)[0] + '–' + predictedRange(E.score)[1] + ' on the Math SAT, estimated from how these hard questions went.</p>';
     html += '<p>' + esc(A.name ? A.name + ", your" : "Your") + ' complete analysis — covering all 59 concepts — is on its way to ' + esc(A.email || "your inbox") + ', together with your predicted score range and the free two-page concept summary — every formula that matters, like a cheat sheet to study beside.</p>';
     html += '<p>' + esc(bandDetail(E.score)) + '</p>';
     if (E.fixList.length === 0) {

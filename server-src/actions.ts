@@ -200,6 +200,21 @@ const CONCEPT_NAMES: Record<number, string> = {
 /* Score bands for the 20-question assessment — the instrument files'
    plain-language readiness bands, rescaled to 20 questions. Never a
    predicted SAT score. */
+/* Score presentation (owner ruling, Dec 27, 2026 — audit Q6): results are
+   presented ONLY as a score out of 800 with a predicted range — never as
+   the raw "X out of 22" count. The stored/submitted score stays the raw
+   count of correct answers (0–22); the estimate below is presentation
+   only and does not change any scoring. Linear estimate across the SAT
+   Math 200–800 scale, rounded to the nearest 10; the predicted range is
+   the estimate ±40, clamped to the scale. */
+function scaledEstimate(raw: number): number {
+  return Math.min(800, Math.max(200, Math.round((200 + (raw / 22) * 600) / 10) * 10));
+}
+function predictedRange(raw: number): [number, number] {
+  const s = scaledEstimate(raw);
+  return [Math.max(200, s - 40), Math.min(800, s + 40)];
+}
+
 function band(score: number): string {
   if (score >= 17) return "The foundations are solid.";
   if (score >= 13) return "Close — with named gaps.";
@@ -460,16 +475,16 @@ function conceptList(nums: number[]): string {
 }
 
 function comparisonLines(score: number, comparison: ProgressComparison): string[] {
-  const delta = score - comparison.prevScore;
+  const delta = scaledEstimate(score) - scaledEstimate(comparison.prevScore);
   const deltaText =
     delta > 0
-      ? `up ${delta} from last time`
+      ? `up ${delta} points from last time`
       : delta < 0
-        ? `down ${-delta} from last time`
-        : "the same score as last time";
+        ? `down ${-delta} points from last time`
+        : "the same estimated score as last time";
   return [
     "Your progress report — this time vs. last time:",
-    `Last time: ${comparison.prevScore} out of 22. This time: ${score} out of 22 — ${deltaText}.`,
+    `Last time: an estimated ${scaledEstimate(comparison.prevScore)} out of 800. This time: an estimated ${scaledEstimate(score)} out of 800 — ${deltaText}.`,
     comparison.fixed.length > 0
       ? `Concepts fixed since last time: ${conceptList(comparison.fixed)}.`
       : "Concepts fixed since last time: none of the concepts flagged last time came back solid yet — they are still on the fix list below, in the order to work them.",
@@ -497,7 +512,7 @@ function recommendationLines(first: string, score: number, testDate?: string): s
       "Our recommendation: the One Year of Live Workshops.",
       `With the SAT about a year away (${testDate}), there is time to build every concept properly. The One Year package covers every workshop we run in those 12 months — ${first} can join each one, even repeat one — and it includes the SAT Math Academy and the full guide.${
         score < 13
-          ? ` Starting from ${score} out of 22, that runway is exactly what turns the named gaps above into mastered concepts.`
+          ? ` Starting from an estimated ${scaledEstimate(score)} out of 800, that runway is exactly what turns the named gaps above into mastered concepts.`
           : ""
       }`,
       "",
@@ -562,11 +577,11 @@ function assessmentDrafts(
       body: [
         `Hi ${first},`,
         "",
-        `Your free SAT assessment result: ${score} out of 22 — “${band(score)}”`,
+        `Your free SAT assessment result: an estimated ${scaledEstimate(score)} out of 800 — predicted range ${predictedRange(score)[0]}–${predictedRange(score)[1]} — “${band(score)}”`,
         bandDetail(score),
         "",
         ...(extras?.comparison ? comparisonLines(score, extras.comparison) : []),
-        "This is your full comprehensive concept analysis — one complete analysis covering all 59 concepts: which concepts are solid, and exactly which concepts to focus on, in the order to fix them. We don't predict a score; we name the exact concepts and topics costing points, in order, so study time goes only to what's actually needed — no wasted time.",
+        "This is your full comprehensive concept analysis — one complete analysis covering all 59 concepts: which concepts are solid, and exactly which concepts to focus on, in the order to fix them. The estimated score and range above come from how these hard questions went; the analysis names the exact concepts and topics costing points, in order, so study time goes only to what's actually needed — no wasted time.",
         "",
         "Concepts to focus on — in fix order:",
         ...focusLines,
@@ -588,7 +603,7 @@ function assessmentDrafts(
     {
       kind: "owner_notification",
       recipient: OWNER_EMAIL,
-      subject: `New assessment completed — ${name} scored ${score}/22`,
+      subject: `New assessment completed — ${name} scored an estimated ${scaledEstimate(score)}/800`,
       attachSheet: 0,
       body: [
         "A new free SAT assessment was just completed on the website.",
@@ -597,7 +612,7 @@ function assessmentDrafts(
         `Email: ${email}`,
         `Phone: ${extras?.phone?.trim() ? extras.phone.trim() : "(not given)"}`,
         `Student's test date: ${extras?.testDate?.trim() ? extras.testDate.trim() : "(not given)"}`,
-        `Score: ${score} out of 22`,
+        `Estimated score: ${scaledEstimate(score)} out of 800 (predicted range ${predictedRange(score)[0]}–${predictedRange(score)[1]}); raw: ${score} of 22 correct`,
         `Concepts to focus on: ${fixList.length === 0 ? "none" : fixList.map((e) => `${e.concept} (${CONCEPT_NAMES[e.concept] ?? "?"})${e.kind === "check" ? " [check]" : ""}`).join("; ")}`,
         "",
         "Their full comprehensive concept analysis email (with the free concepts sheet attached) was queued in the same batch.",
