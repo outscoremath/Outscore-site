@@ -442,7 +442,17 @@
       row.querySelector("input[type='radio']").addEventListener("change", function () { selectPlan(p.key); });
       picker.appendChild(row);
     });
-    selectPlan("semiannual");
+    /* Dec 26, 2026 (owner ruling, late night): the Academy join view's
+       Checkout buttons land here with ?plan=<key> (monthly / quarterly /
+       semiannual) so the plan the visitor picked in the Academy is the
+       plan selected here. No or invalid param keeps the standing
+       default: semiannual (Every 6 months, $199) pre-selected. */
+    var initialPlan = "semiannual";
+    try {
+      var planParam = new URLSearchParams(window.location.search).get("plan");
+      JOIN_PLANS.forEach(function (p) { if (!p.hidden && p.key === planParam) initialPlan = p.key; });
+    } catch (e) { /* keep the default */ }
+    selectPlan(initialPlan);
     pc.appendChild(picker);
     /* Inline checkout (owner rulings Dec 20, 2026, ~11:10-11:11 AM): NO
        popup and NO "Join the Academy" button on /join. The checkout form
