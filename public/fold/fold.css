@@ -73,9 +73,9 @@ h1,h2,h3{font-family:var(--font-display)}
 .icon-btn:hover{color:#fff;background:rgba(255,255,255,.1)}
 .icon-btn .badge{position:absolute;top:0;right:0;background:var(--gold-bright);color:#1b2a4a;font-size:11px;font-weight:800;min-width:18px;height:18px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .icon-btn .signed-dot{position:absolute;bottom:2px;right:2px;width:10px;height:10px;border-radius:999px;background:var(--green);border:2px solid var(--navy)}
-/* Cart button icon: shopping bag on desktop only (owner ruling Dec 30, 2026); below 1024px the bag is hidden and the cart renders exactly as before */
-#cart-btn .icon-bag{display:none}
-@media(min-width:1024px){#cart-btn .icon-bag{display:block}#cart-btn .icon-cart{display:none}}
+/* Cart button icon: shopping bag at every width (owner rulings Dec 30, 2026: bag on desktop first, then extended to phone the same night); the cart SVG stays in the markup but is never displayed */
+#cart-btn .icon-bag{display:block}
+#cart-btn .icon-cart{display:none}
 
 /* ---------- hero ---------- */
 .hero{padding-top:40px;padding-bottom:8px} /* top/bottom only — side padding comes from .wrap (20px phone / 32px / 48px); the old shorthand zeroed the sides (fix Dec 19, 2026) */
