@@ -252,12 +252,6 @@ h1,h2,h3{font-family:var(--font-display)}
 .free-card{max-width:860px;border:1px solid var(--border);border-radius:16px;padding:22px;background:var(--surface)}
 .free-card .fc-title{font-size:21px;font-weight:800;margin:6px 0 0}
 .free-card .fc-body{color:var(--dim);line-height:1.6;margin:8px 0 0}
-.social-block{margin-top:22px}
-.social-block .s-title{font-weight:800;font-size:17px;margin:0}
-.social-block p{color:var(--dim);margin:6px 0 0}
-.social-links{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:15.5px}
-.social-links a{font-weight:600;text-decoration:none}
-.social-links a:hover{text-decoration:underline}
 .parents-sec{padding:48px 0 0}
 .hub-grid{display:grid;gap:12px;margin-top:20px}
 @media(min-width:768px){.hub-grid{grid-template-columns:1fr 1fr}}

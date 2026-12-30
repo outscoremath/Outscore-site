@@ -111,6 +111,29 @@ with SPA fallback and checks 1280px + 390px. Screenshots in render-tools/:
 - Checkout modal (academy/monthly via the resume path): summary reads
   "SAT Math Academy — Kick Start · $49 every month".
 
+## Follow-up fix — Dec 30, 2026, ~1:38 AM EST (same night)
+
+Owner, looking at the live claim form: the "Free videos, every day"
+social block sitting directly under the claim form (below the "Send me
+the free summary" button) does not belong there — social links live only
+at the bottom, in the footer "Follow us" row. REMOVED the whole
+`.social-block` from `.free-card` in `public/index.html` (heading, the
+"Follow us on social media…" line, and the three "Platform — @handle"
+links), plus its now-dead CSS rules (`.social-block`, `.social-links`)
+in `public/fold/fold.css`. The footer Follow-us row and all footer
+links are untouched. A repo-wide grep confirms this was the ONLY
+instance of the block — no other copy exists on the page.
+
+Verified with `render-tools/verify-remove-social-block-dec30.js`
+(1280px + 390px): `.social-block` absent, "Free videos, every day" text
+absent page-wide, claim form intact (button "Send me the free summary"),
+card now ends cleanly at the button/download box with normal padding —
+no gap. Footer Follow-us row still renders (4 items: Instagram,
+YouTube, TikTok, email, exact hrefs). Screenshots:
+`render-tools/remove-social-block-{claim,footer}-{1280,390}-dec30.png`.
+Rides along in the same pending manual Render deploy as the batch
+above.
+
 ## Deploy status
 
 Committed and pushed (see git log). NOT live until the owner does the
