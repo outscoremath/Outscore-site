@@ -30,6 +30,13 @@
 [hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;font-family:var(--font-body);color:var(--ink);background:var(--surface);padding-bottom:76px}
+/* No text caret in page text (owner ruling Dec 30, 2026 ~2:59 AM): with
+   caret browsing on (F7), the browser drew a blinking text cursor in
+   ordinary page text — e.g. in front of "OutScore Math Academy" in the
+   footer after clicking Find Us. Visitors are not typing in page text,
+   so hide the caret there; real form fields keep a visible caret. */
+body{caret-color:transparent}
+input,textarea,select{caret-color:auto}
 img{max-width:100%}
 a{color:var(--navy)}
 .wrap{max-width:1600px;margin:0 auto;padding-left:20px;padding-right:20px}
