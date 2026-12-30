@@ -39,3 +39,40 @@ Committed and pushed (see git log). NOT deployed: the website's Render
 deploy is manual — the owner presses Manual Deploy → "Deploy latest
 commit" on service `outscoremath-site` (srv-dcdf6i8n74is738urrl0)
 herself. Status: pushed, awaiting her deploy.
+
+## Addendum — hero pills on the phone hero too (Dec 30, 2026, ~2:22 AM EST)
+
+Second ruling from the same call: the homepage hero pills — "Try
+Practice Questions" (gold, → https://outscore-academy.onrender.com) and
+"Shop Now" (→ #products) — added DESKTOP-ONLY in the homepage batch
+(commit 43ab414), belong on the PHONE hero too, under the hero text,
+same words, same destinations, same styling.
+
+- `public/fold/fold.css` — the `.hero-pills` / `.hero-pill` rules were
+  restructured: the pills now render at every width. Below 640px they
+  are slightly tightened (font 14.5px, padding 10px 16px, min-height
+  44px, gap 10px, margin-top 22px) so the pair fits SIDE BY SIDE in the
+  phone hero — that is the layout chosen (probe at 390px: both pills on
+  one row, y equal; combined width 312px of the 350px content column).
+  From 640px up they carry the original sizing (15.5px, 11px 22px,
+  min-height 46px, gap 12px, margin-top 26px), so the desktop hero's
+  computed styles are identical to the homepage-batch build.
+- `public/index.html` — only the HTML comment above `.hero-pills` was
+  updated to record the new ruling; the pill markup, texts, and hrefs
+  are untouched.
+- Scope guard held: ONLY these two pills were added to the phone hero;
+  nothing else about the phone homepage changed.
+
+Verification (`render-tools/verify-hero-pills-phone-dec30.js`, local
+build; screenshots `render-tools/hero-pills-phone-pass-{phone-390,desktop-1280}-dec30.png`):
+
+- 390px: `.hero-pills` display flex; both pills visible under the hero
+  text with correct texts and hrefs, side by side on one row; screenshot
+  visually confirms a clean hero (headline, sub, paragraphs, pills,
+  concept card below unbroken).
+- 1280px: both pills visible at the original desktop size (46px tall),
+  same texts/hrefs; header bag and hero layout unchanged.
+
+Deploy status for this addendum: committed and pushed with the bag
+change's follow-up commit (see git log). Still NOT deployed — awaiting
+the owner's manual Render deploy.
