@@ -414,11 +414,14 @@
      "Best value" rides on Locked In only. Prices unchanged.
      Update (owner ruling Dec 30, 2026, ~4:58 AM): a fourth plan joins —
      All In, $299 every 12 months (≈ $25/month · Save 49%) — and
-     "Best value" moves to All In, the cheapest per month. */
+     "Best value" moves to All In, the cheapest per month.
+     Badge split (owner ruling Dec 30, 2026, ~5:04 AM): Locked In — the
+     pre-selected default — carries "Recommended"; All In keeps
+     "Best value". One badge each, two different true claims. */
   var JOIN_PLANS = [
     { key: "monthly", label: "Kick Start", price: "$49", sub: "Monthly", detail: "$49 every month" },
     { key: "quarterly", label: "Momentum", price: "$119", sub: "Every 3 months · ≈ $40/month · Save 19%", detail: "$119 every 3 months" },
-    { key: "semiannual", label: "Locked In", price: "$199", sub: "Every 6 months · ≈ $33/month · Save 32%", detail: "$199 every 6 months" },
+    { key: "semiannual", label: "Locked In", price: "$199", sub: "Every 6 months · ≈ $33/month · Save 32%", detail: "$199 every 6 months", badge: "Recommended" },
     /* Annual plan: hidden Dec 20, 2026 (owner ruling) at $199; UNHIDDEN and repriced Dec 30, 2026 (owner ruling, ~4:58 AM) as "All In" — $299 every 12 months, offered publicly like the others. */
     { key: "annual", label: "All In", price: "$299", sub: "Every 12 months · ≈ $25/month · Save 49%", detail: "$299 every 12 months", badge: "Best value" }
   ];

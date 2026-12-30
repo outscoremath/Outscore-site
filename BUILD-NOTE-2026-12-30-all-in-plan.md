@@ -16,6 +16,14 @@ Owner ruling (Dec 30, 2026, ~4:58 AM, after the pricing discussion): "Let's roll
 
 Upgrade-page plan cards + trial-claim Step 2 picker get the same fourth plan and badge move; handled and verified in the academy repo with its own build note (BUILD-NOTE-2026-12-30-all-in-plan.md there).
 
+## Deploy + live verification (Dec 30, 2026, ~5:00 AM)
+
+Manual deploy dep-dcqdc3g8v5cc738s1nj0 of ecc67a2, live 05:00:28 EST (auto-deploy again did not fire on the push). Verified live: /join picker shows four rows — Kick Start $49 · Momentum $119 · Locked In $199 · All In $299 ("Every 12 months · ≈ $25/month · Save 49%") — BEST VALUE badge on All In only; Locked In pre-selected ("You pay $199 today. It renews automatically every 6 months at $199"); selecting All In gives "You pay $299 today. It renews automatically every 12 months at $299 until you cancel." Terms page carries "or $299 every twelve months." Note: the homepage has no Academy checkout modal (Join buttons route to /join; the only homepage modal is the Guide's) — the /join inline checkout is the Academy checkout surface, and it resolves All In correctly.
+
+## Addendum — badge split (owner ruling Dec 30, 2026, ~5:04 AM)
+
+Locked In carries a **"Recommended"** badge (it is the pre-selected default — the badge explains why it's picked); All In keeps **"Best value"** (cheapest per month). One badge each, two different true claims. Applied to the /join picker here and sent to the Academy-side change (upgrade cards + trial picker) in the same pass.
+
 ## Still owed (unchanged by this note)
 
 - Stripe products do not exist yet; at the Stripe sitting, create FOUR products: Kick Start · Momentum · Locked In · All In.
