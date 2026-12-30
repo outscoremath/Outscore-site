@@ -76,3 +76,32 @@ build; screenshots `render-tools/hero-pills-phone-pass-{phone-390,desktop-1280}-
 Deploy status for this addendum: committed and pushed with the bag
 change's follow-up commit (see git log). Still NOT deployed — awaiting
 the owner's manual Render deploy.
+
+---
+
+## Addendum — "Try Practice Questions" pill is now a deep link (Dec 30, 2026, owner ruling ~2:24 AM)
+
+From the owner's own click test: the pill used to land on the Academy
+front page. It now links DIRECTLY to Concept One's practice questions:
+
+- `public/index.html` — the "Try Practice Questions" hero pill href is
+  now `https://outscore-academy.onrender.com/?start=practice`. The
+  Academy honors `?start=practice` by opening Concept One's practice at
+  the top of its Guided practice section (Academy commits 860a305 +
+  de7f676; see the Academy repo's
+  BUILD-NOTE-2026-12-30-practice-deep-link.md). Pill text, styling, and
+  placement unchanged; renders at every width (see the hero-pills
+  addendum above), so the deep link applies on phone and desktop.
+- Scope guard: ONLY this pill's href changed. "Shop Now" still goes to
+  `#products`, and the tour pill below ("Still not sure? Tour the
+  Academy for free.") keeps the plain Academy URL.
+
+Verification (`render-tools/verify-practice-deep-link-dec30.js`, local
+build of `public/`; screenshots
+`render-tools/practice-deep-link-{phone-390,desktop-1280}-dec30.png`):
+PILL_HREF_OK / SHOP_NOW_OK / TOUR_PILL_UNCHANGED_OK — all PASS at both
+widths.
+
+Deploy status: committed and pushed (see git log). NOT deployed —
+awaiting the owner's manual Render deploy. The Academy half of this fix
+is already live (auto-deploy).
