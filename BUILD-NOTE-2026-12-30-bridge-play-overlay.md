@@ -53,7 +53,16 @@ control bar is unchanged at the bottom.
 
 ## Deploy
 
-Pushed to origin main; the site's auto-deploy is ON (switched on earlier
-tonight), so the push self-deploys. Live verification: curled
-https://outscoremath.com/ after the deploy window — see the commit message /
-job report for the live marker result.
+Commit **9f8bdf0**, pushed to origin main (a parallel job's commit 10137ae
+landed on top minutes later; 9f8bdf0 is its ancestor). Auto-deploy is ON
+for this site; the deploy took several minutes to land tonight, then
+shipped 775d104 + 9f8bdf0 + 10137ae together. Live verification followed:
+
+- Curl of https://outscoremath.com/ — `bridge-play` present, the old card
+  title gone, `wireBridgePlay` present in the live fold.js.
+- Full behavioral run of verify-bridge-play-overlay-dec30.js against the
+  LIVE site (via the 127.0.0.1:8899 relay proxy): ALL 7 markers PASS at
+  both 1280 and 390 — centered dx=0/dy=0, 56×56, gold/navy colors, visible
+  on load, click plays (currentTime ≈2.1s), overlay hides while playing,
+  returns on pause. The screenshots listed above were re-captured from the
+  live run (same filenames).
