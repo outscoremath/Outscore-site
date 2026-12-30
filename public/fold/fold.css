@@ -137,8 +137,6 @@ h1,h2,h3{font-family:var(--font-display)}
 .price-card .pc-selfpaced{font-size:14px;color:var(--dim);margin:4px 0 0}
 .price-card .pc-starting{font-size:14px;color:var(--dim);margin:14px 0 0}
 .price-card .pc-price{font-family:var(--font-display);font-size:56px;font-weight:800;color:var(--navy);line-height:1;margin:2px 0 0}
-.price-card .pc-monthly{font-size:15px;color:var(--dim);margin:2px 0 0}
-.price-card .pc-plans{font-size:15px;font-weight:600;margin:16px 0 0;line-height:1.5}
 .price-card .pc-join{display:block;margin:18px auto 0;background:var(--gold);color:#fff;font-weight:800;font-size:18px;padding:15px 22px;border-radius:12px;text-decoration:none;min-height:52px}
 .price-card .pc-join:hover{filter:brightness(1.07)}
 .stack{max-width:860px;margin:22px auto 0;display:flex;flex-direction:column;gap:10px}
