@@ -406,10 +406,16 @@
      Renewal terms live only in the "You pay $X today…" sentence under
      the Pay button. Supersedes the Dec 26 "every" wording on these
      rows, which repeated the period twice per line. */
+  /* Naming pass (owner ruling Dec 30, 2026): the plans carry names —
+     Kick Start / Momentum / Locked In — shown name-first with the plan
+     length underneath (UWorld style). The old "per month" subline under
+     the monthly plan is gone (it only repeated the period); Momentum and
+     Locked In keep their ≈$/month · Save lines after the length.
+     "Best value" rides on Locked In only. Prices unchanged. */
   var JOIN_PLANS = [
-    { key: "monthly", label: "Monthly", price: "$49", sub: "per month", detail: "$49 every month" },
-    { key: "quarterly", label: "Every 3 months", price: "$119", sub: "≈ $40/month · Save 19%", detail: "$119 every 3 months" },
-    { key: "semiannual", label: "Every 6 months", price: "$199", sub: "≈ $33/month · Save 32%", detail: "$199 every 6 months" },
+    { key: "monthly", label: "Kick Start", price: "$49", sub: "Monthly", detail: "$49 every month" },
+    { key: "quarterly", label: "Momentum", price: "$119", sub: "Every 3 months · ≈ $40/month · Save 19%", detail: "$119 every 3 months" },
+    { key: "semiannual", label: "Locked In", price: "$199", sub: "Every 6 months · ≈ $33/month · Save 32%", detail: "$199 every 6 months", badge: "Best value" },
     /* Annual plan hidden Dec 20, 2026 (owner ruling) — kept defined, not offered; may return at ~1,000 members. Do not delete. */
     { key: "annual", label: "1 year", price: "$199", sub: "per year", detail: "$199 for 1 year", hidden: true }
   ];
@@ -422,7 +428,7 @@
        radio rows replaces the three separate plan cards — she rejected a
        "Join the Academy" button under every plan ("you can't say join the
        academy, join the academy, join the academy"). Tap a row to pick
-       that plan; Every 6 months ($199) starts pre-selected.
+       that plan; Locked In ($199) starts pre-selected.
        Updated ~11:11 AM the same day (owner ruling): NO button under the
        box at all and NO popup — the checkout form is inline directly
        underneath the picker (see renderJoinCheckout below), and the
@@ -456,7 +462,7 @@
       var row = document.createElement("label");
       row.className = "join-plan-row";
       row.setAttribute("data-plan", p.key);
-      row.innerHTML = '<input type="radio" name="join-plan" value="' + esc(p.key) + '" /><span class="jpr-circle" aria-hidden="true"></span><span class="jpr-text"><span class="jpr-main">' + esc(p.label) + ' — ' + esc(p.price) + '</span><span class="jpr-sub">' + esc(p.sub) + '</span></span>';
+      row.innerHTML = '<input type="radio" name="join-plan" value="' + esc(p.key) + '" /><span class="jpr-circle" aria-hidden="true"></span><span class="jpr-text"><span class="jpr-main">' + esc(p.label) + ' — ' + esc(p.price) + (p.badge ? '<span class="jpr-badge">' + esc(p.badge) + '</span>' : '') + '</span><span class="jpr-sub">' + esc(p.sub) + '</span></span>';
       row.addEventListener("click", function () { selectPlan(p.key); });
       row.querySelector("input[type='radio']").addEventListener("change", function () { selectPlan(p.key); });
       picker.appendChild(row);
@@ -465,7 +471,7 @@
        Checkout buttons land here with ?plan=<key> (monthly / quarterly /
        semiannual) so the plan the visitor picked in the Academy is the
        plan selected here. No or invalid param keeps the standing
-       default: semiannual (Every 6 months, $199) pre-selected. */
+       default: semiannual (Locked In, $199) pre-selected. */
     var initialPlan = "semiannual";
     try {
       var planParam = new URLSearchParams(window.location.search).get("plan");
@@ -519,7 +525,7 @@
         /* No plan-summary line inside this section (owner ruling, Dec
            20, 2026, ~11:42 AM live call): the plan picker directly
            above already names the plan and its price, so repeating
-           "SAT Math Academy - Every 6 months - $199 every 6 months"
+           "SAT Math Academy - Locked In - $199 every 6 months"
            here was redundant. The Guide/Desmos/Academy MODAL checkouts
            keep their summary line - it is their only product
            identification. */
@@ -937,9 +943,12 @@
      the original lines are preserved in git history and in the
      2026-12-20 pre-change snapshot. */
   var PLANS = {
-    monthly:    { key: "monthly",    label: "Monthly",         amount: 4900,  every: "month",     per: "$49/month" },
-    quarterly:  { key: "quarterly",  label: "Every 3 months",  amount: 11900, every: "3 months",  per: "$119 every 3 months" },
-    semiannual: { key: "semiannual", label: "Every 6 months",  amount: 19900, every: "6 months",  per: "$199 every 6 months" },
+    /* Labels carry the Dec 30, 2026 plan names (Kick Start / Momentum /
+       Locked In); the `every` fields still state the period, so checkout
+       sentences read "SAT Math Academy — Kick Start · $49 every month". */
+    monthly:    { key: "monthly",    label: "Kick Start",      amount: 4900,  every: "month",     per: "$49/month" },
+    quarterly:  { key: "quarterly",  label: "Momentum",        amount: 11900, every: "3 months",  per: "$119 every 3 months" },
+    semiannual: { key: "semiannual", label: "Locked In",       amount: 19900, every: "6 months",  per: "$199 every 6 months" },
     /* Annual plan hidden Dec 20, 2026 (owner ruling) — kept defined, not selectable; may return at ~1,000 members. Do not delete. */
     annual:     { key: "annual",     label: "Every 12 months", amount: 19900, every: "12 months", per: "$199 every 12 months", hidden: true }
   };

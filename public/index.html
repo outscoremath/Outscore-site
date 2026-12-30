@@ -77,7 +77,8 @@
         </a>
         <nav class="main-nav" aria-label="Sections">
           <a href="#products">Academy Features</a>
-          <a href="#faq">Frequently Asked Questions</a>
+          <a href="#faq">FAQ</a>
+          <a href="#footer">Find Us</a>
         </nav>
         <div class="header-actions">
           <a href="/join" class="btn-join-top">Join the Academy</a>
@@ -103,6 +104,14 @@
             <p class="hero-sub">Engineered for Top-Percentile Scores</p>
             <p class="founder">Founded by an automotive mechanical engineer, OutScore Math Academy helps your teen reach their personal highest Math SAT score — all in one place, and without the help of a tutor.</p>
             <p class="assess-para">Start with the free assessment. We engineered 22 questions to test your teen’s Math SAT knowledge across every concept — that’s their starting point. Once they take it, we study their results and send a free analysis: what they’ve mastered, where the gaps are, and our recommended next steps to reach their target Math SAT score.</p>
+            <!-- Hero pills (Dec 30, 2026, owner ruling): desktop only —
+                 CSS keeps .hero-pills hidden below 1024px so the phone
+                 hero renders exactly as before. "Try Practice Questions"
+                 uses the same Academy door as the tour pill below. -->
+            <div class="hero-pills">
+              <a class="hero-pill hero-pill-go" href="https://outscore-academy.onrender.com">Try Practice Questions</a>
+              <a class="hero-pill" href="#products">Shop Now</a>
+            </div>
           </div>
           <div class="concept-card">
             <h2>Every concept found and fixed</h2>
@@ -152,7 +161,7 @@
             <p class="pc-starting">Starting at</p>
             <p class="pc-price">$49</p>
             <p class="pc-monthly">monthly</p>
-            <p class="pc-plans">$49 monthly · $119 every three months · $199 every six months</p>
+            <p class="pc-plans">Kick Start $49 monthly · Momentum $119 every three months · Locked In $199 every six months</p>
             <a class="pc-join" href="/join">Join the Academy</a>
           </div>
 
@@ -472,16 +481,14 @@
           <p class="kicker">FAQ</p>
           <h2 class="sec-title">Straight answers</h2>
           <div class="faq-list" id="faq-list">
+            <!-- FAQ rebuilt Dec 30, 2026 (owner ruling): order leads with
+                 the free assessment, then the buying questions, then the
+                 two reference questions, contact last. The old "Is
+                 anything for sale on this site right now?" item was
+                 deleted on her ruling. No email-only offer is ever
+                 mentioned in this list. -->
             <div class="faq-item open">
-              <button type="button" class="faq-q" aria-expanded="true"><span>What are the 59 concepts?</span><span class="pm" aria-hidden="true">−</span></button>
-              <div class="faq-a"><p>We studied the SAT and distilled the whole Math SAT section into 59 concepts — the specific concepts the test actually tests, in the order the test asks them. The SAT isn't just a regular test; it's a smart test: it returns to the same concepts again and again, dressed in new costumes. The two-page concept summary and the guide are built on those same 59 concepts — and the free assessment samples all 59 of them — so a student always knows exactly where they stand.</p></div>
-            </div>
-            <div class="faq-item">
-              <button type="button" class="faq-q" aria-expanded="false"><span>Is the free two-page concept summary really free?</span><span class="pm" aria-hidden="true">+</span></button>
-              <div class="faq-a"><p>Yes. Every formula that matters, on two printable pages — it's the map for the whole test. Print it and practice beside it. It also comes free with your Step 1 assessment analysis. The form just asks for an email so it can send you the file — no card, no catch.</p></div>
-            </div>
-            <div class="faq-item">
-              <button type="button" class="faq-q" aria-expanded="false"><span>What do I get from the free assessment?</span><span class="pm" aria-hidden="true">+</span></button>
+              <button type="button" class="faq-q" aria-expanded="true"><span>What do I get from the free assessment?</span><span class="pm" aria-hidden="true">−</span></button>
               <div class="faq-a"><p>A predicted score range for your teen's Math SAT score, plus one full comprehensive concept analysis, emailed when your teen finishes: all 59 concepts accounted for — which concepts are solid, and exactly which concepts to focus on, in the order to fix them, each with what their wrong answers revealed. Attached is the free two-page concept summary — every formula that matters. It's yours to use with us, with another tutor, or on your own.</p></div>
             </div>
             <div class="faq-item">
@@ -489,12 +496,36 @@
               <div class="faq-a"><p>Yes — it's fully self-paced, with no hard timer and no clock running out. The 22 questions take about 30 minutes in one sitting, but there's no need to do them in one sitting: start now, pause anytime, and come back and finish — progress is saved against the email you start with, so if it takes two days, that's fine. The full analysis arrives when the last question is answered.</p></div>
             </div>
             <div class="faq-item">
-              <button type="button" class="faq-q" aria-expanded="false"><span>Is anything for sale on this site right now?</span><span class="pm" aria-hidden="true">+</span></button>
-              <div class="faq-a"><p>Yes — the SAT Math Academy is open for enrollment. The Guide and the Desmos course are available by direct link.</p></div>
-            </div>
-            <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>Will this predict my teen's SAT score?</span><span class="pm" aria-hidden="true">+</span></button>
               <div class="faq-a"><p>Yes — a range, not a single number: where your teen's Math SAT score (out of 800) most likely sits right now. And the range comes with something more useful: the named list of the exact concepts and topics costing them points, in the order to fix them, based on which wrong answers they picked. Every wrong answer on it was built to expose one specific trap — that's how 22 questions can read all 59 concepts.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>What exactly is inside the Academy?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>Everything is built around the 59 concepts the Math SAT actually tests: a video lecture for every concept, 2,000+ practice questions with full worked answers, the complete Desmos course, and a brand-new timed test every Sunday. Your teen's Top Priorities are built from your assessment, then refined by your practice and every timed test — so they always know the next right thing to work on. And a built-in AI tutor answers their questions the moment they're stuck.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>How is this different from hiring a tutor?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>One hour of private SAT tutoring runs $175–$300 — and a tutor still has to guess where your teen is losing points. The Academy is $49 a month for everything above, self-paced on your teen's own schedule, and the plan is built from your teen's own assessment: their exact gaps, in the order to fix them. No appointments, no hourly meter running.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>How much time a day does my teen need?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>About 30 minutes a day. Everything is self-paced and broken into short pieces — a lesson, some practice, a quick review — so a steady half hour is enough to keep the score moving. It fits around school, sports, and life; there are no sessions to schedule.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>When should we start?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>Don't wait… Start now. We tell parents the same thing from 9th grade on: the earlier your teen starts, the more time there is to close the gaps calmly instead of cramming before a test date. The free assessment is the first step — it shows exactly where your teen stands today.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>Can I cancel anytime?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>Yes — cancel anytime inside your own account, no phone call or email needed. Your teen keeps access until the end of the period you already paid for, and there are no further charges after you cancel. One thing to know up front, the same as at checkout: we do not offer refunds — all purchases are non-refundable.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>Is the free two-page concept summary really free?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>Yes. Every formula that matters, on two printable pages — it's the map for the whole test. Print it and practice beside it. It also comes free with your Step 1 assessment analysis. The form just asks for an email so it can send you the file — no card, no catch.</p></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>What are the 59 concepts?</span><span class="pm" aria-hidden="true">+</span></button>
+              <div class="faq-a"><p>We studied the SAT and distilled the whole Math SAT section into 59 concepts — the specific concepts the test actually tests, in the order the test asks them. The SAT isn't just a regular test; it's a smart test: it returns to the same concepts again and again, dressed in new costumes. The two-page concept summary and the guide are built on those same 59 concepts — and the free assessment samples all 59 of them — so a student always knows exactly where they stand.</p></div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>Still have questions on how you can improve your child's score?</span><span class="pm" aria-hidden="true">+</span></button>
@@ -770,16 +801,20 @@ Flip back to the concept page if any answer is a no.</p>
       </div>
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer" id="footer">
       <div class="wrap">
         <p class="f-name">OutScore Math Academy</p>
         <p>Math SAT, one concept at a time — taught clearly, with the why behind every concept, never just the formula. <strong>Contact: outscoremath@gmail.com</strong></p>
-        <p>Follow us on social media for free videos every day.</p>
-        <div class="social-links">
-          <a href="https://www.instagram.com/outscoremath" target="_blank" rel="noopener">Instagram — @outscoremath</a>
-          <a href="https://www.youtube.com/@OutScoreMath" target="_blank" rel="noopener">YouTube — @OutScoreMath</a>
-          <a href="https://www.tiktok.com/@outscoremathacademy" target="_blank" rel="noopener">TikTok — @outscoremathacademy</a>
-          <a href="mailto:outscoremath@gmail.com">Contact — outscoremath@gmail.com</a>
+        <!-- Follow us row (Dec 30, 2026, owner ruling): the ICON is the
+             link; the @handle beside it is plain text, never a link.
+             Launch set only — Facebook/LinkedIn join once their pages
+             exist. Hrefs are the exact profile URLs already in use. -->
+        <p class="follow-title">Follow us</p>
+        <div class="follow-row">
+          <span class="follow-item"><a class="follow-icon" href="https://www.instagram.com/outscoremath" target="_blank" rel="noopener" aria-label="OutScore Math on Instagram"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="0.6" fill="currentColor" stroke="none"/></svg></a><span class="follow-handle">@outscoremath</span></span>
+          <span class="follow-item"><a class="follow-icon" href="https://www.youtube.com/@OutScoreMath" target="_blank" rel="noopener" aria-label="OutScore Math on YouTube"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.76-1.77C18.28 5 12 5 12 5s-6.28 0-7.84.43A2.5 2.5 0 0 0 2.4 7.2 26.2 26.2 0 0 0 2 12a26.2 26.2 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.76 1.77C5.72 19 12 19 12 19s6.28 0 7.84-.43a2.5 2.5 0 0 0 1.76-1.77A26.2 26.2 0 0 0 22 12a26.2 26.2 0 0 0-.4-4.8zM10 15.2V8.8L15.5 12z"/></svg></a><span class="follow-handle">@OutScoreMath</span></span>
+          <span class="follow-item"><a class="follow-icon" href="https://www.tiktok.com/@outscoremathacademy" target="_blank" rel="noopener" aria-label="OutScore Math Academy on TikTok"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2.17 1.87 3.63 4.1 3.83v3.03c-1.55 0-2.95-.5-4.1-1.33v6.57c0 3.55-2.6 5.9-5.93 5.9A5.73 5.73 0 0 1 5 15.28c0-3.2 2.6-5.72 5.9-5.72c.3 0 .61.02.9.07v3.1a2.75 2.75 0 0 0-.9-.15 2.62 2.62 0 0 0-2.6 2.7c0 1.5 1.17 2.62 2.67 2.62 1.63 0 2.83-1.1 2.83-2.9V3z"/></svg></a><span class="follow-handle">@outscoremathacademy</span></span>
+          <span class="follow-item"><a class="follow-icon" href="mailto:outscoremath@gmail.com" aria-label="Email OutScore Math Academy"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></a><span class="follow-handle">outscoremath@gmail.com</span></span>
         </div>
         <p>© OutScore Math Academy · outscoremath.com</p>
         <p class="footer-links"><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms</a> · <a href="/refund-policy">Refund Policy</a></p>

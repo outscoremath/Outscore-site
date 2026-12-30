@@ -71,9 +71,9 @@ export const OWNER_EMAIL = "outscoremath@gmail.com";
 const STRIPE_API = "https://api.stripe.com/v1";
 
 const ACADEMY_PLANS: Record<string, { amount: number; months: number; label: string }> = {
-  monthly: { amount: 4900, months: 1, label: "Monthly" },
-  quarterly: { amount: 11900, months: 3, label: "Every 3 months" },
-  semiannual: { amount: 19900, months: 6, label: "Every 6 months" },
+  monthly: { amount: 4900, months: 1, label: "Kick Start" },
+  quarterly: { amount: 11900, months: 3, label: "Momentum" },
+  semiannual: { amount: 19900, months: 6, label: "Locked In" },
   // Annual plan hidden Dec 20, 2026 (owner ruling) — kept defined, not offered on any public surface; may return at ~1,000 members. Do not delete.
   annual: { amount: 19900, months: 12, label: "Every 12 months" },
 };
