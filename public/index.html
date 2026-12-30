@@ -76,6 +76,7 @@
           </span>
         </a>
         <nav class="main-nav" aria-label="Sections">
+          <a href="https://outscore-academy.onrender.com">Academy Tour</a>
           <a href="#products">Academy Features</a>
           <a href="#faq">FAQ</a>
           <a href="#footer">Find Us</a>
@@ -133,6 +134,17 @@
             <video controls playsinline preload="none" poster="./assets/video-commercial-poster-retake-loop-dec20.jpg" aria-label="Watch: the OutScore Math Academy story">
               <source src="./assets/video-commercial-homepage-story-v5.2-dec25.mp4" type="video/mp4" />
             </video>
+            <!-- Dec 30, 2026 (~3:02 AM, owner ruling): centered play-button
+                 overlay on the story video, same treatment as the Academy
+                 welcome video (gold #F5B301 circle, navy #1B2A4A triangle,
+                 ~56px — she asked for small). Shows on the poster / paused /
+                 ended states; clicking it plays the video and the overlay
+                 hides while playing; native controls stay available.
+                 Behavior wired in fold.js (wireBridgePlay); styles in
+                 fold.css (.bridge-play). Video file and poster untouched. -->
+            <button type="button" class="bridge-play" aria-label="Play video: the OutScore Math Academy story">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+            </button>
           </div>
           <p>Most test prep throws random practice questions at your teen and hopes their score goes up. We take an engineering approach: find the exact failure points, fix them in order, and verify the results.</p>
           <p>If you’re like most parents, you’re stuck in a tough spot:</p>

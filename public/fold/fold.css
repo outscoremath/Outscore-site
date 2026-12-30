@@ -129,8 +129,17 @@ h1,h2,h3{font-family:var(--font-display)}
 .bridge h2{color:#fff;font-size:24px;line-height:1.25;margin:0 0 14px}
 @media(min-width:640px){.bridge h2{font-size:30px}}
 .bridge p{line-height:1.6;margin:12px 0;font-size:16px}
-.bridge-video{margin:20px auto 4px;max-width:320px}
+.bridge-video{margin:20px auto 4px;max-width:320px;position:relative}
 .bridge-video video{width:100%;aspect-ratio:9/16;display:block;border-radius:14px;background:#081226;border:1px solid rgba(245,179,1,.4)}
+/* Story-video play overlay (Dec 30, 2026, ~3:02 AM, owner ruling):
+   centered gold circle + navy triangle over the bridge video, matching
+   the Academy welcome video's overlay. ~56px per her "make it small".
+   Shown whenever the video is paused (poster / paused / ended); hidden
+   while playing via the [hidden] attribute, toggled in fold.js. */
+.bridge-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;background:var(--gold-bright);border:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:2;transition:transform .15s ease}
+.bridge-play:hover{transform:translate(-50%,-50%) scale(1.05)}
+.bridge-play svg{width:24px;height:24px;fill:#1B2A4A;margin-left:3px;display:block}
+.bridge-play[hidden]{display:none}
 .bridge ul{list-style:none;margin:10px 0;padding:0}
 .bridge li{line-height:1.6;margin:8px 0;padding-left:18px;position:relative;font-size:16px}
 .bridge li::before{content:"•";position:absolute;left:0;color:var(--gold-bright);font-weight:800}

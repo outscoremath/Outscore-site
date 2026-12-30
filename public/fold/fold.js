@@ -1396,9 +1396,35 @@
     });
   }
 
+  /* ---------------- bridge video play overlay ---------------- */
+  /* Dec 30, 2026 (~3:02 AM, owner ruling): the homepage story video gets
+     the same centered play-button overlay as the Academy welcome video —
+     gold circle, navy triangle — so a visitor sees at a glance it is a
+     video and plays it right there instead of hunting the small native
+     control. Overlay shows whenever the video is paused (poster, paused,
+     ended) and hides while it plays; native controls stay available
+     during playback. Markup: .bridge-play inside .bridge-video. */
+  function wireBridgePlay() {
+    var wrap = $(".bridge-video");
+    if (!wrap) return;
+    var video = $("video", wrap);
+    var btn = $(".bridge-play", wrap);
+    if (!video || !btn) return;
+    function sync() { btn.hidden = !video.paused; }
+    btn.addEventListener("click", function () {
+      var p = video.play();
+      if (p && p.catch) p.catch(function () {});
+    });
+    video.addEventListener("play", sync);
+    video.addEventListener("pause", sync);
+    video.addEventListener("ended", sync);
+    sync();
+  }
+
   /* ---------------- init ---------------- */
   function init() {
     showView();
+    wireBridgePlay();
     wireAccordions();
     wireClaim();
     wireAssessment();
