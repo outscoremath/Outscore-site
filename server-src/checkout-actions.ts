@@ -74,8 +74,8 @@ const ACADEMY_PLANS: Record<string, { amount: number; months: number; label: str
   monthly: { amount: 4900, months: 1, label: "Kick Start" },
   quarterly: { amount: 11900, months: 3, label: "Momentum" },
   semiannual: { amount: 19900, months: 6, label: "Locked In" },
-  // Annual plan hidden Dec 20, 2026 (owner ruling) — kept defined, not offered on any public surface; may return at ~1,000 members. Do not delete.
-  annual: { amount: 19900, months: 12, label: "Every 12 months" },
+  // Annual plan: hidden Dec 20, 2026 (owner ruling); UNHIDDEN and repriced Dec 30, 2026 (owner ruling, ~4:58 AM) as "All In" — $299 every 12 months, a public plan like the others.
+  annual: { amount: 29900, months: 12, label: "All In" },
 };
 const GUIDE_AMOUNT = 3700;
 const DESMOS_AMOUNT = 1900;

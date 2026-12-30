@@ -411,13 +411,16 @@
      length underneath (UWorld style). The old "per month" subline under
      the monthly plan is gone (it only repeated the period); Momentum and
      Locked In keep their ≈$/month · Save lines after the length.
-     "Best value" rides on Locked In only. Prices unchanged. */
+     "Best value" rides on Locked In only. Prices unchanged.
+     Update (owner ruling Dec 30, 2026, ~4:58 AM): a fourth plan joins —
+     All In, $299 every 12 months (≈ $25/month · Save 49%) — and
+     "Best value" moves to All In, the cheapest per month. */
   var JOIN_PLANS = [
     { key: "monthly", label: "Kick Start", price: "$49", sub: "Monthly", detail: "$49 every month" },
     { key: "quarterly", label: "Momentum", price: "$119", sub: "Every 3 months · ≈ $40/month · Save 19%", detail: "$119 every 3 months" },
-    { key: "semiannual", label: "Locked In", price: "$199", sub: "Every 6 months · ≈ $33/month · Save 32%", detail: "$199 every 6 months", badge: "Best value" },
-    /* Annual plan hidden Dec 20, 2026 (owner ruling) — kept defined, not offered; may return at ~1,000 members. Do not delete. */
-    { key: "annual", label: "1 year", price: "$199", sub: "per year", detail: "$199 for 1 year", hidden: true }
+    { key: "semiannual", label: "Locked In", price: "$199", sub: "Every 6 months · ≈ $33/month · Save 32%", detail: "$199 every 6 months" },
+    /* Annual plan: hidden Dec 20, 2026 (owner ruling) at $199; UNHIDDEN and repriced Dec 30, 2026 (owner ruling, ~4:58 AM) as "All In" — $299 every 12 months, offered publicly like the others. */
+    { key: "annual", label: "All In", price: "$299", sub: "Every 12 months · ≈ $25/month · Save 49%", detail: "$299 every 12 months", badge: "Best value" }
   ];
   var joinCaptured = null;
   function wireJoin() {
@@ -944,13 +947,13 @@
      2026-12-20 pre-change snapshot. */
   var PLANS = {
     /* Labels carry the Dec 30, 2026 plan names (Kick Start / Momentum /
-       Locked In); the `every` fields still state the period, so checkout
-       sentences read "SAT Math Academy — Kick Start · $49 every month". */
+       Locked In / All In); the `every` fields still state the period, so
+       checkout sentences read "SAT Math Academy — Kick Start · $49 every month". */
     monthly:    { key: "monthly",    label: "Kick Start",      amount: 4900,  every: "month",     per: "$49/month" },
     quarterly:  { key: "quarterly",  label: "Momentum",        amount: 11900, every: "3 months",  per: "$119 every 3 months" },
     semiannual: { key: "semiannual", label: "Locked In",       amount: 19900, every: "6 months",  per: "$199 every 6 months" },
-    /* Annual plan hidden Dec 20, 2026 (owner ruling) — kept defined, not selectable; may return at ~1,000 members. Do not delete. */
-    annual:     { key: "annual",     label: "Every 12 months", amount: 19900, every: "12 months", per: "$199 every 12 months", hidden: true }
+    /* Annual plan: hidden Dec 20, 2026 (owner ruling); UNHIDDEN and repriced Dec 30, 2026 (owner ruling, ~4:58 AM) as "All In" — $299 every 12 months, selectable like the others. */
+    annual:     { key: "annual",     label: "All In",          amount: 29900, every: "12 months", per: "$299 every 12 months" }
   };
   var UPSELL = {
     monthly:   { plan: "monthly",   extra: 1200, total: 4900, firstLabel: "first month $12" },
