@@ -90,3 +90,69 @@ Committed and pushed; **NOT deployed** — the website deploy is manual
 (Render) and the owner presses it. This commit rides with the already-pushed
 Dec 30 website commits awaiting that same deploy: `f7f1a21` (bag icon on
 phone), `292b37b` (hero pills on phone), `63ca035` (hero pill deep link).
+
+---
+
+## Addendum — Dec 30, 2026 ~2:51 AM: card layout refinement (same box only)
+
+Owner ruling ~2:51 AM ET: the card was "too busy" and pushed the features
+down. New design: name, price, and button visible in one shot, no scrolling.
+
+### Before (after the removal above)
+
+```html
+<div class="price-card">
+<p class="pc-title">SAT Math Academy</p>
+<p class="pc-selfpaced">(self-paced)</p>
+<p class="pc-starting">Starting at</p>
+<p class="pc-price">$49</p>
+<a class="pc-join" href="/join">Join the Academy</a>
+</div>
+```
+
+### After
+
+```html
+<div class="price-card">
+<p class="pc-title">SAT Math Academy — Self-paced</p>
+<p class="pc-price-line"><span class="pc-starting">Starting at</span> <span class="pc-price">$49</span> <span class="pc-per">monthly</span></p>
+<a class="pc-join" href="/join">Join the Academy</a>
+</div>
+```
+
+1. **Title line:** "Self-paced" moved up next to the title, in the title's
+   own size and lettering (one `.pc-title` element, 36px desktop / 30px
+   phone — unchanged sizes). The separate small `(self-paced)` line is gone
+   (element + `.pc-selfpaced` CSS removed).
+2. **Price line:** "Starting at $49 monthly" on ONE line — a baseline-aligned
+   flex row (`.pc-price-line`): "Starting at" and "monthly" at 17px dim,
+   "$49" still the big 56px navy price between them. Here "monthly" attaches
+   to the price line, per her design — it is not the removed standalone
+   caption.
+3. **Button** directly underneath (its own 18px margin, unchanged), then the
+   untouched features accordion.
+
+Card now has exactly three children: `.pc-title` · `.pc-price-line` ·
+`.pc-join`. Nothing else on the page changed.
+
+### Verification (local renders of repo/public/)
+
+`render-tools/verify-card-layout-refinement-dec30.js` — all markers PASS at
+1280 and 390: TITLE_LINE_OK / PRICE_LINE_OK / ONE_LINE_OK / BUTTON_OK /
+FEATURES_HIGHER_OK.
+
+- Desktop 1280: title on **1 line**; card height **181px** (was 227px — 46px
+  shorter; the features start that much higher).
+- Phone 390: **the title wraps to 2 lines** ("SAT Math Academy" /
+  "— Self-paced", centered) at the unchanged 30px size — reported per
+  instructions, NOT shrunk. Card still shorter than before: **209px** (was
+  221px). Price line fits on one line at 390 (spans run x=63→327).
+
+Screenshots:
+- `render-tools/card-layout-refinement-desktop-1280-dec30.png`
+- `render-tools/card-layout-refinement-phone-390-dec30.png`
+
+### Status
+
+Committed and pushed; **NOT deployed** — rides with the same pending manual
+Render deploy as the commits above.
